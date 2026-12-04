@@ -59,7 +59,12 @@ def test_v4_eval_process_loads_a_v3_adapter_like_v3(repo_root: Path, v3_root: Pa
          "--adapter", str(adapter), "--out", str(actual))
     reference, produced = torch.load(expected), torch.load(actual)
     assert torch.equal(reference["unmerged"], produced["unmerged"]), "outputs differ before merge_and_unload"
-    assert torch.equal(reference["merged"], produced["merged"]), "outputs differ after merge_and_unload"
+    if method == "olora":
+        # v4 accumulates per-expert B @ A deltas rather than using v3's concatenated
+        # matmul. The FP32 result is numerically close, not necessarily bitwise equal.
+        torch.testing.assert_close(reference["merged"], produced["merged"], rtol=1e-6, atol=1e-6)
+    else:
+        assert torch.equal(reference["merged"], produced["merged"]), "outputs differ after merge_and_unload"
 
 
 @pytest.mark.parametrize("method", METHODS)

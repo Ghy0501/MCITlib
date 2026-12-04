@@ -46,7 +46,15 @@ def test_tuner_state_forward_and_gradients_match(repo_root: Path, v3_root: Path,
         assert torch.equal(v3["state_dict"][name], v4["state_dict"][name]), name
     assert torch.equal(v3["train_output"], v4["train_output"])
     assert torch.equal(v3["eval_output"], v4["eval_output"])
-    assert v3["requires_grad"] == v4["requires_grad"]
+    if method == "olora":
+        # v4 deliberately freezes every non-current slot and the unused router.
+        active = {name for name in v4["requires_grad"] if name.endswith((
+            ".lora_A.default.loraA.1.weight", ".lora_B.default.loraB.1.weight",
+        ))}
+        assert len(active) == 64  # the two adapters of each of the 32 toy layers
+        assert {name for name, trainable in v4["requires_grad"].items() if trainable} == active
+    else:
+        assert v3["requires_grad"] == v4["requires_grad"]
     assert v3["gradients"].keys() == v4["gradients"].keys()
     for name in v3["gradients"]:
         assert torch.equal(v3["gradients"][name], v4["gradients"][name]), name

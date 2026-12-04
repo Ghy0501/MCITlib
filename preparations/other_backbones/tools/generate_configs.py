@@ -79,7 +79,8 @@ def portable(value: Any) -> Any:
         return [portable(x) for x in value]
     if not isinstance(value, str):
         return value
-    substitutions = [('/your_ckpts_path/MCITlib_v3/LLaVA/SMoLoRA/', '${PROJECT_ROOT}/assets/smolora/'),
+    substitutions = [('${model_root}', '${MODEL_ROOT}'),
+                     ('/your_ckpts_path/MCITlib_v3/LLaVA/SMoLoRA/', '${PROJECT_ROOT}/assets/smolora/'),
                      ('/your_ckpts_path/MCITlib_v3/InternVL/SMoLoRA/', '${PROJECT_ROOT}/assets/smolora/'),
                      ('/your_ckpts_path/MCITlib_v3/Video-LLaVA/SMoLoRA/', '${PREPARATIONS_ROOT}/assets/Video-LLaVA/smolora/'),
                      ('/your_ckpts_path/MCITlib_v3/VideoLLaMA2/SMoLoRA/', '${PREPARATIONS_ROOT}/assets/VideoLLaMA2/smolora/'),

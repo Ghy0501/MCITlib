@@ -286,6 +286,8 @@ def test_generation_uses_bundled_evidence_without_external_legacy_repositories(t
     assert plan['variables']['DATA_ROOT'] == str(data_root.resolve())
     assert plan['variables']['MODEL_ROOT'] == str(model_root.resolve())
     assert plan['variables']['JUDGE_MODEL'] == str(model_root.resolve() / 'Qwen3-30B-A3B-Instruct-2507')
+    base_model = plan['models']['InternVL']['legacy_model_config']['config']['model_name']
+    assert materializer.expand(base_model, plan['variables']) == str(model_root / 'InternVL-Chat-ViT-6B-Vicuna-7B')
     assert len(plan['variants']) == 47
     assert next(v for v in plan['variants'] if v['benchmark'] == 'UCIT')['datasets'][0]['full_auxiliary']['replay']['exists']
     assert all(not item['legacy_method_exists'] for item in plan['variants'])

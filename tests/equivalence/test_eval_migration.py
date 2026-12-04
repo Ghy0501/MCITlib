@@ -70,9 +70,19 @@ def _strip_docstrings_and_openai(node: ast.AST) -> ast.AST:
     return node
 
 
-def _normalise_scorer_source(text: str) -> str:
+def _normalise_scorer_source(text: str, *, caption_loader_fix: bool = False) -> str:
     # Ignore comments, docstrings, and eager vs lazy `from openai import OpenAI`.
     tree = _strip_docstrings_and_openai(ast.parse(text))
+    if caption_loader_fix:
+        # 66408cd: captions need not carry category_id. Compare the rest of the
+        # scorer exactly; tests/unit/test_eval_caption.py exercises the new loader.
+        helper = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_load_caption_coco"]
+        assert len(helper) == 1
+        tree.body.remove(helper[0])
+        evaluate = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "eval_single")
+        expected = ast.parse("coco = _load_caption_coco(annotation_file)").body[0]
+        assert ast.dump(evaluate.body[0]) == ast.dump(expected)
+        evaluate.body[0] = ast.parse("coco = COCO(annotation_file)").body[0]
     return ast.dump(tree)
 
 
@@ -208,11 +218,15 @@ def test_eval_files_match_their_method_specific_v3_sources(repo_root: Path, v3_r
                 assert m is not None
                 backed = repo_root / Path(*m.group(1).split(".")).with_suffix(".py")
                 assert backed.is_file(), backed
-                assert _normalise_scorer_source(_source_text(backed)) == _normalise_scorer_source(_source_text(source))
+                assert _normalise_scorer_source(
+                    _source_text(backed), caption_loader_fix=backed.stem == "eval_caption",
+                ) == _normalise_scorer_source(_source_text(source)), f"{method.id}: {source_module}"
                 continue
 
-            if target.parent == coin_dir and target.stem in SCORER_CONSOLIDATED:
-                assert _normalise_scorer_source(_source_text(target)) == _normalise_scorer_source(_source_text(source))
+            if target.stem in SCORER_CONSOLIDATED and (target.parent == coin_dir or target.stem == "eval_caption"):
+                assert _normalise_scorer_source(
+                    _source_text(target), caption_loader_fix=target.stem == "eval_caption",
+                ) == _normalise_scorer_source(_source_text(source)), f"{method.id}: {source_module}"
                 continue
 
             if target.parent == coin_dir and target.stem in PARAMETERIZED_BASES:

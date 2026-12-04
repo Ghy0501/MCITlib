@@ -39,7 +39,7 @@ python3 -B preparations/other_backbones/tools/materialize.py \
   --run-id my-run --mode sample --gpus 4
 ```
 
-The video tools default to `<project>/data/CL-VISTA`; pass `--video-root` if your files are elsewhere. The inventory generator defaults to `<project>/data` and `<project>/models`; it accepts `--data-root` and `--model-root` for other layouts.
+The video tools default to `<project>/data/CL-VISTA`; pass `--video-root` if your files are elsewhere. The inventory generator defaults to `<project>/data` and `<project>/models`; it accepts `--data-root` and `--model-root` for other layouts. You can generate the inventory without models or datasets, but materialization requires the model assets and the selected profile's input files to exist.
 
 `--mode full` retains the original per-task budgets; `--gpus 2` selects the two-GPU sample plan. The full profile is not made uniform. The sample main-training plan uses base LR `2e-4`, nominal global batch 64, per-device microbatch 1 with accumulation 16 on four GPUs or 32 on two GPUs, and one epoch except ModalPrompt's explicit 10-epoch sample budget. Video ModalPrompt's original full budget is one epoch; InternVL's is 10. MR router and method-specific auxiliary configuration remain at their original values. These resource choices and effective optimization behavior have not been validated on hardware, and changing microbatch grouping does not guarantee an identical training trajectory.
 

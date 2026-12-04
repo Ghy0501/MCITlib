@@ -444,6 +444,8 @@ def test_prior_entry_accepts_internvl_in_selfcheck(monkeypatch):
     from mcitlib.backbones.llava import train_entry
     from mcitlib.backbones.llava.eval_runners import entry as eval_entry
 
+    # Self-check imports the real training entry but never executes CUDA kernels.
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'fixtures/fake_flash_attn'))
     monkeypatch.setenv('MCITLIB_METHOD', 'same')
     monkeypatch.setenv('MCITLIB_BACKBONE', 'internvl')
     monkeypatch.setenv('MCITLIB_TRAIN_ENTRY', 'moe')
