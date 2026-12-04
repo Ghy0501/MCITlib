@@ -51,7 +51,8 @@ def _marker(
 
 
 def test_classify_all_17_methods_image_and_video(repo_root: Path, tmp_path: Path) -> None:
-    resolver = PathResolver.from_file(repo_root / "configs/paths.yaml", repo_root=repo_root)
+    # Planning needs only public path defaults, not an ignored developer config.
+    resolver = PathResolver.from_file(repo_root / "configs/paths.example.yaml", repo_root=repo_root)
     for spec in METHODS:
         seqs = ("train", "router") if spec.id == "mrlora" else ("train",)
         for seq in seqs:
