@@ -1,0 +1,1140 @@
+format: mcitlib-method-v1
+id: keeplora
+v3_dir: KeepLoRA
+environment: llava-t437
+train_entry: standard
+deepspeed_config: zero2
+separate_train_and_infer: false
+source_metadata: {}
+overrides:
+  llava:
+    ucit:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          lora_alpha: 8
+          epoch: 1
+          batch_size: 16
+          grad_acc: 2
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/UCIT/each_dataset
+      eval_matrix:
+        model: eval_model_others_3
+        env:
+          chunk_0:
+            CUDA_VISIBLE_DEVICES: '0'
+          chunk_1:
+            CUDA_VISIBLE_DEVICES: '1'
+          scorer:
+            CUDA_VISIBLE_DEVICES: 0,1
+        domains:
+          task_1:
+            scorer: eval_eval_deepseek_r1_1
+          task_2:
+            scorer: eval_eval_deepseek_r1_1
+          task_3:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+          task_4:
+            scorer: eval_eval_deepseek_r1_1
+          task_5:
+            scorer: eval_eval_deepseek_r1_1
+          task_6:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+      pre_commands:
+      - template: extra_extract_weights_1
+        set:
+          --output-dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task0_llava_lora_gradients
+        kind: extra
+        order: 0
+        task_id: 0
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task1_llava_lora
+        eval_config:
+          stage: KeepLoRA-task1
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task1_llava_lora_merged
+        train_command:
+          template: train_train_mem_1
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 4
+        eval_matrix:
+          start_order: 10
+          flip_chunks:
+          - task_1
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task1.json
+          kind: extra
+          order: 1
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task1.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 2
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task1.json
+          kind: extra
+          order: 3
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          set:
+            --model-base: '@{task.model_config.model_name}'
+          kind: extra
+          order: 5
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task1.json
+          kind: extra
+          order: 6
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task1.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 7
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task1.json
+            --svd-mode: energy
+          kind: extra
+          order: 8
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task1_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task2_llava_lora
+        eval_config:
+          stage: KeepLoRA-task2
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task2_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 16
+        eval_matrix:
+          start_order: 22
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 13
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task2.json
+          kind: extra
+          order: 14
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task2.json
+          kind: extra
+          order: 15
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 17
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 18
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task2.json
+          kind: extra
+          order: 19
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task2.json
+            --svd-mode: energy
+          kind: extra
+          order: 20
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task2_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task3_llava_lora
+        eval_config:
+          stage: KeepLoRA-task3
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task3_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 32
+        eval_matrix:
+          start_order: 38
+          flip_chunks:
+          - task_1
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task3.json
+          kind: extra
+          order: 29
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 30
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task3.json
+          kind: extra
+          order: 31
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 33
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 34
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task3.json
+          kind: extra
+          order: 35
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task3.json
+            --svd-mode: energy
+          kind: extra
+          order: 36
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task3_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task4_llava_lora
+        eval_config:
+          stage: KeepLoRA-task4
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task4_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 52
+        eval_matrix:
+          start_order: 58
+          flip_chunks:
+          - task_1
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task4.json
+          kind: extra
+          order: 49
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 50
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task4.json
+          kind: extra
+          order: 51
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 53
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task4.json
+          kind: extra
+          order: 54
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 55
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task4.json
+            --svd-mode: energy
+          kind: extra
+          order: 56
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task4_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task5_llava_lora
+        eval_config:
+          stage: KeepLoRA-task5
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task5_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 76
+        eval_matrix:
+          domains:
+          - task_2
+          - task_1
+          - task_3
+          - task_4
+          - task_5
+          start_order: 82
+          flip_chunks:
+          - task_2
+          - task_1
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task5.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 73
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task5.json
+          kind: extra
+          order: 74
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task5.json
+          kind: extra
+          order: 75
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 77
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task5.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 78
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task5.json
+          kind: extra
+          order: 79
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task5.json
+            --svd-mode: energy
+          kind: extra
+          order: 80
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_6:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task5_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task6_llava_lora
+        eval_config:
+          stage: KeepLoRA-task6
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/KeepLoRA/Task6_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          set:
+            --lora_alpha: '@{task.train_config.lora_alpha}'
+          kind: train
+          order: 104
+        eval_matrix:
+          start_order: 110
+          flip_chunks:
+          - task_2
+          - task_3
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task6.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 101
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task6.json
+          kind: extra
+          order: 102
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_pre/task6.json
+          kind: extra
+          order: 103
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 105
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task6.json
+          kind: extra
+          order: 106
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task6.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 107
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/UCIT/train_post/task6.json
+            --svd-mode: energy
+          kind: extra
+          order: 108
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+    mllm_dcl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          batch_size: 8
+          grad_acc: 4
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/DCL/each_dataset
+      eval_matrix:
+        env:
+          chunk_0:
+            CUDA_VISIBLE_DEVICES: '0'
+          chunk_1:
+            CUDA_VISIBLE_DEVICES: '1'
+          scorer:
+            CUDA_VISIBLE_DEVICES: 0,1
+        domains:
+          task_1:
+            model: eval_model_ai2d_3
+            scorer: eval_eval_ai2d_1
+          task_2:
+            model: eval_model_pvqa_3
+            scorer: eval_eval_pvqa_1
+          task_3:
+            model: eval_model_ai2d_3
+            scorer: eval_eval_ai2d_1
+          task_4:
+            model: eval_model_ai2d_3
+            scorer: eval_eval_sci_1
+          task_5:
+            model: eval_model_fin_3
+            scorer: eval_eval_finvis_1
+      pre_commands:
+      - template: extra_extract_weights_1
+        kind: extra
+        order: 0
+        task_id: 0
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task1_llava_lora
+          epoch: 1
+        eval_config:
+          stage: KeepLoRA-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task1_llava_lora_merged
+        train_command:
+          template: train_train_mem_1
+          kind: train
+          order: 4
+        eval_matrix:
+          start_order: 10
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --chunk-idx: '1'
+          kind: extra
+          order: 1
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          kind: extra
+          order: 2
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          kind: extra
+          order: 3
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          set:
+            --model-base: '@{task.model_config.model_name}'
+          kind: extra
+          order: 5
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+          kind: extra
+          order: 6
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 7
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+            --svd-mode: energy
+          kind: extra
+          order: 8
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task1_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task2_llava_lora
+          epoch: 3
+        eval_config:
+          stage: KeepLoRA-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task2_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 16
+        eval_matrix:
+          domains:
+          - task_1
+          start_order: 22
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 13
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+          kind: extra
+          order: 14
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+          kind: extra
+          order: 15
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 17
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+          kind: extra
+          order: 18
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 19
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+            --svd-mode: energy
+          kind: extra
+          order: 20
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task2_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task3_llava_lora
+          epoch: 1
+        eval_config:
+          stage: KeepLoRA-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task3_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 28
+        eval_matrix:
+          domains:
+          - task_2
+          - task_1
+          - task_3
+          start_order: 34
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 25
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+          kind: extra
+          order: 26
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+          kind: extra
+          order: 27
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 29
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 30
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+          kind: extra
+          order: 31
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+            --svd-mode: energy
+          kind: extra
+          order: 32
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task3_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task4_llava_lora
+          epoch: 2
+        eval_config:
+          stage: KeepLoRA-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task4_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 48
+        eval_matrix:
+          domains:
+          - task_3
+          - task_1
+          - task_2
+          - task_4
+          start_order: 54
+          flip_chunks:
+          - task_1
+          - task_4
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+          kind: extra
+          order: 45
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 46
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+          kind: extra
+          order: 47
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 49
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 50
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+          kind: extra
+          order: 51
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+            --svd-mode: energy
+          kind: extra
+          order: 52
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task4_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task5_llava_lora
+          epoch: 1
+        eval_config:
+          stage: KeepLoRA-task5
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/KeepLoRA/Task5_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 72
+        eval_matrix:
+          domains:
+          - task_3
+          - task_1
+          - task_2
+          - task_4
+          - task_5
+          start_order: 78
+          flip_chunks:
+          - task_4
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task5.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 69
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task5.json
+          kind: extra
+          order: 70
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task5.json
+          kind: extra
+          order: 71
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 73
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task5.json
+          kind: extra
+          order: 74
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task5.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 75
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task5.json
+            --svd-mode: energy
+          kind: extra
+          order: 76
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+    mllm_acl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          batch_size: 4
+          grad_acc: 8
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/ACL/each_dataset
+      eval_matrix:
+        order_step: 5
+        env:
+          chunk_0:
+            CUDA_VISIBLE_DEVICES: '0'
+          chunk_1:
+            CUDA_VISIBLE_DEVICES: '1'
+          scorer:
+            CUDA_VISIBLE_DEVICES: 0,1
+        domains:
+          task_2:
+            model: eval_model_math_2
+            scorer: eval_eval_math_1
+            scorer_set:
+              --result-file: '@{task.eval_config.result_path}/@{eval.task_name}/@{task.eval_config.stage}/result.xlsx'
+          task_4:
+            model: eval_model_ai2d_3
+            scorer: eval_convert_result_to_submission_1
+      pre_commands:
+      - template: extra_extract_weights_1
+        kind: extra
+        order: 0
+        task_id: 0
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task1_llava_lora
+          epoch: 3
+          lr: 0.0002
+        eval_config:
+          stage: KeepLoRA-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task1_llava_lora_merged
+        train_command:
+          template: train_train_mem_1
+          kind: train
+          order: 4
+        eval_commands: []
+        extra_commands:
+        - template: extra_extract_gradients_1
+          kind: extra
+          order: 1
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --chunk-idx: '1'
+          kind: extra
+          order: 2
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          kind: extra
+          order: 3
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          set:
+            --model-base: '@{task.model_config.model_name}'
+          kind: extra
+          order: 5
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+          kind: extra
+          order: 6
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 7
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task1.json
+            --svd-mode: energy
+          kind: extra
+          order: 8
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task1_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task2_llava_lora
+          epoch: 1
+          lr: 0.0002
+        eval_config:
+          stage: KeepLoRA-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task2_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 13
+        eval_matrix:
+          domains:
+          - task_2
+          start_order: 20
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 10
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+          kind: extra
+          order: 11
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task2.json
+          kind: extra
+          order: 12
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 14
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 15
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+          kind: extra
+          order: 16
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task2.json
+            --svd-mode: energy
+          kind: extra
+          order: 17
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task2_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task3_llava_lora
+          epoch: 1
+          lr: 0.0002
+        eval_config:
+          stage: KeepLoRA-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task3_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 26
+        eval_matrix:
+          domains:
+          - task_2
+          start_order: 33
+          flip_chunks:
+          - task_2
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+          kind: extra
+          order: 23
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 24
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task3.json
+          kind: extra
+          order: 25
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 27
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 28
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+          kind: extra
+          order: 29
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task3.json
+            --svd-mode: energy
+          kind: extra
+          order: 30
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task3_llava_lora_merged
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task4_llava_lora
+          epoch: 3
+          lr: 0.0002
+        eval_config:
+          stage: KeepLoRA-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/KeepLoRA/Task4_llava_lora_merged
+        train_command:
+          template: train_train_mem_2
+          kind: train
+          order: 40
+        eval_matrix:
+          domains:
+          - task_2
+          - task_4
+          start_order: 47
+        extra_commands:
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 37
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+          kind: extra
+          order: 38
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_pre/task4.json
+          kind: extra
+          order: 39
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: extra_merge_lora_weights_1
+          kind: extra
+          order: 41
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+            --chunk-idx: '1'
+          kind: extra
+          order: 42
+          env:
+            CUDA_VISIBLE_DEVICES: '1'
+        - template: extra_extract_gradients_1
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+          kind: extra
+          order: 43
+          env:
+            CUDA_VISIBLE_DEVICES: '0'
+        - template: extra_extract_gradients_2
+          set:
+            --train-config: ${repo_root}/configs/train_configs/@{method.v3_dir}/LLaVA/@{benchmark.v3_name}/train_post/task4.json
+            --svd-mode: energy
+          kind: extra
+          order: 44
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        other_commands: []

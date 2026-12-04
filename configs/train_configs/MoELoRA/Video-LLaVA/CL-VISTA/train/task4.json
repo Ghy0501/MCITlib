@@ -6,6 +6,6 @@
   "previous_model": "/your_ckpts_path/MCITlib/Video-LLaVA/MoELoRA/task3_videollava_lora",
   "epoch": 1,
   "batch_size": 2,
-  "grad_acc": 4,
-  "lr": 1e-4
+  "grad_acc": 16,
+  "lr": 0.0002
 }

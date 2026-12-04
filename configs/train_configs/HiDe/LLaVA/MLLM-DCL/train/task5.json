@@ -6,7 +6,7 @@
   "output_dir": "/your_ckpts_path/MCITlib/MLLM-DCL/LLaVA/HiDe/Task5_llava_lora",
   "epoch": 1,
   "batch_size": 8,
-  "grad_acc": 2,
-  "lr": 2e-4,
+  "grad_acc": 4,
+  "lr": 0.0002,
   "cur_task": 4
 }

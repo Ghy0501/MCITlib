@@ -1,0 +1,11 @@
+# Local Qwen3 judge runtime for CL-VISTA (Python 3.10, separate from worker environments).
+# Install PyTorch matching your CUDA toolkit first; install flash-attn separately if needed.
+torch==2.6.0
+transformers==4.57.6
+accelerate==1.14.0
+tokenizers==0.22.2
+huggingface-hub==0.36.2
+safetensors==0.8.0
+sentencepiece==0.2.1
+numpy==2.2.6
+PyYAML==6.0.3

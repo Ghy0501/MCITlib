@@ -1,5 +1,7 @@
 {
-    "video_dir": "/your_data_path/MVBench",
-    "json_dir": "/your_data_path/MVBench/json"
+  "video_dir": "/your_data_path/general_bench/MVBench",
+  "json_dir": "/your_data_path/general_bench/MVBench/json",
+  "test_q_path": "/your_data_path/general_bench/MVBench/mvbench_q.json",
+  "test_a_path": "/your_data_path/general_bench/MVBench/mvbench_a.json",
+  "test_folder": "/your_data_path/general_bench/MVBench"
 }
-

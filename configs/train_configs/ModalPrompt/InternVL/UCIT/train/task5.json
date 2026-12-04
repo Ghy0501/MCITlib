@@ -5,8 +5,8 @@
   "prefix_len": 10,
   "num_tasks": 6,
   "cur_task": 5,
-  "epoch": 10,
+  "epoch": 1,
   "batch_size": 16,
-  "grad_acc": 1,
-  "lr": 1e-4
+  "grad_acc": 2,
+  "lr": 0.0002
 }

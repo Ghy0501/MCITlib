@@ -1,0 +1,34 @@
+# Shared Python dependencies for image backbones (LLaVA-1.5 and InternVL).
+# Install PyTorch matching your CUDA toolkit first (https://pytorch.org/get-started/locally/),
+# then install one profile file (e.g. `pip install --no-build-isolation -r envs/llava.txt`),
+# and install `flash-attn` matching your PyTorch and CUDA build separately.
+torch==2.0.1
+torchvision==0.15.2
+-r internvl-extra.txt
+accelerate==0.21.0
+bitsandbytes==0.41.0
+sentencepiece==0.1.99
+protobuf==3.20.3
+pydantic>=1.10,<2
+huggingface-hub>=0.16,<1.0
+numpy==1.23.5
+PyYAML>=6.0
+
+# Image training and evaluation runtime dependencies
+Pillow
+tqdm
+shortuuid
+pandas
+nltk
+pycocotools
+pycocoevalcap
+openai
+validators
+einops==0.6.1
+scipy==1.10.1
+
+# Optional MLLM-ACL Math evaluation utilities (.xlsx I/O, .env loading, token counting)
+openpyxl
+xlsxwriter
+python-dotenv
+tiktoken

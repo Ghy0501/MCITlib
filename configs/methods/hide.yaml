@@ -1,0 +1,445 @@
+format: mcitlib-method-v1
+id: hide
+v3_dir: HiDe
+environment: llava
+train_entry: moe
+deepspeed_config: zero2
+separate_train_and_infer: false
+source_metadata: {}
+overrides:
+  llava:
+    ucit:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 192
+          expert_num: 6
+          epoch: 1
+          batch_size: 16
+          grad_acc: 2
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/UCIT/each_dataset
+          text_tower: ${model_root}/clip-vit-large-patch14-336
+          num_task: 6
+      eval_matrix:
+        model: eval_model_others_2
+        domains:
+          task_1:
+            scorer: eval_eval_deepseek_r1_1
+          task_2:
+            scorer: eval_eval_deepseek_r1_1
+          task_3:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+          task_4:
+            scorer: eval_eval_deepseek_r1_1
+          task_5:
+            scorer: eval_eval_deepseek_r1_1
+          task_6:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task1_llava_lora
+          cur_task: 0
+        eval_config:
+          stage: HiDe-task1
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task1_llava_lora
+        train_command:
+          template: train_train_mem_moe_3
+          kind: train
+          order: 1
+        eval_matrix:
+          start_order: 3
+          flip_chunks:
+          - task_1
+        extra_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task2_llava_lora
+          cur_task: 1
+        eval_config:
+          stage: HiDe-task2
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task2_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          kind: train
+          order: 7
+        eval_matrix:
+          start_order: 9
+          flip_chunks:
+          - task_1
+          - task_2
+        extra_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task3_llava_lora
+          cur_task: 2
+        eval_config:
+          stage: HiDe-task3
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task3_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --cur_task: '2'
+          kind: train
+          order: 17
+        eval_matrix:
+          start_order: 19
+          flip_chunks:
+          - task_1
+          - task_3
+        extra_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task4_llava_lora
+          cur_task: 3
+        eval_config:
+          stage: HiDe-task4
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task4_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --cur_task: '3'
+          kind: train
+          order: 31
+        eval_matrix:
+          start_order: 33
+          flip_chunks:
+          - task_1
+          - task_3
+          - task_4
+        extra_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task4_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task5_llava_lora
+          cur_task: 4
+        eval_config:
+          stage: HiDe-task5
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task5_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --cur_task: '4'
+          kind: train
+          order: 49
+        eval_matrix:
+          domains:
+          - task_2
+          - task_1
+          - task_3
+          - task_4
+          - task_5
+          start_order: 51
+          flip_chunks:
+          - task_2
+          - task_1
+          - task_3
+          - task_4
+          - task_5
+        extra_commands: []
+      task_6:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task5_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task6_llava_lora
+          cur_task: 5
+        eval_config:
+          stage: HiDe-task6
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/HiDe/Task6_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --cur_task: '5'
+          kind: train
+          order: 71
+        eval_matrix:
+          start_order: 73
+          flip_chunks:
+          - task_3
+          - task_4
+          - task_5
+          - task_6
+        extra_commands: []
+    mllm_dcl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 160
+          expert_num: 5
+          batch_size: 8
+          grad_acc: 4
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/DCL/each_dataset
+          text_tower: ${model_root}/clip-vit-large-patch14-336
+          num_task: 5
+      eval_matrix:
+        domains:
+          task_1:
+            model: eval_model_ai2d_2
+            scorer: eval_eval_ai2d_1
+          task_2:
+            model: eval_model_pvqa_2
+            scorer: eval_eval_pvqa_1
+          task_3:
+            model: eval_model_ai2d_2
+            scorer: eval_eval_ai2d_1
+          task_4:
+            model: eval_model_ai2d_2
+            scorer: eval_eval_sci_1
+          task_5:
+            model: eval_model_fin_2
+            scorer: eval_eval_finvis_1
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task1_llava_lora
+          cur_task: 0
+          epoch: 1
+        eval_config:
+          stage: HiDe-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task1_llava_lora
+        train_command:
+          template: train_train_mem_moe_3
+          set:
+            --lora_alpha: '320'
+            --expert_num: '5'
+          kind: train
+          order: 1
+        eval_matrix:
+          start_order: 3
+        extra_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task2_llava_lora
+          epoch: 3
+          cur_task: 1
+        eval_config:
+          stage: HiDe-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task2_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '320'
+            --expert_num: '5'
+          kind: train
+          order: 7
+        eval_matrix:
+          domains:
+          - task_2
+          - task_1
+          start_order: 9
+        extra_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task3_llava_lora
+          epoch: 1
+          cur_task: 2
+        eval_config:
+          stage: HiDe-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task3_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '320'
+            --expert_num: '5'
+            --cur_task: '2'
+          kind: train
+          order: 17
+        eval_matrix:
+          domains:
+          - task_2
+          - task_1
+          - task_3
+          start_order: 19
+          flip_chunks:
+          - task_3
+        extra_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task4_llava_lora
+          epoch: 2
+          cur_task: 3
+        eval_config:
+          stage: HiDe-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task4_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '320'
+            --expert_num: '5'
+            --cur_task: '3'
+          kind: train
+          order: 31
+        eval_matrix:
+          domains:
+          - task_3
+          - task_1
+          - task_2
+          - task_4
+          start_order: 33
+          flip_chunks:
+          - task_1
+          - task_2
+          - task_4
+        extra_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task4_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task5_llava_lora
+          epoch: 1
+          cur_task: 4
+        eval_config:
+          stage: HiDe-task5
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/HiDe/Task5_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '320'
+            --expert_num: '5'
+            --cur_task: '4'
+          kind: train
+          order: 49
+        eval_matrix:
+          domains:
+          - task_3
+          - task_1
+          - task_2
+          - task_4
+          - task_5
+          start_order: 51
+          flip_chunks:
+          - task_1
+          - task_2
+        extra_commands: []
+    mllm_acl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 128
+          expert_num: 4
+          batch_size: 4
+          grad_acc: 8
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/ACL/each_dataset
+          text_tower: ${model_root}/clip-vit-large-patch14-336
+          num_task: 4
+      eval_matrix:
+        domains:
+          task_1:
+            model: eval_model_ocr_1
+            scorer: eval_eval_ocr_1
+          task_2:
+            model: eval_model_math_1
+            scorer: eval_eval_math_1
+            scorer_set:
+              --result-file: '@{task.eval_config.result_path}/@{eval.task_name}/@{task.eval_config.stage}/result.xlsx'
+          task_3:
+            model: eval_model_sat_1
+            scorer: eval_eval_sat_1
+          task_4:
+            model: eval_model_ai2d_1
+            scorer: eval_convert_result_to_submission_1
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task1_llava_lora
+          epoch: 3
+          lr: 0.0002
+          cur_task: 0
+        eval_config:
+          stage: HiDe-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task1_llava_lora
+        train_command:
+          template: train_train_mem_moe_3
+          set:
+            --lora_alpha: '256'
+            --expert_num: '4'
+          kind: train
+          order: 1
+        eval_matrix:
+          start_order: 3
+        extra_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task2_llava_lora
+          epoch: 1
+          lr: 0.0002
+          cur_task: 1
+        eval_config:
+          stage: HiDe-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task2_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '256'
+            --expert_num: '4'
+          kind: train
+          order: 7
+        eval_matrix:
+          start_order: 9
+          flip_chunks:
+          - task_1
+        extra_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task3_llava_lora
+          epoch: 1
+          lr: 0.0002
+          cur_task: 2
+        eval_config:
+          stage: HiDe-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task3_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '256'
+            --expert_num: '4'
+            --cur_task: '2'
+          kind: train
+          order: 17
+        eval_matrix:
+          start_order: 19
+          flip_chunks:
+          - task_1
+          - task_2
+          - task_3
+        extra_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task4_llava_lora
+          epoch: 3
+          lr: 0.0002
+          cur_task: 3
+        eval_config:
+          stage: HiDe-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/HiDe/Task4_llava_lora
+        train_command:
+          template: train_train_mem_moe_4
+          set:
+            --lora_alpha: '256'
+            --expert_num: '4'
+            --cur_task: '3'
+          kind: train
+          order: 31
+        eval_matrix:
+          start_order: 33
+          flip_chunks:
+          - task_1
+          - task_2
+          - task_3
+        extra_commands: []

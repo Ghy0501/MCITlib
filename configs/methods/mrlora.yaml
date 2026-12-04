@@ -1,0 +1,1545 @@
+format: mcitlib-method-v1
+id: mrlora
+v3_dir: MR-LoRA
+environment: llava
+train_entry: standard
+deepspeed_config: zero2
+separate_train_and_infer: false
+source_metadata: {}
+overrides:
+  llava:
+    ucit:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          epoch: 1
+          batch_size: 16
+          grad_acc: 2
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/UCIT/each_dataset
+      eval_matrix:
+        model: eval_model_others_1
+        env:
+          chunk_0:
+            CUDA_VISIBLE_DEVICES: '0'
+          chunk_1:
+            CUDA_VISIBLE_DEVICES: '1'
+          scorer:
+            CUDA_VISIBLE_DEVICES: 0,1
+        domains:
+          task_1:
+            scorer: eval_eval_deepseek_r1_1
+          task_2:
+            scorer: eval_eval_deepseek_r1_1
+          task_3:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+          task_4:
+            scorer: eval_eval_deepseek_r1_1
+          task_5:
+            scorer: eval_eval_deepseek_r1_1
+          task_6:
+            scorer: eval_eval_caption_1
+            scorer_set:
+              --annotation-file: '@{eval.data_config.anno_path}'
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task1_llava_lora
+        eval_config:
+          stage: MR-LoRA-task1
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task1_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 1
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task2_llava_lora
+        eval_config:
+          stage: MR-LoRA-task2
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task2_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 3
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task3_llava_lora
+        eval_config:
+          stage: MR-LoRA-task3
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task3_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 5
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task4_llava_lora
+        eval_config:
+          stage: MR-LoRA-task4
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task4_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 7
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task4_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task5_llava_lora
+        eval_config:
+          stage: MR-LoRA-task5
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task5_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 9
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_6:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task5_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task6_llava_lora
+        eval_config:
+          stage: MR-LoRA-task6
+          model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Task6_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 11
+        eval_matrix:
+          start_order: 13
+          flip_chunks:
+          - task_1
+          - task_3
+          - task_5
+          - task_6
+        extra_commands: []
+        other_commands:
+        - template: other_ucit_extract_router_result_1
+          kind: other
+          order: 36
+    mllm_dcl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          batch_size: 4
+          grad_acc: 8
+          lr: 0.0002
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/DCL/each_dataset
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task1_llava_lora
+          epoch: 1
+        eval_config:
+          stage: MR-LoRA-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task1_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 0
+        eval_commands:
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{datasets.task_3.data_config.test_path}'
+            --result-file: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}/merge.jsonl'
+            --output-dir: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}'
+          kind: eval
+          order: 2
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{task.data_config.test_path}'
+          kind: eval
+          order: 4
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_pvqa_1
+          kind: eval
+          order: 6
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_sci_1
+          kind: eval
+          order: 8
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_finvis_1
+          set:
+            --annotation-file: '@{datasets.task_5.data_config.test_path}'
+          kind: eval
+          order: 10
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        extra_commands: []
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task2_llava_lora
+          epoch: 3
+        eval_config:
+          stage: MR-LoRA-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task2_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 11
+        eval_commands:
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{datasets.task_3.data_config.test_path}'
+            --result-file: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}/merge.jsonl'
+            --output-dir: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}'
+          kind: eval
+          order: 13
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_ai2d_1
+          kind: eval
+          order: 15
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_pvqa_1
+          set:
+            --annotation-file: '@{task.data_config.test_path}'
+          kind: eval
+          order: 17
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_sci_1
+          kind: eval
+          order: 19
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_finvis_1
+          set:
+            --annotation-file: '@{datasets.task_5.data_config.test_path}'
+          kind: eval
+          order: 21
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        extra_commands: []
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task3_llava_lora
+          epoch: 1
+        eval_config:
+          stage: MR-LoRA-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task3_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 22
+        eval_commands:
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{task.data_config.test_path}'
+            --result-file: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}/merge.jsonl'
+            --output-dir: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}'
+          kind: eval
+          order: 24
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_ai2d_1
+          kind: eval
+          order: 26
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_pvqa_1
+          kind: eval
+          order: 28
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_sci_1
+          kind: eval
+          order: 30
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_finvis_1
+          set:
+            --annotation-file: '@{datasets.task_5.data_config.test_path}'
+          kind: eval
+          order: 32
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        extra_commands: []
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task4_llava_lora
+          epoch: 2
+        eval_config:
+          stage: MR-LoRA-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task4_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 33
+        eval_commands:
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{datasets.task_3.data_config.test_path}'
+            --result-file: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}/merge.jsonl'
+            --output-dir: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}'
+          kind: eval
+          order: 35
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_ai2d_1
+          kind: eval
+          order: 37
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_pvqa_1
+          kind: eval
+          order: 39
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_sci_1
+          set:
+            --annotation-file: '@{task.data_config.test_path}'
+          kind: eval
+          order: 41
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_finvis_1
+          set:
+            --annotation-file: '@{datasets.task_5.data_config.test_path}'
+          kind: eval
+          order: 43
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        extra_commands: []
+        other_commands: []
+      task_5:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task4_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task5_llava_lora
+          epoch: 1
+        eval_config:
+          stage: MR-LoRA-task5
+          model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Task5_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 44
+        eval_commands:
+        - template: eval_eval_ai2d_1
+          set:
+            --annotation-file: '@{datasets.task_3.data_config.test_path}'
+            --result-file: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}/merge.jsonl'
+            --output-dir: '@{task.eval_config.result_path}/AD/@{task.eval_config.stage}'
+          kind: eval
+          order: 46
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_ai2d_1
+          kind: eval
+          order: 48
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_pvqa_1
+          kind: eval
+          order: 50
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_sci_1
+          kind: eval
+          order: 52
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        - template: eval_eval_finvis_1
+          kind: eval
+          order: 54
+          env:
+            CUDA_VISIBLE_DEVICES: 0,1
+        extra_commands: []
+        other_commands:
+        - template: other_dcl_extract_router_result_1
+          kind: other
+          order: 55
+    mllm_acl:
+      task_defaults:
+        train_config:
+          gpu_num: 2
+          rank: 32
+          batch_size: 4
+          grad_acc: 8
+        eval_config:
+          gpu_num: 2
+          result_path: ./results/ACL/each_dataset
+      eval_matrix:
+        order_step: 5
+        env:
+          chunk_0:
+            CUDA_VISIBLE_DEVICES: '0'
+          chunk_1:
+            CUDA_VISIBLE_DEVICES: '1'
+          scorer:
+            CUDA_VISIBLE_DEVICES: 0,1
+        domains:
+          task_2:
+            model: eval_model_math_1
+            scorer: eval_eval_math_1
+            scorer_set:
+              --result-file: '@{task.eval_config.result_path}/@{eval.task_name}/@{task.eval_config.stage}/result.xlsx'
+          task_4:
+            model: eval_model_ai2d_1
+            scorer: eval_convert_result_to_submission_1
+      task_1:
+        train_config:
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task1_llava_lora
+          epoch: 3
+          lr: 0.0002
+        eval_config:
+          stage: MR-LoRA-task1
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task1_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 1
+        eval_commands: []
+        extra_commands: []
+        other_commands: []
+      task_2:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task1_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task2_llava_lora
+          epoch: 1
+          lr: 0.0002
+        eval_config:
+          stage: MR-LoRA-task2
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task2_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 4
+        eval_matrix:
+          domains:
+          - task_2
+          start_order: 7
+          flip_chunks:
+          - task_2
+        extra_commands: []
+        other_commands: []
+      task_3:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task2_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task3_llava_lora
+          epoch: 1
+          lr: 0.0002
+        eval_config:
+          stage: MR-LoRA-task3
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task3_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 11
+        eval_matrix:
+          domains:
+          - task_2
+          start_order: 14
+          flip_chunks:
+          - task_2
+        extra_commands: []
+        other_commands: []
+      task_4:
+        train_config:
+          previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task3_llava_lora
+          output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task4_llava_lora
+          epoch: 3
+          lr: 0.0002
+        eval_config:
+          stage: MR-LoRA-task4
+          model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task4_llava_lora
+        train_command:
+          template: train_train_mem_3
+          kind: train
+          order: 19
+        eval_matrix:
+          domains:
+          - task_2
+          - task_4
+          start_order: 22
+        extra_commands: []
+        other_commands:
+        - template: other_acl_extract_router_result_1
+          kind: other
+          order: 30
+router:
+  sequence: router
+  benchmarks:
+    ucit:
+      config_aliases: {}
+      script_aliases:
+        scripts/MCITlib/Eval_UCIT/Eval_finetune1.sh: scripts/MCITlib/Eval_UCIT/Eval_ucit.sh
+        scripts/MCITlib/Eval_MLLM_ACL/Eval_finetune1.sh: scripts/MCITlib/Eval_MLLM_ACL/Eval_acl.sh
+      config_placeholders:
+        data_configs/UCIT/ImageNet-R.json:
+          router_path: /your_data_path/UCIT/ImageNet-R/router.json
+          router_folder: /your_data_path/UCIT
+      tasks:
+        task_defaults:
+          train_config:
+            gpu_num: 2
+            rank: 32
+            epoch: 30
+            batch_size: 16
+            grad_acc: 2
+            lr: 0.0002
+          eval_config:
+            gpu_num: 2
+            result_path: ./results/UCIT/each_dataset
+        task_1:
+          data_config:
+            router_path: /your_data_path/UCIT/ImageNet-R/router.json
+            router_folder: /your_data_path/UCIT
+          train_config:
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task1_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task1
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task1_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.train_folder}/@{task.task_name}/router.json'
+            kind: train
+            order: 0
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task1_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task1/2_1.jsonl'
+            kind: eval
+            order: 2
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task1_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task1/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 3
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{task.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task1/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task1'
+            kind: eval
+            order: 4
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_2:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task1_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task2_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task2
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task2_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+            kind: train
+            order: 5
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task2/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 7
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task2/2_1.jsonl'
+            kind: eval
+            order: 8
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task2/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task2'
+            kind: eval
+            order: 9
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task2/2_1.jsonl'
+            kind: eval
+            order: 11
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task2/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 12
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{task.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task2/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task2'
+            kind: eval
+            order: 13
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_3:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task2_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task3_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task3
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task3_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+            kind: train
+            order: 14
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task3/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 16
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task3/2_1.jsonl'
+            kind: eval
+            order: 17
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task3/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task3'
+            kind: eval
+            order: 18
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task3/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 20
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task3/2_1.jsonl'
+            kind: eval
+            order: 21
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_2.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task3/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task3'
+            kind: eval
+            order: 22
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task3/2_1.jsonl'
+            kind: eval
+            order: 24
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task3_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task3/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 25
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_caption_1
+            set:
+              --annotation-file: '@{task.data_config.anno_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task3/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task3'
+            kind: eval
+            order: 26
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_4:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task3_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task4_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task4
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task4_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+            kind: train
+            order: 27
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task4/2_1.jsonl'
+            kind: eval
+            order: 29
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task4/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 30
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task4/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task4'
+            kind: eval
+            order: 31
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task4/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 33
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task4/2_1.jsonl'
+            kind: eval
+            order: 34
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_2.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task4/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task4'
+            kind: eval
+            order: 35
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task4/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 37
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task4/2_1.jsonl'
+            kind: eval
+            order: 38
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_caption_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task4/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task4'
+            kind: eval
+            order: 39
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task4/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 41
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task4_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task4/2_1.jsonl'
+            kind: eval
+            order: 42
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{task.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task4/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task4'
+            kind: eval
+            order: 43
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_5:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task4_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task5_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task5
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task5_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+            kind: train
+            order: 44
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task5/2_1.jsonl'
+            kind: eval
+            order: 46
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task5/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 47
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_2.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task5/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task5'
+            kind: eval
+            order: 48
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task5/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 50
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task5/2_1.jsonl'
+            kind: eval
+            order: 51
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task5/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task5'
+            kind: eval
+            order: 52
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task5/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 54
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task5/2_1.jsonl'
+            kind: eval
+            order: 55
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_caption_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task5/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task5'
+            kind: eval
+            order: 56
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_4.data_config.test_path}'
+              --image-folder: '@{datasets.task_4.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task5/2_1.jsonl'
+            kind: eval
+            order: 58
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --question-file: '@{datasets.task_4.data_config.test_path}'
+              --image-folder: '@{datasets.task_4.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task5/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 59
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_4.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task5/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task5'
+            kind: eval
+            order: 60
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task5/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 62
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task5_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task5/2_1.jsonl'
+            kind: eval
+            order: 63
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{task.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task5/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task5'
+            kind: eval
+            order: 64
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_6:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task5_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task6_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task6
+            model_path: ${ckpt_root}/MCITlib/UCIT/LLaVA/MR-LoRA/Router_task6_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+            kind: train
+            order: 65
+          eval_commands:
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 67
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_1.data_config.test_path}'
+              --image-folder: '@{datasets.task_1.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 68
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_1.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 69
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 71
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_2.data_config.test_path}'
+              --image-folder: '@{datasets.task_2.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 72
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_2.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_2.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 73
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 75
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_3.data_config.test_path}'
+              --image-folder: '@{datasets.task_3.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 76
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_caption_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_3.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 77
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_4.data_config.test_path}'
+              --image-folder: '@{datasets.task_4.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 79
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_4.data_config.test_path}'
+              --image-folder: '@{datasets.task_4.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 80
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_4.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_4.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 81
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_5.data_config.test_path}'
+              --image-folder: '@{datasets.task_5.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_5.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 83
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --question-file: '@{datasets.task_5.data_config.test_path}'
+              --image-folder: '@{datasets.task_5.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/@{datasets.task_5.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 84
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_deepseek_r1_1
+            set:
+              --annotation-file: '@{datasets.task_5.data_config.test_path}'
+              --result-file: '@{task.eval_config.result_path}/@{datasets.task_5.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{datasets.task_5.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 85
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task6/2_1.jsonl'
+            kind: eval
+            order: 87
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_others_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/UCIT/LLaVA/@{method.v3_dir}/Task6_llava_lora
+              --answers-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task6/2_0.jsonl'
+              --chunk-idx: '0'
+            kind: eval
+            order: 88
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_caption_1
+            set:
+              --annotation-file: '@{task.data_config.anno_path}'
+              --result-file: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task6/merge.jsonl'
+              --output-dir: '@{task.eval_config.result_path}/@{task.task_name}/@{method.v3_dir}-task6'
+            kind: eval
+            order: 89
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+    mllm_dcl:
+      config_aliases: {}
+      script_aliases:
+        scripts/MCITlib/Eval_UCIT/Eval_finetune1.sh: scripts/MCITlib/Eval_UCIT/Eval_ucit.sh
+        scripts/MCITlib/Eval_MLLM_ACL/Eval_finetune1.sh: scripts/MCITlib/Eval_MLLM_ACL/Eval_acl.sh
+      config_placeholders:
+        data_configs/MLLM-DCL/RS.json:
+          router_path: /your_data_path/MLLM-CL/RS/router.json
+          router_folder: /your_data_path/MLLM-CL
+      tasks:
+        task_defaults:
+          train_config:
+            gpu_num: 2
+            rank: 32
+            epoch: 30
+            batch_size: 4
+            grad_acc: 8
+            lr: 0.0002
+          eval_config:
+            gpu_num: 2
+            result_path: ./results/DCL/each_dataset
+        eval_matrix:
+          model: eval_model_dcl_router_1
+          order_step: 2
+          env:
+            chunk_0:
+              CUDA_VISIBLE_DEVICES: '0'
+            chunk_1:
+              CUDA_VISIBLE_DEVICES: '1'
+        task_1:
+          data_config:
+            router_path: /your_data_path/MLLM-CL/RS/router.json
+            router_folder: /your_data_path/MLLM-CL
+          train_config:
+            output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task1_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task1
+            model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task1_llava_lora
+          removed_install_commands: []
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.train_folder}/router.json'
+              --image_folder: '@{datasets.task_2.data_config.router_folder}'
+            kind: train
+            order: 0
+          eval_matrix:
+            start_order: 1
+            flip_chunks:
+            - task_1
+          extra_commands: []
+          other_commands: []
+        task_2:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task1_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task2_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task2
+            model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task2_llava_lora
+          removed_install_commands: []
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 3
+          eval_matrix:
+            domains:
+            - task_2
+            - task_1
+            start_order: 4
+            flip_chunks:
+            - task_2
+          extra_commands: []
+          other_commands: []
+        task_3:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task2_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task3_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task3
+            model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task3_llava_lora
+          removed_install_commands: []
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 8
+          eval_matrix:
+            domains:
+            - task_2
+            - task_1
+            - task_3
+            start_order: 9
+          extra_commands: []
+          other_commands: []
+        task_4:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task3_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task4_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task4
+            model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task4_llava_lora
+          removed_install_commands: []
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 15
+          eval_matrix:
+            domains:
+            - task_3
+            - task_1
+            - task_2
+            - task_4
+            start_order: 16
+            flip_chunks:
+            - task_1
+          extra_commands: []
+          other_commands: []
+        task_5:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task4_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task5_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task5
+            model_path: ${ckpt_root}/MCITlib/MLLM-DCL/LLaVA/MR-LoRA/Router_task5_llava_lora
+          removed_install_commands: []
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 24
+          eval_matrix:
+            domains:
+            - task_3
+            - task_1
+            - task_2
+            - task_4
+            - task_5
+            start_order: 25
+            flip_chunks:
+            - task_3
+            - task_5
+          extra_commands: []
+          other_commands: []
+    mllm_acl:
+      config_aliases: {}
+      script_aliases:
+        scripts/MCITlib/Eval_UCIT/Eval_finetune1.sh: scripts/MCITlib/Eval_UCIT/Eval_ucit.sh
+        scripts/MCITlib/Eval_MLLM_ACL/Eval_finetune1.sh: scripts/MCITlib/Eval_MLLM_ACL/Eval_acl.sh
+      config_placeholders:
+        data_configs/MLLM-ACL/OCR.json:
+          router_path: /your_data_path/MLLM-CL/OCR/router.json
+          router_folder: /your_data_path/MLLM-CL
+      tasks:
+        task_defaults:
+          train_config:
+            gpu_num: 2
+            rank: 32
+            epoch: 30
+            batch_size: 4
+            grad_acc: 8
+            lr: 0.0002
+          eval_config:
+            gpu_num: 2
+            result_path: ./results/ACL/each_dataset
+        task_1:
+          data_config:
+            router_path: /your_data_path/MLLM-CL/OCR/router.json
+            router_folder: /your_data_path/MLLM-CL
+          train_config:
+            output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task1_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task1
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task1_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.train_folder}/router.json'
+              --image_folder: '@{datasets.task_2.data_config.router_folder}'
+            kind: train
+            order: 0
+          eval_commands: []
+          extra_commands: []
+          other_commands: []
+        task_2:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task1_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task2_llava_lora
+          eval_config:
+            stage: MR-LoRA-router-task2
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task2_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 2
+          eval_commands:
+          - template: eval_model_math_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/@{benchmark.v3_name}/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --question-file: '@{task.data_config.test_path}'
+              --image-folder: '@{task.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/2_1.jsonl'
+              --chunk-idx: '1'
+              --output_xlsx: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
+            kind: eval
+            order: 5
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_math_1
+            set:
+              --model-path: ${ckpt_root}/MCITlib/@{benchmark.v3_name}/LLaVA/@{method.v3_dir}/Task2_llava_lora
+              --question-file: '@{task.data_config.test_path}'
+              --image-folder: '@{task.data_config.test_folder}'
+              --answers-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/2_0.jsonl'
+              --output_xlsx: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
+            kind: eval
+            order: 6
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_math_1
+            set:
+              --result-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
+            kind: eval
+            order: 7
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_3:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task2_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task3_llava_lora
+          eval_config:
+            stage: MR-LoRA-task3
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task3_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 8
+          eval_commands:
+          - template: eval_model_math_1
+            set:
+              --answers-file: '@{task.eval_config.result_path}/Math/@{task.eval_config.stage}/2_1.jsonl'
+              --chunk-idx: '1'
+            kind: eval
+            order: 11
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_math_1
+            kind: eval
+            order: 12
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_eval_math_1
+            kind: eval
+            order: 13
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []
+        task_4:
+          train_config:
+            previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task3_llava_lora
+            output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task4_llava_lora
+          eval_config:
+            stage: MR-LoRA-task4
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task4_llava_lora
+          train_command:
+            template: train_train_mem_3
+            set:
+              --data_path: '@{task.data_config.router_path}'
+              --image_folder: '@{task.data_config.router_folder}'
+            kind: train
+            order: 15
+          eval_commands:
+          - template: eval_model_math_1
+            kind: eval
+            order: 18
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_model_math_1
+            set:
+              --answers-file: '@{task.eval_config.result_path}/Math/@{task.eval_config.stage}/2_1.jsonl'
+              --chunk-idx: '1'
+            kind: eval
+            order: 19
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_eval_math_1
+            kind: eval
+            order: 20
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          - template: eval_model_ai2d_1
+            set:
+              --answers-file: '@{task.eval_config.result_path}/APP/@{task.eval_config.stage}/2_1.jsonl'
+              --chunk-idx: '1'
+            kind: eval
+            order: 23
+            env:
+              CUDA_VISIBLE_DEVICES: '1'
+          - template: eval_model_ai2d_1
+            set:
+              --answers-file: '@{task.eval_config.result_path}/APP/@{task.eval_config.stage}/2_0.jsonl'
+            kind: eval
+            order: 24
+            env:
+              CUDA_VISIBLE_DEVICES: '0'
+          - template: eval_convert_result_to_submission_1
+            kind: eval
+            order: 25
+            env:
+              CUDA_VISIBLE_DEVICES: 0,1
+          extra_commands: []
+          other_commands: []

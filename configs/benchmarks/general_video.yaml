@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+id: general_video
+v3_name: General_Video_Benchmarks
+source_benchmark: cl_vista
+tasks:
+- task_id: 1
+  id: mvbench
+  name: MVBench
+  data_config: mvbench.json
+  output_name: mvbench
+  max_new_tokens: 32
+  eval_type: mcqa
+- task_id: 2
+  id: nextqa
+  name: NExT-QA
+  data_config: nextqa.json
+  output_name: nextqa
+  max_new_tokens: 32
+  eval_type: open_ended
+- task_id: 3
+  id: longvideobench
+  name: LongVideoBench
+  data_config: longvideobench.json
+  output_name: longvideobench
+  max_new_tokens: 32
+  eval_type: mcqa
+- task_id: 4
+  id: mmbench_video
+  name: MMBench-Video
+  data_config: mmbench-video.json
+  output_name: mmbench_video
+  max_new_tokens: 256
+  eval_type: open_ended
+- task_id: 5
+  id: mmvu
+  name: MMVU
+  data_config: mmvu.json
+  output_name: mmvu
+  max_new_tokens: 128
+  eval_type: mixed

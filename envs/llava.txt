@@ -1,0 +1,9 @@
+# Default image runtime (LLaVA-1.5 and InternVL standard methods; transformers 4.31.0).
+# Install PyTorch matching your CUDA toolkit first, then:
+#   pip install --no-build-isolation -r envs/llava.txt
+# Install flash-attn matching your PyTorch and CUDA build separately.
+# Run `mcitlib doctor --method <method> --benchmark <benchmark>` afterwards to verify imports.
+-r image-common.txt
+transformers==4.31.0
+tokenizers>=0.12.1,<0.14
+deepspeed==0.9.5

@@ -1,0 +1,8 @@
+# Image runtime for SEFE and KeepLoRA (requires transformers 4.37.2).
+# Install PyTorch matching your CUDA toolkit first, then:
+#   pip install --no-build-isolation -r envs/llava-t437.txt
+# Install flash-attn matching your PyTorch and CUDA build separately.
+-r image-common.txt
+transformers==4.37.2
+tokenizers>=0.14,<0.19
+deepspeed==0.9.5

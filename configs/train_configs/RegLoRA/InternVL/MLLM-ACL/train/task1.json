@@ -1,11 +1,9 @@
 {
   "gpu_num": 2,
-  "rank": 128,
-  "expert_num": 4,
-  "output_dir": "/home/hongbo_zhao/ghy-cl-codebase/MCITlib/checkpoints/MLLM-ACL/InternVL/RegLoRA/Task1_internvl_lora",
+  "rank": 32,
+  "output_dir": "/opt/mcitlib-example/MCITlib/checkpoints/MLLM-ACL/InternVL/RegLoRA/Task1_internvl_lora",
   "epoch": 3,
   "batch_size": 4,
-  "grad_acc": 2,
-  "lr": 1e-4,
-  "cur_task": 0
+  "grad_acc": 8,
+  "lr": 0.0002
 }

@@ -2,5 +2,5 @@
   "gpu_num": 2,
   "stage": "RegLoRA-task2",
   "model_path": "/your_ckpts_path/MCITlib/MLLM-DCL/LLaVA/RegLoRA/Task2_llava_lora_merged",
-  "result_path": "./results/UCIT/each_dataset"
+  "result_path": "./results/DCL/each_dataset"
 }

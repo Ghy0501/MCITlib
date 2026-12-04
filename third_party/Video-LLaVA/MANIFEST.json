@@ -1,0 +1,9 @@
+{
+  "component": "Video-LLaVA",
+  "files": {
+    "SOURCES.json": "20071dffbd25e28af424d9ec9b983adbee922e146010070ba78a6986faed693c",
+    "runtime.diff": "56399b229cdd4b7c25d7de7ea2089705648a2c95f12786cea24b90294b815fc5"
+  },
+  "schema_version": 1,
+  "upstream_commit": "a3a622c9beb690e84c2923785279f179a6aac07e"
+}
