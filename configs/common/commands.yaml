@@ -145,6 +145,14 @@ templates:
   eval_model_math_2:
     argv: [python, -m, llava.eval.CoIN.model_math, --model-path, '@{task.eval_config.model_path}', --question-file, '@{datasets.task_2.data_config.test_path}',
       --image-folder, '@{datasets.task_2.data_config.test_folder}', {use: options_answers_file_to_conv_mode}]
+  eval_model_ocr_4:
+    argv: [python, -m, llava.eval.CoIN.model_ocr, --model-path, '@{task.eval_config.model_path}', --question-file, '@{datasets.task_1.data_config.test_path}',
+      --image-folder, '@{datasets.task_1.data_config.test_folder}', --answers-file, '@{task.eval_config.result_path}/OCR/@{task.eval_config.stage}/2_0.jsonl',
+      {use: options_num_chunks_to_conv_mode}]
+  eval_model_sat_4:
+    argv: [python, -m, llava.eval.CoIN.model_sat, --model-path, '@{task.eval_config.model_path}', --question-file, '@{datasets.task_3.data_config.test_path}',
+      --image-folder, '@{datasets.task_3.data_config.test_folder}', --answers-file, '@{task.eval_config.result_path}/VP/@{task.eval_config.stage}/2_0.jsonl',
+      {use: options_num_chunks_to_conv_mode}]
   train_train_mem_3:
     argv: [deepspeed, --include, 'localhost:0,1', --master_port, '9001', llava/train/train_mem.py, {use: options_deepspeed_to_lora_r}, --lora_alpha,
       '64', --mm_projector_lr, 2e-5, --model_name_or_path, '@{task.model_config.model_name}', --pretrain_mm_mlp_adapter, '@{task.model_config.mm_projector}',

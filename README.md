@@ -76,7 +76,7 @@ Use `mcitlib list` to print the live compatibility table from the CLI.
 Clone from source with Python 3.10 on Linux (`x86_64`) with NVIDIA GPUs (Compute Capability >= 8.0 recommended for `flash-attn` v2):
 
 ```bash
-git clone --branch v4-dev https://github.com/Ghy0501/MCITlib.git
+git clone --branch v4 https://github.com/Ghy0501/MCITlib.git
 cd MCITlib
 ```
 

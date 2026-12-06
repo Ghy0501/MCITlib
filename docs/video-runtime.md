@@ -27,7 +27,7 @@ export NODE="$RUNTIME_ROOT/node.json"
 export JUDGE_MODEL="$RUNTIME_ROOT/models/Qwen3-30B-A3B-Instruct-2507"
 mkdir -p -m 700 "$RUNTIME_ROOT" "$RESULTS_ROOT"
 
-# With a full v4-dev Git clone (which includes the original v3 commit):
+# With a full v4 Git clone (which includes the historical parent commit):
 python3 tools/prepare_video_sources.py --output "$RUNTIME_ROOT/sources" --from-git .
 # With a shallow clone or a source archive, use --fetch instead of --from-git .
 python3 tools/prepare_video_sources.py --output "$RUNTIME_ROOT/sources" --check

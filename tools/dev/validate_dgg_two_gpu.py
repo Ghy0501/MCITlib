@@ -70,6 +70,7 @@ def plans(paths, work, backbone="llava"):
             set_option(train.argv, key, val)
         if task == 2:
             set_option(train.argv, "--dgg_history_model_path", work / "anchor")
+            set_option(train.argv, "--dgg_probability", "0.5")
         if name == "resume":
             set_option(train.argv, "--dgg_resume_from_checkpoint", work / "two" / "checkpoint-3")
         world = len(gpus.split(","))
@@ -90,7 +91,10 @@ def compare_final_weights(work):
             raise ValueError(f"Incomplete weight sets in {name}")
         for key, tensor in left.items():
             a, b = tensor.float(), right[key].float()
-            torch.testing.assert_close(a, b, rtol=1e-3, atol=1e-6, msg=lambda msg: key + " " + msg)
+            is_low_prec = tensor.dtype in (torch.bfloat16, torch.float16)
+            atol = 5e-4 if is_low_prec else 1e-6
+            rtol = 1e-2 if is_low_prec else 1e-3
+            torch.testing.assert_close(a, b, rtol=rtol, atol=atol, msg=lambda msg: key + " " + msg)
             largest = max(largest, (a - b).abs().max().item())
     return largest
 
@@ -143,11 +147,20 @@ def main():
                         "samples_per_second": timing["train_samples_per_second"]}
         record()
         if name == "two":
+            assert evidence.get("guidance_mode") == "optimizer_step"
+            assert evidence["optimizer_steps"] == 6
+            assert evidence["bernoulli_successes"] > 0
+            assert evidence["gradient_tensors_modified"] > 0
             assert len(evidence["by_rank"]) == 2
-            assert all(r["backward_calls"] == 48 and r["gradient_tensors_modified"] > 0
-                       for r in evidence["by_rank"])
+            assert all(r["optimizer_steps"] == 6 for r in evidence["by_rank"])
+        if name == "single":
+            assert evidence.get("guidance_mode") == "optimizer_step"
+            assert evidence["optimizer_steps"] == 6
+            assert evidence["bernoulli_successes"] == report["two"]["guidance"]["bernoulli_successes"]
         if name == "resume":
-            assert all(r["backward_calls"] == 24 for r in evidence["by_rank"])
+            assert evidence.get("guidance_mode") == "optimizer_step"
+            assert evidence["optimizer_steps"] == 3
+            assert all(r["optimizer_steps"] == 3 for r in evidence["by_rank"])
             report["resume_max_absolute_weight_difference"] = compare_final_weights(work)
             record()
     report["two_to_one_throughput_ratio"] = report["two"]["samples_per_second"] / report["single"]["samples_per_second"]

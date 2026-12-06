@@ -69,13 +69,12 @@ def main() -> None:
     conv.append_message(conv.roles[0], text)
     conv.append_message(conv.roles[1], None)
     input_ids = tokenizer_image_token(conv.get_prompt(), tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt").unsqueeze(0).cuda()
-    image = Image.open(args.image_folder / sample["image"])
+    image = Image.open(args.image_folder / sample["image"]).convert("RGB")
     stop = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
+    image_tensor = process_images([image], image_processor, model.config)[0]
     if args.benchmark in {"mllm_dcl", "mllm_acl"}:
-        image_tensor = process_images([image.convert("RGB")], image_processor, model.config)[0]
         stopping_criteria = [KeywordsStoppingCriteria([stop], tokenizer, input_ids)]
     else:
-        image_tensor = image_processor.preprocess(image, return_tensors="pt")["pixel_values"][0]
         stopping_criteria = None
     instruction_ids = tokenizer(question, return_tensors="pt").input_ids.cuda()
     output_ids = generate_one(torch, model, input_ids, image_tensor, instruction_ids, stopping_criteria)

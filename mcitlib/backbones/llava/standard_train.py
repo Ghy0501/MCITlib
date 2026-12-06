@@ -1144,11 +1144,9 @@ def train():
         history_path = training_args.dgg_history_model_path
         if history_path in ("", "none", "None"):
             history_path = None
-        layout = None
-        if training_args.world_size > 1:
-            layout = {"version": 1, "world_size": training_args.world_size,
-                      "per_device_batch": training_args.per_device_train_batch_size,
-                      "accumulation": training_args.gradient_accumulation_steps}
+        layout = {"version": 2, "mode": "optimizer_step", "world_size": training_args.world_size,
+                  "per_device_batch": training_args.per_device_train_batch_size,
+                  "accumulation": training_args.gradient_accumulation_steps}
         with training_args.main_process_first(local=False, desc="DGG reference manifest"):
             guard_reference(training_args.output_dir, data_args.data_path, history_path, training_args.dgg_probability,
                             training_args.dgg_resume_from_checkpoint, training_args.dgg_expected_data_sha256,

@@ -117,14 +117,13 @@ class DGGHooks(PlainAdapterHooks):
         args = trainer.args
         reference = self.options.get("reference_adapter")
         probability = self.options["guidance_probability"]
-        layout = None
-        if args.world_size > 1:
-            layout = {
-                "version": 1,
-                "world_size": args.world_size,
-                "per_device_batch": args.per_device_train_batch_size,
-                "accumulation": args.gradient_accumulation_steps,
-            }
+        layout = {
+            "version": 2,
+            "mode": "optimizer_step",
+            "world_size": args.world_size,
+            "per_device_batch": args.per_device_train_batch_size,
+            "accumulation": args.gradient_accumulation_steps,
+        }
         with args.main_process_first(local=False, desc="DGG reference manifest"):
             guard_reference(
                 args.output_dir, self.options["data_path"], reference, probability, self.resume_checkpoint,

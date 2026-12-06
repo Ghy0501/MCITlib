@@ -121,6 +121,10 @@ DISCO_HIDE_OCR_HOOKS = RunnerHooks(
 )
 
 T437_DIRECT_HOOKS = RunnerHooks(direct_decode=True)
+T437_OCR_HOOKS = RunnerHooks(
+    use_coin_model_name=True,
+    direct_decode=True,
+)
 T437_OTHERS_HOOKS = RunnerHooks(
     direct_decode=True,
     rgb_process_images=True,

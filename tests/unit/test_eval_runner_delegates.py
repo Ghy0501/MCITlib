@@ -126,3 +126,23 @@ def test_fin_question_prompt_matches_answer_type() -> None:
     assert model_fin.format_fin_question("Pick one A. 1 B. 2", "A", "choice").endswith(
         " Answer with the given letter directly, e.g., A, B, C, D."
     )
+
+
+def test_model_ocr_defaults_to_2048_and_t437_acl_delegates_direct_decode() -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    from mcitlib.backbones.llava.overrides import import_llava
+
+    import_llava()
+    from mcitlib.backbones.llava.eval_runners.coin import model_ocr
+    from mcitlib.methods._keeplora.eval_runners import model_math as kl_math
+    from mcitlib.methods._keeplora.eval_runners import model_ocr as kl_ocr
+    from mcitlib.methods._keeplora.eval_runners import model_sat as kl_sat
+    from mcitlib.methods._sefe.eval_runners import model_math as sefe_math
+    from mcitlib.methods._sefe.eval_runners import model_ocr as sefe_ocr
+    from mcitlib.methods._sefe.eval_runners import model_sat as sefe_sat
+
+    assert model_ocr.build_parser().parse_args([]).max_new_tokens == 2048
+    assert model_ocr.build_parser().parse_args(["--max_new_tokens", "256"]).max_new_tokens == 256
+    for mod in (kl_ocr, kl_math, kl_sat, sefe_ocr, sefe_math, sefe_sat):
+        assert mod.HOOKS.direct_decode is True

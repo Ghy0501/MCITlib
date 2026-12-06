@@ -6,9 +6,9 @@ from __future__ import annotations
 import llava.model.builder as _llava_builder
 
 from mcitlib.backbones.llava.eval_runners.coin import model_ocr as _base
-from mcitlib.backbones.llava.eval_runners.coin._hooks import COIN_OCR_HOOKS
+from mcitlib.backbones.llava.eval_runners.coin._hooks import T437_OCR_HOOKS
 
-HOOKS = COIN_OCR_HOOKS
+HOOKS = T437_OCR_HOOKS
 
 
 def _active_loader():

@@ -139,7 +139,7 @@ def eval_model(cli_args, hooks: RunnerHooks | None = None, *, loader=None):
                 temperature=0,
                 top_p=None,
                 num_beams=1,
-                max_new_tokens=2048,
+                max_new_tokens=args.max_new_tokens,
                 stopping_criteria=[stopping_criteria],
                 use_cache=True,
                 **({"instruction_ids": tokenizer(cur_prompt.replace("<image>", "").strip(), return_tensors="pt").input_ids.to(input_ids.device)} if (hooks is not None and hooks.pass_instruction_ids) else {}),
@@ -174,7 +174,7 @@ def build_parser(hooks: RunnerHooks | None = None) -> argparse.ArgumentParser:
     parser.add_argument("--temperature", type=float, default=0)
     parser.add_argument("--top_p", type=float, default=None)
     parser.add_argument("--num_beams", type=int, default=1)
-    parser.add_argument("--max_new_tokens", type=int, default=128)
+    parser.add_argument("--max_new_tokens", type=int, default=2048)
     if hooks is not None and hooks.add_args is not None:
         hooks.add_args(parser)
     return parser

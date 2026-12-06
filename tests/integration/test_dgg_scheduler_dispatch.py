@@ -66,7 +66,8 @@ def test_dgg_entry_registers_scheduler_and_closes_guidance_on_failure(tmp_path, 
     monkeypatch.setattr(standard_train, "LLaVATrainer", Trainer)
     monkeypatch.setattr(standard_train, "make_supervised_data_module", lambda **kwargs: {})
     def guard(*args, distributed_layout):
-        expected = None if world == 1 else {"version": 1, "world_size": world, "per_device_batch": 4, "accumulation": 8}
+        expected = {"version": 2, "mode": "optimizer_step", "world_size": world,
+                    "per_device_batch": 4, "accumulation": 16 // world}
         assert distributed_layout == expected
         trace.append("guard")
 

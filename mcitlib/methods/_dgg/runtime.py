@@ -11,7 +11,7 @@ import torch
 from transformers import TrainerCallback
 
 from .core import GradientGuidance
-from .deepspeed_compat import optimizer_backward_hook
+from .distributed import StepGuidance
 
 
 def _digest(path: Path) -> str:
@@ -93,49 +93,39 @@ def guard_reference(output: str, data_path: str, history_path: str | None, proba
 
 
 class DGGCallback(TrainerCallback):
-    """Install the callback at the released boundary, restoring it on exit."""
+    """Install optimizer-step DGG on DeepSpeed ZeRO-2, restoring on exit."""
 
     def __init__(self, trainer, guidance: GradientGuidance, *, allow_data_parallel=False):
         self.trainer = trainer
         self.guidance = guidance
         self.scope = None
         self.allow_data_parallel = allow_data_parallel
-        self.distributed = None
-        self.draws = self.applied = self.seen = self.changed = 0
+        self.step_guidance: StepGuidance | None = None
 
     def on_train_begin(self, args, state, control, **kwargs):
         engine = self.trainer.model_wrapped
         if (not hasattr(engine, "zero_optimization_stage") or engine.zero_optimization_stage() != 2
                 or not engine.bfloat16_enabled()):
             raise RuntimeError("DGG requires bf16 DeepSpeed ZeRO-2")
-        if engine.world_size > 1:
-            if not self.allow_data_parallel:
-                raise RuntimeError("This DGG training entry requires a single GPU")
-            from .distributed import DistributedGuidance
-            self.distributed = DistributedGuidance(engine, self.guidance)
-            self.scope = self.distributed.install()
-            self.scope.__enter__()
-            return control
-
-        def apply(current_engine):
-            parameters = list(current_engine.module.named_parameters())
-            self.draws += 1
-            if self.guidance.apply(parameters):
-                self.applied += 1
-                self.seen += self.guidance.last_seen
-                self.changed += self.guidance.last_changed
-                if self.guidance.last_seen == 0:
-                    raise RuntimeError("DGG callback saw no gradients; inspect the DeepSpeed reduction path")
-
-        self.scope = optimizer_backward_hook(engine, apply)
+        if engine.world_size > 1 and not self.allow_data_parallel:
+            raise RuntimeError("This DGG training entry requires a single GPU")
+        self.step_guidance = StepGuidance(engine, self.guidance)
+        self.scope = self.step_guidance.install()
         self.scope.__enter__()
         return control
 
     def evidence(self):
-        if self.distributed is not None:
-            return self.distributed.evidence()
-        return {"backward_calls": self.draws, "bernoulli_successes": self.applied,
-                "gradient_tensors_seen": self.seen, "gradient_tensors_modified": self.changed}
+        if self.step_guidance is None:
+            return {
+                "guidance_mode": "optimizer_step",
+                "optimizer_steps": 0,
+                "bernoulli_successes": 0,
+                "gradient_tensors_seen": 0,
+                "gradient_tensors_modified": 0,
+                "world_size": 1,
+                "by_rank": [],
+            }
+        return self.step_guidance.evidence()
 
     def close(self):
         if self.scope is not None:

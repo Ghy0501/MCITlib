@@ -20,15 +20,11 @@ Training hashes the input dataset and loads the previous task's adapter and non-
 
 The unified MCITlib configuration uses rank 32, alpha 64, bfloat16,
 learning rate 2e-4, effective batch size 64, and V4 full-data epoch schedules (`1` per task for UCIT; `1, 3, 1, 2, 1` for MLLM-DCL; `3, 1, 1, 3` for MLLM-ACL; `1` per task for CL-VISTA). Its Bernoulli
-probabilities by task are 0.1, 0.1, 0.1, 0.05, 0.05, and 0.1 on UCIT, and 0.1 on MLLM-DCL, MLLM-ACL, and CL-VISTA. Guidance runs in
-a method-scoped callback after the DeepSpeed optimizer backward and before the
-engine's reduction epilogue. Full-data image and video training use bf16 ZeRO-2 and natively support multi-GPU data parallelism (`--gpus 0,1` or `--gpus 0,1,2,3`, defaulting to 2 GPUs on image benchmarks with global batch size 64).
-The existing single-rank callback is used for one GPU. With multiple ranks,
-leaf tensor hooks correct each local microbatch before gradient partitioning.
-Rank zero draws once per logical microbatch and distributes the decisions.
-The correction accounts for the accumulation divisor before ZeRO averages the
-ranks. Resume a multi-rank checkpoint with the same world size, per-device
-batch, and accumulation. Multi-rank evidence includes counters for each rank.
+probabilities by task are 0.1, 0.1, 0.1, 0.05, 0.05, and 0.1 on UCIT, and 0.1 on MLLM-DCL, MLLM-ACL, and CL-VISTA. Full-data image and video training use bf16 ZeRO-2 and natively support multi-GPU data parallelism (`--gpus 0,1` or `--gpus 0,1,2,3`, defaulting to 2 GPUs on image benchmarks with global batch size 64).
+Guidance runs once per optimizer step right before `DeepSpeedZeroOptimizer.step()` on ZeRO-2's full-batch `averaged_gradients` (after all gradient-accumulation microbatches and data-parallel reductions finish).
+Rank zero draws one Bernoulli decision per optimizer step and broadcasts it to all ranks; on active steps, global per-parameter L2 gradient norms are gathered across ZeRO-2 partitions so split parameters use exact full-tensor norms and clipping.
+This preserves exact mathematical equivalence to official DGG's `world_size=1, gradient_accumulation_steps=1` step rule across any GPU count and microbatch/accumulation split at fixed global batch size.
+Resume a checkpoint with the same world size, per-device batch, and accumulation (`dgg_reference.json` layout version 2, mode `optimizer_step`). Evidence (`dgg_guidance.json`) records optimizer steps, Bernoulli successes, and per-rank slice counters.
 The separate 3k/1k sample preset still uses one GPU.
 
 Train and evaluate full-data tasks in order. For example, with `PATHS` set to your paths

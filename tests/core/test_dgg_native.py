@@ -363,30 +363,49 @@ def test_dgg_trainer_callback_adds_guidance_before_reduction_and_restores():
     with torch.no_grad():
         model.weight.fill_(1.0)
     events = []
+
     class Optimizer:
-        def backward(self, loss):
-            events.append('backward')
-            loss.backward()
+        cpu_offload = False
+        bit16_groups = [[model.weight]]
+        params_in_partition = [[model.weight]]
+        first_offset = [0]
+        averaged_gradients = {}
+
+        def step(self):
+            events.append(('step', self.averaged_gradients[0][0].item()))
+
     class Engine:
         world_size = 1
         module = model
         optimizer = Optimizer()
         def zero_optimization_stage(self): return 2
         def bfloat16_enabled(self): return True
-        def backward(self, loss):
-            self.optimizer.backward(loss)
-            events.append(('reduce', model.weight.grad.item()))
+        def run_step(self, grad_val):
+            self.optimizer.averaged_gradients[0] = [torch.tensor([[grad_val]])]
+            self.optimizer.step()
+
     engine = Engine()
     callback = DGGCallback(SimpleNamespace(model_wrapped=engine), GradientGuidance({'weight': torch.zeros(1, 1)}, 1.0))
     callback.on_train_begin(None, None, None)
-    engine.backward((model.weight * 2).sum())
-    assert events == ['backward', ('reduce', 3.0)]
-    assert callback.evidence() == {'backward_calls': 1, 'bernoulli_successes': 1,
-                                    'gradient_tensors_seen': 1, 'gradient_tensors_modified': 1}
+    engine.run_step(2.0)
+    assert events == [('step', 3.0)]
+    assert callback.evidence() == {
+        'guidance_mode': 'optimizer_step',
+        'optimizer_steps': 1,
+        'bernoulli_successes': 1,
+        'gradient_tensors_seen': 1,
+        'gradient_tensors_modified': 1,
+        'world_size': 1,
+        'by_rank': [{
+            'optimizer_steps': 1,
+            'bernoulli_successes': 1,
+            'local_slices_seen': 1,
+            'local_slices_modified': 1,
+        }],
+    }
     callback.close()
-    model.zero_grad()
-    engine.backward((model.weight * 2).sum())
-    assert events[-1] == ('reduce', 2.0)
+    engine.run_step(2.0)
+    assert events[-1] == ('step', 2.0)
 
 
 def test_dgg_sample_profile_accepts_mixed_replay_on_task2(repo_root, tmp_path):

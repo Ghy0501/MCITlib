@@ -62,5 +62,12 @@ def test_router_extraction_reads_the_methods_own_results(repo_root: Path, tmp_pa
     extract = [c for c in commands if any("router_results" in value for value in c.argv)]
     assert extract and all(c.env["MCITLIB_RESULTS_ROOT"] == str(paths.method_results_dir("mrlora")) for c in extract)
     expected = str(paths.method_results_dir("mrlora") / "ACL" / "each_dataset")
-    written = {str(Path(t).parents[2]) for t in _written(commands) if "each_dataset" in t}
+    written = set()
+    for command in commands:
+        for flag in OUTPUT_FLAGS:
+            if flag in command.argv:
+                target = command.argv[command.argv.index(flag) + 1]
+                if "each_dataset" in target:
+                    base = Path(target).parents[1] if flag == "--output-dir" else Path(target).parents[2]
+                    written.add(str(base))
     assert written == {expected}, "ACL evaluation must write where the router extraction reads (AR-8)"

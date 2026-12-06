@@ -5,7 +5,7 @@ Use a **source checkout** so configurations, method plugins, and vendored `third
 ## 1. Verify the Checkout (CPU-Only)
 
 ```bash
-git clone --branch v4-dev https://github.com/Ghy0501/MCITlib.git
+git clone --branch v4 https://github.com/Ghy0501/MCITlib.git
 cd MCITlib
 git rev-parse HEAD
 python3.10 -m venv .venv-control

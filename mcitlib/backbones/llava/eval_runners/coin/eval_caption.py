@@ -11,7 +11,11 @@ from collections import Counter
 from collections import defaultdict
 
 from pycocotools.coco import COCO
-from pycocoevalcap.eval import COCOEvalCap
+from pycocoevalcap.bleu.bleu import Bleu
+from pycocoevalcap.cider.cider import Cider
+from pycocoevalcap.meteor.meteor import Meteor
+from pycocoevalcap.rouge.rouge import Rouge
+from pycocoevalcap.tokenizer.ptbtokenizer import PTBTokenizer
 
 
 def get_args():
@@ -89,25 +93,58 @@ def _load_caption_coco(annotation_file):
     return coco
 
 
+def _evaluate_caption_metrics(coco, coco_res):
+    """Compute BLEU-1..4, METEOR, ROUGE_L, and CIDEr directly without initializing SPICE.
+
+    ``eval_caption.py`` never reports SPICE; skipping ``Spice()`` avoids offline
+    CoreNLP JAR downloads (which fail on v1 images without internet) and eliminates
+    unnecessary JVM parsing overhead while producing bit-identical reported metrics.
+    """
+    img_ids = coco.getImgIds()
+    gts = {img_id: coco.imgToAnns[img_id] for img_id in img_ids}
+    res = {img_id: coco_res.imgToAnns[img_id] for img_id in img_ids}
+
+    print('tokenization...')
+    tokenizer = PTBTokenizer()
+    gts = tokenizer.tokenize(gts)
+    res = tokenizer.tokenize(res)
+
+    print('setting up scorers...')
+    scorers = [
+        (Bleu(4), ["Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4"]),
+        (Meteor(), "METEOR"),
+        (Rouge(), "ROUGE_L"),
+        (Cider(), "CIDEr"),
+    ]
+    eval_scores = {}
+    for scorer, method in scorers:
+        print('computing %s score...' % (scorer.method()))
+        score, _ = scorer.compute_score(gts, res)
+        if isinstance(method, list):
+            for sc, m in zip(score, method):
+                eval_scores[m] = sc
+                print("%s: %0.3f" % (m, sc))
+        else:
+            eval_scores[method] = score
+            print("%s: %0.3f" % (method, score))
+    return eval_scores
+
+
 def eval_single(output_file, annotation_file, total):
     coco = _load_caption_coco(annotation_file)  # Ground truth JSON file
     coco_res = coco.loadRes(output_file)  # Prediction JSON file
 
-    coco_eval = COCOEvalCap(coco, coco_res)
-
-    coco_eval.evaluate()
+    eval_scores = _evaluate_caption_metrics(coco, coco_res)
 
     metrics_to_print = ["Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4", "METEOR", "ROUGE_L", "CIDEr"]
     results = []
-    for metric, score in coco_eval.eval.items():
-        if metric in metrics_to_print:
-            score_percentage = score * 100.
-            print(f"{metric}: {score_percentage:.2f}")
-            results.append(score_percentage)
-        
+    for metric in metrics_to_print:
+        score_percentage = eval_scores[metric] * 100.
+        print(f"{metric}: {score_percentage:.2f}")
+        results.append(score_percentage)
 
     print('Samples: {}\nAverage: {:.2f}%\n'.format(total, sum(results) / len(results)))
-    #将结果写入文件
+    # 将结果写入文件
     if args.output_dir is not None:
         output_file = os.path.join(args.output_dir, 'Result.text')
         with open(output_file, 'w') as f:
