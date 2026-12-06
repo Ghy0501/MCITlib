@@ -37,8 +37,8 @@ Use `mcitlib list` to print the live compatibility table from the CLI.
 | --- | --- | --- | --- |
 | LLaVA-1.5-7B | `llava` | `ucit`, `mllm_dcl`, `mllm_acl`, `general` | Default image backbone |
 | InternVL-Chat-ViT-6B-Vicuna-7B | `internvl` | `ucit`, `mllm_dcl`, `mllm_acl`, `general` | LLaVA-format InternVL; see [InternVL guide](docs/internvl.md) |
-| Video-LLaVA-7B | `videollava` | `cl_vista` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
-| VideoLLaMA2-7B | `videollama2` | `cl_vista` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
+| Video-LLaVA-7B | `videollava` | `cl_vista`, `general_video` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
+| VideoLLaMA2-7B | `videollama2` | `cl_vista`, `general_video` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
 
 - **Benchmarks**:
   - `ucit` (`UCIT`, 6 tasks): `ImageNet-R`, `ArxivQA`, `VizWiz`, `IconQA`, `CLEVR-Math`, `Flickr30k`
@@ -46,6 +46,7 @@ Use `mcitlib list` to print the live compatibility table from the CLI.
   - `mllm_acl` (`MLLM-ACL`, 4 tasks): `OCR`, `Math`, `VP`, `APP`
   - `cl_vista` (`CL-VISTA`, 8 tasks): `counting`, `space`, `traffic`, `movie`, `gui`, `science`, `sports`, `star`
   - `general`: `POPE`, `MME`, `MMBench`, `SEED-Bench`
+  - `general_video`: `MVBench`, `NExT-QA`, `LongVideoBench`, `MMBench-Video`, `MMVU`
 
 ### Continual Learning Methods (17)
 

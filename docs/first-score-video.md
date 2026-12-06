@@ -14,7 +14,7 @@ Skip the other worker and the judge. The native stacks are different; don't mix
 their Torch, Transformers or PEFT packages. Use a BF16-capable GPU, sufficient host RAM for the 7B model
 and a private scratch filesystem with at least 4 GiB free **after** provisioning
 models and the environment. Model downloads are much larger than the fixture;
-see the [download setup and size estimates](public-start.md#2-get-just-the-models-you-need).
+see the [download setup and size estimates](public-start.md#2-download-models).
 
 ```bash
 export BACKBONE=videollava               # or videollama2

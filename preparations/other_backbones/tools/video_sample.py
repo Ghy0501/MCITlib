@@ -272,8 +272,9 @@ def build(configs: Path, root: Path, destination: Path, seed: int, train_target:
 
 
 def main() -> int:
+    project = find_repo()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--configs', type=Path, default=find_repo() / 'configs/data_configs/CL-VISTA')
+    parser.add_argument('--configs', type=Path, default=project / 'configs/data_configs/CL-VISTA')
     parser.add_argument('--video-root', type=Path, default=project / 'data/CL-VISTA')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=20261108)
@@ -282,7 +283,6 @@ def main() -> int:
     args = parser.parse_args()
     try:
         output = args.output.resolve()
-        project = find_repo()
         for forbidden in (project / 'data/validation_3k_1k', project / 'data/validation_aux'):
             if output == forbidden or forbidden in output.parents:
                 raise ValueError(f'output must not be inside existing LLaVA sample data: {output}')

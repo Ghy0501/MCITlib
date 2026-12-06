@@ -108,7 +108,7 @@ LLaVA's `general` is evaluation only. Use the [upstream LLaVA evaluation guide](
 | MMBench | The English dev `general_bench/mmbench/mmbench_dev_20230712.tsv` linked in the guide; images, choices and dev labels are in the TSV. V4's offline option score is not an online leaderboard submission. |
 | SEED-Bench | `general_bench/seed_bench/llava-seed-bench-modified.jsonl`, `general_bench/seed_bench/SEED-Bench.json`, `general_bench/seed_bench/SEED-Bench-image/` and middle video frames under `general_bench/seed_bench/SEED-Bench-video-image/`. [LLaVA's script](https://github.com/haotian-liu/LLaVA/blob/main/scripts/v1_5/eval/seed.sh) names its input `llava-seed-bench.jsonl` **without** `-modified`. A verified source or transformation for the v4 modified file was not established; obtain the matching questions or disclose and validate an alternative, not just a rename. |
 
-The [general registry](../configs/benchmarks/general.yaml) covers these four tasks; video benchmark JSON templates alone are not an executable general-video suite.
+The [general registry](../configs/benchmarks/general.yaml) covers these four image tasks. For general video evaluation (`MVBench`, `NExT-QA`, `LongVideoBench`, `MMBench-Video`, `MMVU`), use the [general video registry](../configs/benchmarks/general_video.yaml) via `mcitlib eval --benchmark general_video` with the corresponding dataset bindings in the video node JSON (or under `general_media_root`).
 
 ## Check before launch
 
