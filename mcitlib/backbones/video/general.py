@@ -9,13 +9,31 @@ from typing import Any
 
 from ...config.loader import read_yaml
 from ...config.schema import Command
-from .commands import bind_native_sources, video_command
+from .commands import NATIVE, bind_native_sources, video_command
 from .workflow import METHOD_DIRECTORY, score_command
 from .workflow import TASKS as CL_VISTA_TASKS
 
 
 def _resolve_placeholder(value: str, data_root: Path) -> str:
     return value.replace("/your_data_path", str(data_root))
+
+
+def _resolve_mrlora_routed(
+    node: dict[str, Any],
+    backbone: str,
+    mode: str,
+    run_id: str,
+    after_task: int,
+) -> tuple[Path, dict[str, str]]:
+    if not 1 <= after_task <= len(CL_VISTA_TASKS):
+        raise ValueError(f"--after-task must be 0 (base) or 1..{len(CL_VISTA_TASKS)}, got {after_task}")
+    ckpt_root = Path(node["checkpoints"]) / mode / backbone / "mrlora" / run_id
+    router_ckpt = ckpt_root / f"router-{after_task}-{backbone}-lora"
+    expert_paths = {
+        str(tid): str(ckpt_root / f"expert-{tid}-{backbone}-lora")
+        for tid in range(1, after_task + 1)
+    }
+    return router_ckpt, expert_paths
 
 
 def _resolve_checkpoint(
@@ -84,7 +102,16 @@ def build_general_video_plan(
     source = config.parent
     bench_cfg = read_yaml(config / "benchmarks/general_video.yaml")
     selected = set(benchmarks) if benchmarks else None
-    checkpoint, merged = _resolve_checkpoint(node, backbone, method, mode, run_id, after_task)
+    use_mrlora_router = method == "mrlora" and after_task > 0
+    router_ckpt: Path | None = None
+    expert_paths_json: str | None = None
+    if use_mrlora_router:
+        router_ckpt, expert_paths = _resolve_mrlora_routed(node, backbone, mode, run_id, after_task)
+        expert_paths_json = json.dumps(expert_paths, sort_keys=True)
+        checkpoint: str | Path = router_ckpt
+        merged = False
+    else:
+        checkpoint, merged = _resolve_checkpoint(node, backbone, method, mode, run_id, after_task)
     base = node["models"][backbone]["model_view"]
     results_root = Path(node["results"]) / "general_video" / mode / backbone / method / run_id / f"after_task{after_task}"
 
@@ -95,27 +122,58 @@ def build_general_video_plan(
             continue
         binding = _benchmark_binding(config, node, task)
         predictions = results_root / bid / "predictions.jsonl"
-        gen_method = "lora_ft" if after_task == 0 else method
-        generation = video_command(
-            source,
-            backbone,
-            "generate",
-            {
-                "base": base,
-                "checkpoint": checkpoint,
-                "media": binding["media"],
-                "questions": binding["test_q_path"],
-                "answers": binding["test_a_path"],
-                "predictions": predictions,
-                "max-new-tokens": task["max_new_tokens"],
-            },
-            task=task["task_id"],
-            method=gen_method,
-        )
-        if merged:
-            generation.argv.append("--merged")
-        generation.metadata["general_video_benchmark"] = bid
-        generation.metadata["eval_type"] = task["eval_type"]
+        if use_mrlora_router:
+            assert router_ckpt is not None and expert_paths_json is not None
+            generation = Command(
+                [
+                    "python", "-u", "-m", "mcitlib.backbones.video.general_routed",
+                    "--backbone", backbone,
+                    "--base", str(base),
+                    "--router", str(router_ckpt),
+                    "--expert-paths", expert_paths_json,
+                    "--media", str(binding["media"]),
+                    "--questions", str(binding["test_q_path"]),
+                    "--answers", str(binding["test_a_path"]),
+                    "--predictions", str(predictions),
+                    "--max-new-tokens", str(task["max_new_tokens"]),
+                ],
+                cwd=str(source),
+                kind="generate",
+                task_id=task["task_id"],
+                env={
+                    "PYTHONPATH": str(source / "third_party" / NATIVE[backbone]),
+                    "MCITLIB_NO_VENDORED_PATH": "1",
+                    "PYTHONNOUSERSITE": "1",
+                },
+                metadata={
+                    "native_video": True,
+                    "general_video_benchmark": bid,
+                    "eval_type": task["eval_type"],
+                    "routed_mrlora": True,
+                },
+            )
+        else:
+            gen_method = "lora_ft" if after_task == 0 else method
+            generation = video_command(
+                source,
+                backbone,
+                "generate",
+                {
+                    "base": base,
+                    "checkpoint": checkpoint,
+                    "media": binding["media"],
+                    "questions": binding["test_q_path"],
+                    "answers": binding["test_a_path"],
+                    "predictions": predictions,
+                    "max-new-tokens": task["max_new_tokens"],
+                },
+                task=task["task_id"],
+                method=gen_method,
+            )
+            if merged:
+                generation.argv.append("--merged")
+            generation.metadata["general_video_benchmark"] = bid
+            generation.metadata["eval_type"] = task["eval_type"]
         plan.append(generation)
 
         eval_type = task["eval_type"]
