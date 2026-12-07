@@ -6,20 +6,9 @@ import results from '../../data/results.json'
 
 type StatusType = 'pending' | 'running' | 'completed' | 'failed' | 'blocked'
 
-interface EfficiencyInfo {
-  steps: number | null
-  train_wall: string | null
-  aux_wall: string | null
-  eval_infer: string | null
-  total_gpu_hours: number | null
-  train_samples_per_sec: number | null
-  eval_samples_per_sec: number | null
-}
-
 interface McitEntry {
   status: StatusType
   metrics: { mft: number | null; mfn: number | null; maa: number | null; bwt: number | null }
-  efficiency?: EfficiencyInfo | null
   matrix: (number | null)[][] | null
   provenance: Record<string, string | null> | null
 }
@@ -60,7 +49,7 @@ const sortKey = ref<string>('mfn')
 const sortDir = ref<'asc' | 'desc'>('desc')
 const expandedMethod = ref<string | null>(null)
 const copiedCmd = ref<string | null>(null)
-const chartTab = ref<'compute' | 'retention'>('compute')
+const chartTab = ref<'plasticity' | 'retention'>('plasticity')
 
 const allEntries = results.entries as Record<string, Record<string, Record<string, AnyEntry>>>
 
@@ -128,24 +117,7 @@ const publishedCount = computed(() =>
   Object.values(rawEntries.value).filter((entry) => entry?.status === 'completed').length
 )
 
-const hasEfficiencyData = computed(() =>
-  !isGeneral.value &&
-  Object.values(rawEntries.value).some(
-    (entry) => typeof (entry as McitEntry)?.efficiency?.total_gpu_hours === 'number'
-  )
-)
-
 const categoryOptions = computed(() => ['All', ...catalog.methodCategories])
-
-function metricValueForSort(entry: AnyEntry | undefined, key: string): number | null {
-  if (!entry) return null
-  if (key === 'total_gpu_hours') {
-    const eff = (entry as McitEntry).efficiency
-    return typeof eff?.total_gpu_hours === 'number' ? eff.total_gpu_hours : null
-  }
-  const val = ((entry.metrics ?? {}) as Record<string, number | null>)[key]
-  return typeof val === 'number' ? val : null
-}
 
 const rows = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -167,8 +139,10 @@ const rows = computed(() => {
     })
 
   return filtered.sort((a, b) => {
-    const av = metricValueForSort(a.entry, sortKey.value)
-    const bv = metricValueForSort(b.entry, sortKey.value)
+    const aMetrics = (a.entry?.metrics ?? {}) as Record<string, number | null>
+    const bMetrics = (b.entry?.metrics ?? {}) as Record<string, number | null>
+    const av = aMetrics[sortKey.value]
+    const bv = bMetrics[sortKey.value]
 
     if (av == null && bv == null) return 0
     if (av == null) return 1
@@ -231,15 +205,16 @@ const dualAxisPoints = computed(() => {
   return pts
 })
 
-interface ComputePlotPoint {
+interface TradeoffPlotPoint {
   id: string
   name: string
   plotLabel: string
   category: string
   color: string
-  gpuHours: number
+  bwt: number
+  mft: number
   mfn: number
-  bwt: number | null
+  maa: number | null
   cx: number
   cy: number
   lx: number
@@ -261,75 +236,81 @@ function shortPlotLabel(name: string): string {
   return name
 }
 
-const computePlot = computed(() => {
+const plasticityPlot = computed(() => {
   const bucket = allEntries[selectedBackbone.value]?.[activeMcitBenchmarkId.value] ?? {}
-  const raw: { id: string; name: string; plotLabel: string; category: string; gpuHours: number; mfn: number; bwt: number | null }[] = []
+  const raw: { id: string; name: string; plotLabel: string; category: string; bwt: number; mft: number; mfn: number; maa: number | null }[] = []
   for (const method of catalog.methods) {
     const entry = bucket[method.id] as McitEntry | undefined
     if (
       entry?.status === 'completed' &&
-      typeof entry.metrics?.mfn === 'number' &&
-      typeof entry.efficiency?.total_gpu_hours === 'number'
+      typeof entry.metrics?.mft === 'number' &&
+      typeof entry.metrics?.bwt === 'number' &&
+      typeof entry.metrics?.mfn === 'number'
     ) {
       raw.push({
         id: method.id,
         name: method.name,
         plotLabel: shortPlotLabel(method.name),
         category: method.category,
-        gpuHours: entry.efficiency.total_gpu_hours,
+        bwt: entry.metrics.bwt,
+        mft: entry.metrics.mft,
         mfn: entry.metrics.mfn,
-        bwt: entry.metrics.bwt
+        maa: entry.metrics.maa
       })
     }
   }
 
   if (raw.length === 0) {
     return {
-      points: [] as ComputePlotPoint[],
+      points: [] as TradeoffPlotPoint[],
       paretoPolyline: '',
+      zeroBwtX: null as number | null,
       xTicks: [] as { val: number; pos: number }[],
       yTicks: [] as { val: number; pos: number }[]
     }
   }
 
-  const maxGpuRaw = Math.max(...raw.map((p) => p.gpuHours))
-  const xStep = maxGpuRaw <= 80 ? 20 : maxGpuRaw <= 120 ? 30 : 40
-  const xMax = Math.ceil((maxGpuRaw * 1.1) / xStep) * xStep
-  const xMin = 0
+  const minBwtRaw = Math.min(...raw.map((p) => p.bwt))
+  const maxBwtRaw = Math.max(...raw.map((p) => p.bwt))
+  const xStep = 5
+  const xMin = Math.floor((minBwtRaw - 1.8) / xStep) * xStep
+  const xMax = Math.max(2, Math.ceil(maxBwtRaw + 1.8))
 
-  const minMfnRaw = Math.min(...raw.map((p) => p.mfn))
-  const maxMfnRaw = Math.max(...raw.map((p) => p.mfn))
-  const rawSpan = maxMfnRaw - minMfnRaw
+  const minMftRaw = Math.min(...raw.map((p) => p.mft))
+  const maxMftRaw = Math.max(...raw.map((p) => p.mft))
+  const rawSpan = maxMftRaw - minMftRaw
   const yStep = rawSpan <= 22 ? 5 : 10
-  const yMin = Math.max(0, Math.floor((minMfnRaw - 3) / yStep) * yStep)
-  const yMax = Math.min(100, Math.ceil((maxMfnRaw + 3) / yStep) * yStep)
+  const yMin = Math.max(0, Math.floor((minMftRaw - 3) / yStep) * yStep)
+  const yMax = Math.min(100, Math.ceil((maxMftRaw + 3) / yStep) * yStep)
   const ySpan = Math.max(yStep * 2, yMax - yMin)
 
   const toX = (v: number) => PLOT_LEFT + ((v - xMin) / (xMax - xMin)) * PLOT_W
   const toY = (v: number) => PLOT_BOTTOM - ((v - yMin) / ySpan) * PLOT_H
 
-  // Compute Pareto frontier: lower GPU-h & higher MFN
-  const byGpu = [...raw].sort((a, b) => a.gpuHours - b.gpuHours || b.mfn - a.mfn)
+  // Pareto frontier maximizing both Stability (BWT ↑) and Plasticity (MFT ↑): upper-right is better
+  const byBwtDesc = [...raw].sort((a, b) => b.bwt - a.bwt || b.mft - a.mft)
   const paretoIds = new Set<string>()
-  const paretoPts: { x: number; y: number }[] = []
-  let bestMfnSoFar = -Infinity
-  for (const item of byGpu) {
-    if (item.mfn > bestMfnSoFar) {
-      bestMfnSoFar = item.mfn
+  const paretoItems: typeof raw = []
+  let bestMftSoFar = -Infinity
+  for (const item of byBwtDesc) {
+    if (item.mft > bestMftSoFar) {
+      bestMftSoFar = item.mft
       paretoIds.add(item.id)
-      paretoPts.push({ x: toX(item.gpuHours), y: toY(item.mfn) })
+      paretoItems.push(item)
     }
   }
+  paretoItems.sort((a, b) => a.bwt - b.bwt)
+  const paretoPts = paretoItems.map((item) => ({ x: toX(item.bwt), y: toY(item.mft) }))
 
   const coords = raw.map((item) => ({
     ...item,
     color: CATEGORY_COLORS[item.category] ?? '#2563eb',
-    cx: toX(item.gpuHours),
-    cy: toY(item.mfn),
+    cx: toX(item.bwt),
+    cy: toY(item.mft),
     isPareto: paretoIds.has(item.id)
   }))
 
-  // Greedy 2D collision-aware label placement (checks dots, placed labels, and plot bounds)
+  // Greedy 2D collision-aware label placement
   interface Box { x1: number; y1: number; x2: number; y2: number }
   const placedBoxes: Box[] = []
   const overlapArea = (a: Box, b: Box): number => {
@@ -338,25 +319,27 @@ const computePlot = computed(() => {
     return ox * oy
   }
 
-  const order = [...coords].sort((a, b) => Number(b.isPareto) - Number(a.isPareto) || a.cx - b.cx || b.cy - a.cy)
-  const placedById = new Map<string, ComputePlotPoint>()
+  const order = [...coords].sort((a, b) => Number(b.isPareto) - Number(a.isPareto) || b.cx - a.cx || a.cy - b.cy)
+  const placedById = new Map<string, TradeoffPlotPoint>()
 
   for (const item of order) {
     const textW = item.plotLabel.length * 6.0 + 4
     const textH = 12
     const candidates: { lx: number; ly: number; anchor: 'start' | 'end' | 'middle'; bias: number; leader: boolean }[] = [
-      { lx: item.cx + 9, ly: item.cy + 3.5, anchor: 'start', bias: 0, leader: false },
-      { lx: item.cx - 9, ly: item.cy + 3.5, anchor: 'end', bias: 1, leader: false },
-      { lx: item.cx + 8, ly: item.cy - 9, anchor: 'start', bias: 3, leader: false },
-      { lx: item.cx - 8, ly: item.cy - 9, anchor: 'end', bias: 4, leader: false },
-      { lx: item.cx + 8, ly: item.cy + 15, anchor: 'start', bias: 5, leader: false },
-      { lx: item.cx - 8, ly: item.cy + 15, anchor: 'end', bias: 6, leader: false },
+      { lx: item.cx - 9, ly: item.cy + 3.5, anchor: 'end', bias: 0, leader: false },
+      { lx: item.cx + 9, ly: item.cy + 3.5, anchor: 'start', bias: 1, leader: false },
+      { lx: item.cx - 8, ly: item.cy - 9, anchor: 'end', bias: 3, leader: false },
+      { lx: item.cx + 8, ly: item.cy - 9, anchor: 'start', bias: 4, leader: false },
+      { lx: item.cx - 8, ly: item.cy + 15, anchor: 'end', bias: 5, leader: false },
+      { lx: item.cx + 8, ly: item.cy + 15, anchor: 'start', bias: 6, leader: false },
       { lx: item.cx, ly: item.cy - 11, anchor: 'middle', bias: 7, leader: false },
       { lx: item.cx, ly: item.cy + 17, anchor: 'middle', bias: 8, leader: false },
       { lx: item.cx - 18, ly: item.cy - 16, anchor: 'end', bias: 16, leader: true },
       { lx: item.cx + 18, ly: item.cy - 16, anchor: 'start', bias: 17, leader: true },
       { lx: item.cx - 18, ly: item.cy + 22, anchor: 'end', bias: 18, leader: true },
-      { lx: item.cx + 18, ly: item.cy + 22, anchor: 'start', bias: 19, leader: true }
+      { lx: item.cx + 18, ly: item.cy + 22, anchor: 'start', bias: 19, leader: true },
+      { lx: item.cx - 24, ly: item.cy + 30, anchor: 'end', bias: 22, leader: true },
+      { lx: item.cx + 24, ly: item.cy + 30, anchor: 'start', bias: 23, leader: true }
     ]
 
     let bestCand = candidates[0]
@@ -404,7 +387,7 @@ const computePlot = computed(() => {
   const pts = coords.map((item) => placedById.get(item.id)!)
 
   const xTicks: { val: number; pos: number }[] = []
-  for (let v = xMin; v <= xMax; v += xStep) {
+  for (let v = xMin; v <= 0; v += xStep) {
     xTicks.push({ val: v, pos: toX(v) })
   }
 
@@ -416,6 +399,7 @@ const computePlot = computed(() => {
   return {
     points: pts,
     paretoPolyline: paretoPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    zeroBwtX: xMin <= 0 && xMax >= 0 ? toX(0) : null,
     xTicks,
     yTicks
   }
@@ -426,7 +410,7 @@ function toggleSort(key: string) {
     sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
   } else {
     sortKey.value = key
-    sortDir.value = key === 'total_gpu_hours' ? 'asc' : 'desc'
+    sortDir.value = 'desc'
   }
 }
 
@@ -505,7 +489,7 @@ async function copyCommand(methodId: string) {
         <span class="mcit-pill mcit-pill--blue">Dual-Axis Benchmark Leaderboard</span>
         <h1 class="lb-title">MCITlib Interactive Leaderboard</h1>
         <p class="lb-sub">
-          Compare all <strong>17 continual learning methods</strong> across 4 MLLM backbones, 4 continual learning benchmarks, and 2 general evaluation suites (image &amp; video). Click column headers to sort or expand any row to inspect efficiency telemetry, CLI commands, and task matrices.
+          Compare all <strong>17 continual learning methods</strong> across 4 MLLM backbones, 4 continual learning benchmarks, and 2 general evaluation suites (image &amp; video). Click column headers to sort or expand any row to inspect CLI commands and per-task accuracy matrices.
         </p>
       </div>
       <div class="lb-progress-card">
@@ -599,7 +583,7 @@ async function copyCommand(methodId: string) {
     <!-- Table -->
     <section class="mcit-section">
       <div class="mcit-table-wrap">
-        <table class="mcit-table lb-table" :class="{ 'lb-table--dense': isGeneralVideo || !isGeneral }">
+        <table class="mcit-table lb-table" :class="{ 'lb-table--dense': isGeneralVideo }">
           <thead>
             <tr>
               <th>Method</th>
@@ -619,9 +603,6 @@ async function copyCommand(methodId: string) {
                 </th>
                 <th class="mcit-num sortable" @click="toggleSort('bwt')">
                   BWT ↑ <span v-if="sortKey === 'bwt'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
-                </th>
-                <th class="mcit-num sortable" title="Total 4x H20 GPU-hours (train + aux + eval)" @click="toggleSort('total_gpu_hours')">
-                  GPU-h ↓ <span v-if="sortKey === 'total_gpu_hours'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
                 </th>
               </template>
 
@@ -674,9 +655,6 @@ async function copyCommand(methodId: string) {
                   </td>
                   <td class="mcit-num" :class="{ 'cell-best': isBest('bwt', (entry as McitEntry)?.metrics?.bwt) }">
                     {{ formatMetric((entry as McitEntry)?.metrics?.bwt) }}
-                  </td>
-                  <td class="mcit-num eff-cell">
-                    {{ formatMetric((entry as McitEntry)?.efficiency?.total_gpu_hours) }}
                   </td>
                 </template>
 
@@ -735,15 +713,12 @@ async function copyCommand(methodId: string) {
               </tr>
 
               <tr v-if="expandedMethod === method.id" class="drawer-row">
-                <td :colspan="isGeneralVideo ? 12 : 11">
+                <td :colspan="isGeneralVideo ? 12 : isGeneralImage ? 11 : 10">
                   <div class="drawer-panel">
                     <div class="drawer-head">
                       <div>
                         <strong>{{ method.name }} on {{ activeBackboneObj.name }} · {{ activeBenchmarkObj.name }}</strong>
-                        <span class="drawer-meta">
-                          License: {{ method.provenance }}
-                          <template v-if="entry?.provenance?.hardware"> · Hardware: {{ entry.provenance.hardware }}</template>
-                        </span>
+                        <span class="drawer-meta">Provenance: {{ method.provenance }}</span>
                       </div>
                       <div class="drawer-actions">
                         <button type="button" class="mcit-btn mcit-btn--sm" @click="copyCommand(method.id)">
@@ -759,37 +734,6 @@ async function copyCommand(methodId: string) {
 
                     <div class="repro-cmd-box">
                       <code>{{ reproCommand(method.id) }}</code>
-                    </div>
-
-                    <div v-if="!isGeneral && (entry as McitEntry)?.efficiency" class="eff-strip">
-                      <div class="eff-stat">
-                        <span class="eff-k">Total GPU-h</span>
-                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.total_gpu_hours) }} h</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Train Wall</span>
-                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.train_wall ?? '—' }}</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Aux Wall</span>
-                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.aux_wall ?? '—' }}</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Eval Infer</span>
-                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.eval_infer ?? '—' }}</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Train Speed</span>
-                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.train_samples_per_sec) }} s/s</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Eval Speed</span>
-                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.eval_samples_per_sec) }} s/s</strong>
-                      </div>
-                      <div class="eff-stat">
-                        <span class="eff-k">Logged Steps</span>
-                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.steps ?? '—' }}</strong>
-                      </div>
                     </div>
 
                     <div v-if="!isGeneral" class="matrix-wrap">
@@ -835,8 +779,8 @@ async function copyCommand(methodId: string) {
         </table>
       </div>
 
-      <p v-if="!isGeneral && hasEfficiencyData" class="table-footnote">
-        <strong>Notes:</strong> Column-best accuracy metrics (MFT, MFN, MAA, BWT) are highlighted in bold blue. <code>GPU-h</code> reports total 4× H20 GPU-hours across continual training, auxiliary hooks, and inference evaluation.
+      <p v-if="!isGeneral && publishedCount > 0" class="table-footnote">
+        <strong>Notes:</strong> Column-best accuracy metrics (MFT, MFN, MAA, BWT) are highlighted in bold blue.
         <template v-if="selectedBenchmark === 'ucit' || selectedBenchmark === 'mllm_dcl'">
           <strong>* MR-LoRA</strong> uses <em>retrospective routing</em> over the full expert pool on {{ activeBenchmarkObj.name }} (<a :href="withBase('/guide/configuration.html#mr-lora-routed-image-evaluation')">protocol details</a>).
         </template>
@@ -849,19 +793,19 @@ async function copyCommand(methodId: string) {
         <div class="chart-head">
           <div>
             <span class="mcit-pill mcit-pill--green">
-              {{ chartTab === 'compute' ? 'Accuracy vs. Compute Pareto' : 'Dual-Axis Retention Trade-off' }}
+              {{ chartTab === 'plasticity' ? 'Stability–Plasticity Frontier' : 'Dual-Axis Retention Trade-off' }}
             </span>
             <h2 class="card-h2">
-              <template v-if="chartTab === 'compute'">
-                Continual Accuracy (MFN ↑) vs. Compute Cost (GPU-h ↓) — {{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }}
+              <template v-if="chartTab === 'plasticity'">
+                Plasticity (MFT ↑) vs. Stability (BWT ↑) — {{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }}
               </template>
               <template v-else>
                 Continual Learning (MFN ↑) vs. General Retention ({{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }})
               </template>
             </h2>
             <p class="card-sub">
-              <template v-if="chartTab === 'compute'">
-                Upper-left is better (higher final accuracy at lower 4× H20 GPU-hours). Dashed line traces the Pareto frontier across verified v4.0.0 runs.
+              <template v-if="chartTab === 'plasticity'">
+                Upper-right is better (high new-task accuracy with minimal backward forgetting). Dashed line traces the Pareto frontier across verified v4.0.0 runs.
               </template>
               <template v-else>
                 Plotted automatically when both MCIT and General Suite runs are synced in <code class="mcit-code-inline">results.json</code>.
@@ -872,10 +816,10 @@ async function copyCommand(methodId: string) {
             <button
               type="button"
               class="chip-btn"
-              :class="{ 'is-selected': chartTab === 'compute' }"
-              @click="chartTab = 'compute'"
+              :class="{ 'is-selected': chartTab === 'plasticity' }"
+              @click="chartTab = 'plasticity'"
             >
-              Accuracy vs. GPU-h ({{ computePlot.points.length }})
+              Plasticity vs. Stability ({{ plasticityPlot.points.length }})
             </button>
             <button
               type="button"
@@ -888,9 +832,9 @@ async function copyCommand(methodId: string) {
           </div>
         </div>
 
-        <!-- Compute Pareto SVG -->
-        <template v-if="chartTab === 'compute'">
-          <div v-if="computePlot.points.length > 0" class="plot-legend">
+        <!-- Stability-Plasticity SVG -->
+        <template v-if="chartTab === 'plasticity'">
+          <div v-if="plasticityPlot.points.length > 0" class="plot-legend">
             <span v-for="(color, cat) in CATEGORY_COLORS" :key="cat" class="legend-item">
               <span class="legend-dot" :style="{ backgroundColor: color }" />
               <span>{{ cat }}</span>
@@ -901,30 +845,30 @@ async function copyCommand(methodId: string) {
             </span>
           </div>
 
-          <svg class="tradeoff-svg" viewBox="0 0 760 280" role="img" aria-label="Continual accuracy versus compute GPU-hours scatter plot">
+          <svg class="tradeoff-svg" viewBox="0 0 760 280" role="img" aria-label="Plasticity versus stability continual learning scatter plot">
             <rect :x="PLOT_LEFT" :y="PLOT_TOP" :width="PLOT_W" :height="PLOT_H" rx="6" class="plot-bg" />
 
-            <template v-if="computePlot.points.length > 0">
+            <template v-if="plasticityPlot.points.length > 0">
               <!-- Horizontal grid & Y ticks -->
-              <g v-for="yt in computePlot.yTicks" :key="`y-${yt.val}`">
+              <g v-for="yt in plasticityPlot.yTicks" :key="`y-${yt.val}`">
                 <line :x1="PLOT_LEFT" :y1="yt.pos" :x2="PLOT_RIGHT" :y2="yt.pos" class="plot-grid" />
                 <text :x="PLOT_LEFT - 10" :y="yt.pos + 3.5" text-anchor="end" class="plot-tick">{{ yt.val.toFixed(0) }}</text>
               </g>
               <!-- Vertical grid & X ticks -->
-              <g v-for="xt in computePlot.xTicks" :key="`x-${xt.val}`">
-                <line :x1="xt.pos" :y1="PLOT_TOP" :x2="xt.pos" :y2="PLOT_BOTTOM" class="plot-grid" />
-                <text :x="xt.pos" :y="PLOT_BOTTOM + 17" text-anchor="middle" class="plot-tick">{{ xt.val }}h</text>
+              <g v-for="xt in plasticityPlot.xTicks" :key="`x-${xt.val}`">
+                <line :x1="xt.pos" :y1="PLOT_TOP" :x2="xt.pos" :y2="PLOT_BOTTOM" :class="xt.val === 0 ? 'plot-zero-line' : 'plot-grid'" />
+                <text :x="xt.pos" :y="PLOT_BOTTOM + 17" text-anchor="middle" class="plot-tick">{{ xt.val }}</text>
               </g>
 
               <!-- Pareto polyline -->
               <polyline
-                v-if="computePlot.paretoPolyline"
-                :points="computePlot.paretoPolyline"
+                v-if="plasticityPlot.paretoPolyline"
+                :points="plasticityPlot.paretoPolyline"
                 class="pareto-line"
               />
 
               <!-- Leader lines & points -->
-              <g v-for="pt in computePlot.points" :key="pt.id">
+              <g v-for="pt in plasticityPlot.points" :key="pt.id">
                 <line
                   v-if="pt.needsLeader"
                   :x1="pt.cx"
@@ -941,7 +885,7 @@ async function copyCommand(methodId: string) {
                   class="plot-dot-colored"
                   :class="{ 'plot-dot-pareto': pt.isPareto }"
                 >
-                  <title>{{ pt.name }} ({{ pt.category }}): MFN {{ pt.mfn.toFixed(2) }}, BWT {{ pt.bwt !== null ? pt.bwt.toFixed(2) : '—' }}, {{ pt.gpuHours.toFixed(2) }} GPU-h</title>
+                  <title>{{ pt.name }} ({{ pt.category }}): MFT {{ pt.mft.toFixed(2) }}, MFN {{ pt.mfn.toFixed(2) }}, MAA {{ pt.maa !== null ? pt.maa.toFixed(2) : '—' }}, BWT {{ pt.bwt.toFixed(2) }}</title>
                 </circle>
                 <text
                   :x="pt.lx"
@@ -962,8 +906,8 @@ async function copyCommand(methodId: string) {
               </text>
             </g>
 
-            <text x="400" y="266" text-anchor="middle" class="plot-axis">Total Compute Cost (4× H20 GPU-hours ↓)</text>
-            <text x="20" y="126" text-anchor="middle" transform="rotate(-90 20 126)" class="plot-axis">MCIT Mean Final Accuracy (MFN ↑)</text>
+            <text x="400" y="266" text-anchor="middle" class="plot-axis">Stability — Backward Transfer (BWT ↑, closer to 0 is less forgetting)</text>
+            <text x="20" y="126" text-anchor="middle" transform="rotate(-90 20 126)" class="plot-axis">Plasticity — Mean First-Task Acc (MFT ↑)</text>
           </svg>
         </template>
 
@@ -1208,8 +1152,8 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 
 .lb-table--dense th,
 .lb-table--dense td {
-  padding: 0.55rem 0.52rem;
-  font-size: 0.81rem;
+  padding: 0.55rem 0.48rem;
+  font-size: 0.8rem;
 }
 
 .method-cell {
@@ -1224,16 +1168,12 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 }
 
 .method-cite {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   color: var(--mcit-text-muted);
 }
 
 .cat-text {
-  font-size: 0.8rem;
-  color: var(--mcit-text-muted);
-}
-
-.eff-cell {
+  font-size: 0.81rem;
   color: var(--mcit-text-muted);
 }
 
@@ -1294,36 +1234,6 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   color: #e2e8f0;
   font-size: 0.78rem;
   overflow-x: auto;
-}
-
-.eff-strip {
-  margin-top: 0.8rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 0.55rem;
-}
-
-.eff-stat {
-  background: var(--mcit-surface);
-  border: 1px solid var(--mcit-border);
-  border-radius: 8px;
-  padding: 0.5rem 0.7rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.eff-k {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--mcit-text-muted);
-}
-
-.eff-v {
-  font-size: 0.88rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--vp-c-text-1);
 }
 
 .matrix-wrap {
@@ -1450,6 +1360,13 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 .plot-grid {
   stroke: var(--mcit-border);
   stroke-dasharray: 4 4;
+}
+
+.plot-zero-line {
+  stroke: var(--mcit-text-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.65;
 }
 
 .plot-tick {

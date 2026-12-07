@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "mcitlib_version": "v4.0.0",
   "updated_at": "2026-12-07T03:35:27Z",
-  "notes": "Verified MCITlib v4.0.0 full-data image continual learning results (68/68 runs across UCIT and MLLM-DCL on LLaVA-1.5-7B and InternVL-Chat-7B, measured on 4x H20). MLLM-ACL, CL-VISTA, General Image/Video suites, and per-task lower-triangular matrices will be synced once remaining runs complete.",
+  "notes": "Verified MCITlib v4.0.0 full-data image continual learning results (68/68 runs across UCIT and MLLM-DCL on LLaVA-1.5-7B and InternVL-Chat-7B). MLLM-ACL, CL-VISTA, General Image/Video suites, and per-task lower-triangular matrices will be synced once remaining runs complete.",
   "entries": {
     "llava": {
       "ucit": {
@@ -14,21 +14,12 @@
             "maa": 77.31,
             "bwt": -19.09
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "3h45m",
-            "aux_wall": "0s",
-            "eval_infer": "1h09m",
-            "total_gpu_hours": 19.71,
-            "train_samples_per_sec": 16.84,
-            "eval_samples_per_sec": 15.03
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "replay": {
@@ -39,21 +30,12 @@
             "maa": 81.48,
             "bwt": -9.62
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "3h46m",
-            "aux_wall": "0s",
-            "eval_infer": "1h09m",
-            "total_gpu_hours": 19.64,
-            "train_samples_per_sec": 16.8,
-            "eval_samples_per_sec": 15.2
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "olora": {
@@ -64,21 +46,12 @@
             "maa": 79.82,
             "bwt": -14.13
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "4h19m",
-            "aux_wall": "0s",
-            "eval_infer": "1h12m",
-            "total_gpu_hours": 22.09,
-            "train_samples_per_sec": 14.45,
-            "eval_samples_per_sec": 14.46
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sefe": {
@@ -89,21 +62,12 @@
             "maa": 80.07,
             "bwt": -12.15
           },
-          "efficiency": {
-            "steps": 101,
-            "train_wall": "8h20m",
-            "aux_wall": "28m28s",
-            "eval_infer": "2h25m",
-            "total_gpu_hours": 21.99,
-            "train_samples_per_sec": 7.26,
-            "eval_samples_per_sec": 7.21
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "keeplora": {
@@ -114,21 +78,12 @@
             "maa": 80.48,
             "bwt": -11.5
           },
-          "efficiency": {
-            "steps": 175,
-            "train_wall": "3h56m",
-            "aux_wall": "4h28m",
-            "eval_infer": "1h18m",
-            "total_gpu_hours": 34.61,
-            "train_samples_per_sec": 15.68,
-            "eval_samples_per_sec": 13.45
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "dgg": {
@@ -139,21 +94,12 @@
             "maa": 77.95,
             "bwt": -16.18
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "5h20m",
-            "aux_wall": "0s",
-            "eval_infer": "1h04m",
-            "total_gpu_hours": 25.62,
-            "train_samples_per_sec": 11.62,
-            "eval_samples_per_sec": 16.36
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "octopus": {
@@ -164,21 +110,12 @@
             "maa": 81.01,
             "bwt": -3.22
           },
-          "efficiency": {
-            "steps": 153,
-            "train_wall": "7h29m",
-            "aux_wall": "2h20m",
-            "eval_infer": "1h14m",
-            "total_gpu_hours": 37.17,
-            "train_samples_per_sec": 10.33,
-            "eval_samples_per_sec": 14.11
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "moelora": {
@@ -189,21 +126,12 @@
             "maa": 78.7,
             "bwt": -15.43
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "9h02m",
-            "aux_wall": "0s",
-            "eval_infer": "3h45m",
-            "total_gpu_hours": 51.2,
-            "train_samples_per_sec": 6.73,
-            "eval_samples_per_sec": 4.66
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "clmoe": {
@@ -214,21 +142,12 @@
             "maa": 76.12,
             "bwt": -6.82
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "9h30m",
-            "aux_wall": "0s",
-            "eval_infer": "3h50m",
-            "total_gpu_hours": 53.12,
-            "train_samples_per_sec": 6.39,
-            "eval_samples_per_sec": 4.56
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "hide": {
@@ -239,21 +158,12 @@
             "maa": 78.24,
             "bwt": -8.74
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "3h56m",
-            "aux_wall": "0s",
-            "eval_infer": "1h47m",
-            "total_gpu_hours": 22.83,
-            "train_samples_per_sec": 15.94,
-            "eval_samples_per_sec": 9.76
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "disco": {
@@ -264,21 +174,12 @@
             "maa": 83.25,
             "bwt": -7.94
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "4h01m",
-            "aux_wall": "0s",
-            "eval_infer": "3h21m",
-            "total_gpu_hours": 29.32,
-            "train_samples_per_sec": 15.56,
-            "eval_samples_per_sec": 5.21
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "smolora": {
@@ -289,21 +190,12 @@
             "maa": 79.61,
             "bwt": -10.7
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "10h11m",
-            "aux_wall": "0s",
-            "eval_infer": "6h05m",
-            "total_gpu_hours": 64.26,
-            "train_samples_per_sec": 5.96,
-            "eval_samples_per_sec": 2.87
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "mrlora": {
@@ -314,21 +206,12 @@
             "maa": 84.16,
             "bwt": -1.78
           },
-          "efficiency": {
-            "steps": 261,
-            "train_wall": "7h56m",
-            "aux_wall": "0s",
-            "eval_infer": "7h05m",
-            "total_gpu_hours": 29.99,
-            "train_samples_per_sec": 8.34,
-            "eval_samples_per_sec": 6.7
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
             "git_head": null,
-            "hardware": "4x H20",
             "note": "Retrospective routing over full expert pool (see Configuration docs)"
           }
         },
@@ -340,21 +223,12 @@
             "maa": 81.96,
             "bwt": -4.32
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "7h31m",
-            "aux_wall": "0s",
-            "eval_infer": "2h38m",
-            "total_gpu_hours": 40.47,
-            "train_samples_per_sec": 8.09,
-            "eval_samples_per_sec": 6.61
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "modalprompt": {
@@ -365,21 +239,12 @@
             "maa": 60.46,
             "bwt": 0.09
           },
-          "efficiency": {
-            "steps": 90,
-            "train_wall": "8h27m",
-            "aux_wall": "0s",
-            "eval_infer": "2h31m",
-            "total_gpu_hours": 21.92,
-            "train_samples_per_sec": 7.12,
-            "eval_samples_per_sec": 6.94
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "pclr": {
@@ -390,21 +255,12 @@
             "maa": 82.37,
             "bwt": -1.06
           },
-          "efficiency": {
-            "steps": 135,
-            "train_wall": "9h05m",
-            "aux_wall": "0s",
-            "eval_infer": "2h37m",
-            "total_gpu_hours": 46.67,
-            "train_samples_per_sec": 13.23,
-            "eval_samples_per_sec": 6.67
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sigma": {
@@ -415,21 +271,12 @@
             "maa": 81.26,
             "bwt": -5.51
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "6h08m",
-            "aux_wall": "0s",
-            "eval_infer": "1h12m",
-            "total_gpu_hours": 29.37,
-            "train_samples_per_sec": 10.01,
-            "eval_samples_per_sec": 14.43
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         }
       },
@@ -442,21 +289,12 @@
             "maa": 68.3,
             "bwt": -13.11
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "5h15m",
-            "aux_wall": "0s",
-            "eval_infer": "2h21m",
-            "total_gpu_hours": 30.46,
-            "train_samples_per_sec": 16.94,
-            "eval_samples_per_sec": 16.99
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "replay": {
@@ -467,21 +305,12 @@
             "maa": 69.74,
             "bwt": -7.31
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "5h14m",
-            "aux_wall": "0s",
-            "eval_infer": "2h17m",
-            "total_gpu_hours": 30.05,
-            "train_samples_per_sec": 17.04,
-            "eval_samples_per_sec": 17.47
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "olora": {
@@ -492,21 +321,12 @@
             "maa": 68.83,
             "bwt": -9.35
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "5h56m",
-            "aux_wall": "0s",
-            "eval_infer": "2h20m",
-            "total_gpu_hours": 33.07,
-            "train_samples_per_sec": 14.92,
-            "eval_samples_per_sec": 17.1
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sefe": {
@@ -517,21 +337,12 @@
             "maa": 69.32,
             "bwt": -5.66
           },
-          "efficiency": {
-            "steps": 104,
-            "train_wall": "7h36m",
-            "aux_wall": "21m40s",
-            "eval_infer": "2h31m",
-            "total_gpu_hours": 40.69,
-            "train_samples_per_sec": 11.54,
-            "eval_samples_per_sec": 15.94
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "keeplora": {
@@ -542,21 +353,12 @@
             "maa": 70.6,
             "bwt": -1.92
           },
-          "efficiency": {
-            "steps": 131,
-            "train_wall": "8h04m",
-            "aux_wall": "4h25m",
-            "eval_infer": "2h31m",
-            "total_gpu_hours": 56.2,
-            "train_samples_per_sec": 10.84,
-            "eval_samples_per_sec": 15.95
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "dgg": {
@@ -567,21 +369,12 @@
             "maa": 64.95,
             "bwt": -6.99
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h36m",
-            "aux_wall": "0s",
-            "eval_infer": "2h16m",
-            "total_gpu_hours": 39.35,
-            "train_samples_per_sec": 11.63,
-            "eval_samples_per_sec": 17.69
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "octopus": {
@@ -592,21 +385,12 @@
             "maa": 68.35,
             "bwt": -0.83
           },
-          "efficiency": {
-            "steps": 112,
-            "train_wall": "9h22m",
-            "aux_wall": "1h39m",
-            "eval_infer": "2h21m",
-            "total_gpu_hours": 48.46,
-            "train_samples_per_sec": 10.7,
-            "eval_samples_per_sec": 16.98
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "moelora": {
@@ -617,21 +401,12 @@
             "maa": 67.53,
             "bwt": -14.6
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "13h37m",
-            "aux_wall": "0s",
-            "eval_infer": "7h47m",
-            "total_gpu_hours": 84.82,
-            "train_samples_per_sec": 6.4,
-            "eval_samples_per_sec": 5.15
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "clmoe": {
@@ -642,21 +417,12 @@
             "maa": 60.1,
             "bwt": -6.83
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "14h23m",
-            "aux_wall": "0s",
-            "eval_infer": "10h13m",
-            "total_gpu_hours": 96.89,
-            "train_samples_per_sec": 6.07,
-            "eval_samples_per_sec": 3.92
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "hide": {
@@ -667,21 +433,12 @@
             "maa": 66.73,
             "bwt": -7.83
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "5h31m",
-            "aux_wall": "0s",
-            "eval_infer": "3h44m",
-            "total_gpu_hours": 36.64,
-            "train_samples_per_sec": 16.1,
-            "eval_samples_per_sec": 10.71
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "disco": {
@@ -692,21 +449,12 @@
             "maa": 68.17,
             "bwt": -3.98
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "5h39m",
-            "aux_wall": "0s",
-            "eval_infer": "7h10m",
-            "total_gpu_hours": 50.55,
-            "train_samples_per_sec": 15.71,
-            "eval_samples_per_sec": 5.6
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "smolora": {
@@ -717,21 +465,12 @@
             "maa": 68.12,
             "bwt": -10.91
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "16h15m",
-            "aux_wall": "0s",
-            "eval_infer": "16h50m",
-            "total_gpu_hours": 130.23,
-            "train_samples_per_sec": 5.35,
-            "eval_samples_per_sec": 2.38
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "mrlora": {
@@ -742,21 +481,12 @@
             "maa": 71.71,
             "bwt": -0.14
           },
-          "efficiency": {
-            "steps": 265,
-            "train_wall": "5h40m",
-            "aux_wall": "0s",
-            "eval_infer": "6h15m",
-            "total_gpu_hours": 47.46,
-            "train_samples_per_sec": 16.66,
-            "eval_samples_per_sec": 16.97
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
             "git_head": null,
-            "hardware": "4x H20",
             "note": "Retrospective routing over full expert pool (see Configuration docs)"
           }
         },
@@ -768,21 +498,12 @@
             "maa": 68.04,
             "bwt": -1.29
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "11h11m",
-            "aux_wall": "0s",
-            "eval_infer": "5h41m",
-            "total_gpu_hours": 66.87,
-            "train_samples_per_sec": 7.8,
-            "eval_samples_per_sec": 7.06
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "modalprompt": {
@@ -793,21 +514,12 @@
             "maa": 48.24,
             "bwt": 0.02
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "6h18m",
-            "aux_wall": "0s",
-            "eval_infer": "3h22m",
-            "total_gpu_hours": 38.56,
-            "train_samples_per_sec": 10.44,
-            "eval_samples_per_sec": 11.9
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "pclr": {
@@ -818,21 +530,12 @@
             "maa": 70.72,
             "bwt": -2.48
           },
-          "efficiency": {
-            "steps": 97,
-            "train_wall": "10h59m",
-            "aux_wall": "0s",
-            "eval_infer": "5h47m",
-            "total_gpu_hours": 66.56,
-            "train_samples_per_sec": 13.84,
-            "eval_samples_per_sec": 6.93
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sigma": {
@@ -843,21 +546,12 @@
             "maa": 65.35,
             "bwt": -8.81
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "8h28m",
-            "aux_wall": "0s",
-            "eval_infer": "2h15m",
-            "total_gpu_hours": 42.76,
-            "train_samples_per_sec": 10.38,
-            "eval_samples_per_sec": 17.8
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         }
       },
@@ -870,6 +564,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -881,6 +576,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -892,6 +588,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -903,6 +600,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -914,6 +612,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -925,6 +624,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -936,6 +636,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -947,6 +648,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -958,6 +660,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -969,6 +672,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -980,6 +684,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -991,6 +696,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -1002,6 +708,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -1013,6 +720,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -1024,6 +732,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -1035,6 +744,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -1046,6 +756,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         }
@@ -1250,21 +961,12 @@
             "maa": 78.48,
             "bwt": -19.76
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "4h59m",
-            "aux_wall": "0s",
-            "eval_infer": "1h48m",
-            "total_gpu_hours": 27.19,
-            "train_samples_per_sec": 12.76,
-            "eval_samples_per_sec": 9.72
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "replay": {
@@ -1275,21 +977,12 @@
             "maa": 83.44,
             "bwt": -10.79
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "5h00m",
-            "aux_wall": "0s",
-            "eval_infer": "1h45m",
-            "total_gpu_hours": 27.01,
-            "train_samples_per_sec": 12.73,
-            "eval_samples_per_sec": 9.94
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "olora": {
@@ -1300,21 +993,12 @@
             "maa": 82.29,
             "bwt": -14.03
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "5h36m",
-            "aux_wall": "0s",
-            "eval_infer": "1h50m",
-            "total_gpu_hours": 29.7,
-            "train_samples_per_sec": 11.29,
-            "eval_samples_per_sec": 9.49
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sefe": {
@@ -1325,21 +1009,12 @@
             "maa": 81.91,
             "bwt": -15.07
           },
-          "efficiency": {
-            "steps": 143,
-            "train_wall": "5h26m",
-            "aux_wall": "35m32s",
-            "eval_infer": "1h39m",
-            "total_gpu_hours": 28.9,
-            "train_samples_per_sec": 11.41,
-            "eval_samples_per_sec": 10.6
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "keeplora": {
@@ -1350,21 +1025,12 @@
             "maa": 82.84,
             "bwt": -10.69
           },
-          "efficiency": {
-            "steps": 175,
-            "train_wall": "5h08m",
-            "aux_wall": "5h02m",
-            "eval_infer": "1h43m",
-            "total_gpu_hours": 43.09,
-            "train_samples_per_sec": 12.08,
-            "eval_samples_per_sec": 10.12
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "dgg": {
@@ -1375,21 +1041,12 @@
             "maa": 81.04,
             "bwt": -13.36
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "6h40m",
-            "aux_wall": "0s",
-            "eval_infer": "1h48m",
-            "total_gpu_hours": 33.83,
-            "train_samples_per_sec": 9.37,
-            "eval_samples_per_sec": 9.69
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "octopus": {
@@ -1400,21 +1057,12 @@
             "maa": 82.57,
             "bwt": -2.51
           },
-          "efficiency": {
-            "steps": 111,
-            "train_wall": "17h29m",
-            "aux_wall": "3h55m",
-            "eval_infer": "3h20m",
-            "total_gpu_hours": 45.54,
-            "train_samples_per_sec": 4.3,
-            "eval_samples_per_sec": 5.23
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "moelora": {
@@ -1425,21 +1073,12 @@
             "maa": 79.4,
             "bwt": -15.37
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "10h11m",
-            "aux_wall": "0s",
-            "eval_infer": "4h27m",
-            "total_gpu_hours": 58.19,
-            "train_samples_per_sec": 6.0,
-            "eval_samples_per_sec": 3.93
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "clmoe": {
@@ -1450,21 +1089,12 @@
             "maa": 78.42,
             "bwt": -8.18
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "10h40m",
-            "aux_wall": "0s",
-            "eval_infer": "4h34m",
-            "total_gpu_hours": 60.64,
-            "train_samples_per_sec": 5.74,
-            "eval_samples_per_sec": 3.83
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "hide": {
@@ -1475,21 +1105,12 @@
             "maa": 82.07,
             "bwt": -8.89
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "5h17m",
-            "aux_wall": "0s",
-            "eval_infer": "2h34m",
-            "total_gpu_hours": 31.37,
-            "train_samples_per_sec": 11.93,
-            "eval_samples_per_sec": 6.79
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "disco": {
@@ -1500,21 +1121,12 @@
             "maa": 84.95,
             "bwt": -8.61
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "5h23m",
-            "aux_wall": "0s",
-            "eval_infer": "4h08m",
-            "total_gpu_hours": 37.73,
-            "train_samples_per_sec": 11.73,
-            "eval_samples_per_sec": 4.23
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "smolora": {
@@ -1525,21 +1137,12 @@
             "maa": 80.51,
             "bwt": -12.24
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "11h22m",
-            "aux_wall": "0s",
-            "eval_infer": "6h40m",
-            "total_gpu_hours": 71.4,
-            "train_samples_per_sec": 5.37,
-            "eval_samples_per_sec": 2.62
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "mrlora": {
@@ -1550,21 +1153,12 @@
             "maa": 85.74,
             "bwt": -0.38
           },
-          "efficiency": {
-            "steps": 261,
-            "train_wall": "10h25m",
-            "aux_wall": "0s",
-            "eval_infer": "9h48m",
-            "total_gpu_hours": 40.37,
-            "train_samples_per_sec": 6.39,
-            "eval_samples_per_sec": 4.84
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
             "git_head": null,
-            "hardware": "4x H20",
             "note": "Retrospective routing over full expert pool (see Configuration docs)"
           }
         },
@@ -1576,21 +1170,12 @@
             "maa": 83.91,
             "bwt": -3.57
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "8h39m",
-            "aux_wall": "0s",
-            "eval_infer": "3h20m",
-            "total_gpu_hours": 47.83,
-            "train_samples_per_sec": 7.07,
-            "eval_samples_per_sec": 5.24
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "modalprompt": {
@@ -1601,21 +1186,12 @@
             "maa": 65.77,
             "bwt": -0.05
           },
-          "efficiency": {
-            "steps": 90,
-            "train_wall": "10h58m",
-            "aux_wall": "0s",
-            "eval_infer": "3h37m",
-            "total_gpu_hours": 29.14,
-            "train_samples_per_sec": 5.48,
-            "eval_samples_per_sec": 4.83
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "pclr": {
@@ -1626,21 +1202,12 @@
             "maa": 84.28,
             "bwt": -0.7
           },
-          "efficiency": {
-            "steps": 135,
-            "train_wall": "17h05m",
-            "aux_wall": "0s",
-            "eval_infer": "3h54m",
-            "total_gpu_hours": 83.77,
-            "train_samples_per_sec": 8.88,
-            "eval_samples_per_sec": 4.48
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sigma": {
@@ -1651,21 +1218,12 @@
             "maa": 83.38,
             "bwt": -8.95
           },
-          "efficiency": {
-            "steps": 132,
-            "train_wall": "7h22m",
-            "aux_wall": "0s",
-            "eval_infer": "1h52m",
-            "total_gpu_hours": 36.93,
-            "train_samples_per_sec": 8.38,
-            "eval_samples_per_sec": 9.3
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         }
       },
@@ -1678,21 +1236,12 @@
             "maa": 67.18,
             "bwt": -12.73
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h00m",
-            "aux_wall": "0s",
-            "eval_infer": "3h37m",
-            "total_gpu_hours": 42.54,
-            "train_samples_per_sec": 12.74,
-            "eval_samples_per_sec": 11.07
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "replay": {
@@ -1703,21 +1252,12 @@
             "maa": 68.85,
             "bwt": -7.88
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "6h57m",
-            "aux_wall": "0s",
-            "eval_infer": "3h29m",
-            "total_gpu_hours": 41.64,
-            "train_samples_per_sec": 12.88,
-            "eval_samples_per_sec": 11.52
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "olora": {
@@ -1728,21 +1268,12 @@
             "maa": 67.84,
             "bwt": -10.83
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h40m",
-            "aux_wall": "0s",
-            "eval_infer": "3h33m",
-            "total_gpu_hours": 44.78,
-            "train_samples_per_sec": 11.61,
-            "eval_samples_per_sec": 11.3
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sefe": {
@@ -1753,21 +1284,12 @@
             "maa": 68.15,
             "bwt": -7.09
           },
-          "efficiency": {
-            "steps": 104,
-            "train_wall": "10h14m",
-            "aux_wall": "26m58s",
-            "eval_infer": "3h19m",
-            "total_gpu_hours": 54.59,
-            "train_samples_per_sec": 8.55,
-            "eval_samples_per_sec": 12.05
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "keeplora": {
@@ -1778,21 +1300,12 @@
             "maa": 70.16,
             "bwt": -1.88
           },
-          "efficiency": {
-            "steps": 131,
-            "train_wall": "9h48m",
-            "aux_wall": "4h58m",
-            "eval_infer": "3h24m",
-            "total_gpu_hours": 68.71,
-            "train_samples_per_sec": 9.0,
-            "eval_samples_per_sec": 11.8
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "dgg": {
@@ -1803,21 +1316,12 @@
             "maa": 64.81,
             "bwt": -7.61
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "9h27m",
-            "aux_wall": "0s",
-            "eval_infer": "3h32m",
-            "total_gpu_hours": 51.83,
-            "train_samples_per_sec": 9.4,
-            "eval_samples_per_sec": 11.32
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "octopus": {
@@ -1828,21 +1332,12 @@
             "maa": 68.15,
             "bwt": -0.12
           },
-          "efficiency": {
-            "steps": 112,
-            "train_wall": "11h16m",
-            "aux_wall": "2h30m",
-            "eval_infer": "3h25m",
-            "total_gpu_hours": 61.11,
-            "train_samples_per_sec": 8.96,
-            "eval_samples_per_sec": 11.74
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "moelora": {
@@ -1853,21 +1348,12 @@
             "maa": 66.58,
             "bwt": -14.37
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "15h21m",
-            "aux_wall": "0s",
-            "eval_infer": "9h31m",
-            "total_gpu_hours": 97.98,
-            "train_samples_per_sec": 5.72,
-            "eval_samples_per_sec": 4.21
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "clmoe": {
@@ -1878,21 +1364,12 @@
             "maa": 58.75,
             "bwt": -8.19
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "16h01m",
-            "aux_wall": "0s",
-            "eval_infer": "10h49m",
-            "total_gpu_hours": 105.89,
-            "train_samples_per_sec": 5.49,
-            "eval_samples_per_sec": 3.71
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "hide": {
@@ -1903,21 +1380,12 @@
             "maa": 66.79,
             "bwt": -6.82
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h28m",
-            "aux_wall": "0s",
-            "eval_infer": "5h13m",
-            "total_gpu_hours": 50.46,
-            "train_samples_per_sec": 12.0,
-            "eval_samples_per_sec": 7.68
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "disco": {
@@ -1928,21 +1396,12 @@
             "maa": 67.46,
             "bwt": -5.47
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h36m",
-            "aux_wall": "0s",
-            "eval_infer": "8h37m",
-            "total_gpu_hours": 64.19,
-            "train_samples_per_sec": 11.8,
-            "eval_samples_per_sec": 4.65
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "smolora": {
@@ -1953,21 +1412,12 @@
             "maa": 67.3,
             "bwt": -9.64
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "18h03m",
-            "aux_wall": "0s",
-            "eval_infer": "18h31m",
-            "total_gpu_hours": 143.68,
-            "train_samples_per_sec": 4.87,
-            "eval_samples_per_sec": 2.17
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "mrlora": {
@@ -1978,21 +1428,12 @@
             "maa": 71.27,
             "bwt": -0.37
           },
-          "efficiency": {
-            "steps": 265,
-            "train_wall": "7h29m",
-            "aux_wall": "0s",
-            "eval_infer": "9h09m",
-            "total_gpu_hours": 66.37,
-            "train_samples_per_sec": 12.68,
-            "eval_samples_per_sec": 11.59
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
             "git_head": null,
-            "hardware": "4x H20",
             "note": "Retrospective routing over full expert pool (see Configuration docs)"
           }
         },
@@ -2004,21 +1445,12 @@
             "maa": 67.1,
             "bwt": -1.51
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "12h49m",
-            "aux_wall": "0s",
-            "eval_infer": "6h45m",
-            "total_gpu_hours": 77.91,
-            "train_samples_per_sec": 6.86,
-            "eval_samples_per_sec": 5.94
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "modalprompt": {
@@ -2029,21 +1461,12 @@
             "maa": 48.33,
             "bwt": 0.0
           },
-          "efficiency": {
-            "steps": 95,
-            "train_wall": "7h44m",
-            "aux_wall": "0s",
-            "eval_infer": "4h43m",
-            "total_gpu_hours": 49.8,
-            "train_samples_per_sec": 8.55,
-            "eval_samples_per_sec": 8.49
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "pclr": {
@@ -2054,21 +1477,12 @@
             "maa": 70.64,
             "bwt": -2.11
           },
-          "efficiency": {
-            "steps": 97,
-            "train_wall": "20h05m",
-            "aux_wall": "0s",
-            "eval_infer": "8h07m",
-            "total_gpu_hours": 112.3,
-            "train_samples_per_sec": 9.1,
-            "eval_samples_per_sec": 4.94
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         },
         "sigma": {
@@ -2079,21 +1493,12 @@
             "maa": 65.54,
             "bwt": -11.79
           },
-          "efficiency": {
-            "steps": 97,
-            "train_wall": "17h49m",
-            "aux_wall": "0s",
-            "eval_infer": "3h31m",
-            "total_gpu_hours": 85.27,
-            "train_samples_per_sec": 7.01,
-            "eval_samples_per_sec": 11.37
-          },
+          "efficiency": null,
           "matrix": null,
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null,
-            "hardware": "4x H20"
+            "git_head": null
           }
         }
       },
@@ -2106,6 +1511,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2117,6 +1523,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2128,6 +1535,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2139,6 +1547,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2150,6 +1559,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2161,6 +1571,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2172,6 +1583,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2183,6 +1595,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2194,6 +1607,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2205,6 +1619,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2216,6 +1631,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2227,6 +1643,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2238,6 +1655,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2249,6 +1667,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2260,6 +1679,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2271,6 +1691,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2282,6 +1703,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         }
@@ -2486,6 +1908,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2497,6 +1920,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2508,6 +1932,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2519,6 +1944,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2530,6 +1956,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2541,6 +1968,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2552,6 +1980,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2563,6 +1992,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2574,6 +2004,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2585,6 +2016,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2596,6 +2028,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2607,6 +2040,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2618,6 +2052,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2629,6 +2064,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2640,6 +2076,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2651,6 +2088,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2662,6 +2100,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         }
@@ -2883,6 +2322,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2894,6 +2334,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2905,6 +2346,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2916,6 +2358,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2927,6 +2370,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2938,6 +2382,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2949,6 +2394,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2960,6 +2406,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2971,6 +2418,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2982,6 +2430,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -2993,6 +2442,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3004,6 +2454,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3015,6 +2466,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3026,6 +2478,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3037,6 +2490,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3048,6 +2502,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         },
@@ -3059,6 +2514,7 @@
             "maa": null,
             "bwt": null
           },
+          "efficiency": null,
           "matrix": null,
           "provenance": null
         }
