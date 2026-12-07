@@ -343,12 +343,12 @@
     }
   ],
   "libraryComparison": [
-    { "library": "Avalanche", "reference": "Carta et al., 2023", "modality": "Vision / RL", "mcitAlg": "—", "backbones": "—", "cli": true, "envIsol": false, "license": "MIT", "ours": false },
-    { "library": "PyCIL", "reference": "Zhou et al., 2023", "modality": "Vision", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "MIT", "ours": false },
-    { "library": "PILOT", "reference": "Sun et al., 2025", "modality": "Vision (PTM)", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "MIT", "ours": false },
-    { "library": "ContinualLM", "reference": "Zheng et al., 2024", "modality": "Text (LLM)", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "Apache-2.0", "ours": false },
-    { "library": "CoIN", "reference": "Chen et al., 2024a", "modality": "Image–Text", "mcitAlg": "4", "backbones": "1 (LLaVA)", "cli": false, "envIsol": false, "license": "Apache-2.0", "ours": false },
-    { "library": "PRISM", "reference": "Tang et al., 2026", "modality": "Image–Text", "mcitAlg": "13", "backbones": "2 (Img)", "cli": true, "envIsol": false, "license": "MIT", "ours": false },
-    { "library": "MCITlib (Ours)", "reference": "This work", "modality": "Image & Video", "mcitAlg": "17", "backbones": "4 (Img+Vid)", "cli": true, "envIsol": true, "envDetail": "6 envs", "license": "Apache-2.0", "ours": true }
+    { "library": "Avalanche", "reference": "Carta et al., 2023", "modality": "Vision / RL", "mcitAlg": "—", "backbones": "—", "interface": "Python API", "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "PyCIL", "reference": "Zhou et al., 2023", "modality": "Vision", "mcitAlg": "—", "backbones": "—", "interface": "Config script", "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "PILOT", "reference": "Sun et al., 2025", "modality": "Vision (PTM)", "mcitAlg": "—", "backbones": "—", "interface": "Config script", "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "ContinualLM", "reference": "Ke et al., 2023", "modality": "Text (LLM)", "mcitAlg": "—", "backbones": "—", "interface": "Shell scripts", "envIsol": false, "license": "Unspecified", "ours": false },
+    { "library": "CoIN", "reference": "Chen et al., 2024a", "modality": "Image–Text", "mcitAlg": "4", "backbones": "3* (Img)", "interface": "Shell scripts", "envIsol": false, "license": "Apache-2.0", "ours": false },
+    { "library": "PRISM", "reference": "Tang et al., 2026", "modality": "Image–Text", "mcitAlg": "13", "backbones": "2 (Img)", "interface": "Subcmd. script", "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "MCITlib (Ours)", "reference": "This work", "modality": "Image & Video", "mcitAlg": "17", "backbones": "4 (Img+Vid)", "interface": "Packaged CLI", "envIsol": true, "envDetail": "6 profiles", "license": "Apache-2.0", "ours": true }
   ]
 }

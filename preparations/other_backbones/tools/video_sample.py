@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2025-2026 MCITlib authors
 """Build one reproducible CL-VISTA JSON sample for both video backbones."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2025-2026 MCITlib authors
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
 import ArchitectureDiagram from './components/ArchitectureDiagram.vue'

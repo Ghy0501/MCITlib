@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright (c) 2025-2026 MCITlib authors -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
@@ -164,7 +166,7 @@ async function copyText(value: string, target: 'cli' | 'bib') {
               <th>Modality</th>
               <th class="mcit-num">MCIT Alg.</th>
               <th>Backbones</th>
-              <th>CLI</th>
+              <th>Interface</th>
               <th>Env Isolation</th>
               <th>License</th>
             </tr>
@@ -178,9 +180,7 @@ async function copyText(value: string, target: 'cli' | 'bib') {
               <td>{{ row.modality }}</td>
               <td class="mcit-num">{{ row.mcitAlg }}</td>
               <td>{{ row.backbones }}</td>
-              <td>
-                <span :class="row.cli ? 'mark-yes' : 'mark-no'">{{ row.cli ? '✓' : '✗' }}</span>
-              </td>
+              <td>{{ row.interface }}</td>
               <td>
                 <span :class="row.envIsol ? 'mark-yes' : 'mark-no'">
                   {{ row.envIsol ? `✓ (${row.envDetail})` : '✗' }}
@@ -191,6 +191,9 @@ async function copyText(value: string, target: 'cli' | 'bib') {
           </tbody>
         </table>
       </div>
+      <p class="compare-footnote">
+        * CoIN provides scripts for 3 image MLLMs (LLaVA, MiniGPT-v2, Qwen-VL) with method-dependent coverage. <em>Env Isolation</em> denotes pinned per-method/backbone runtime environment profiles.
+      </p>
     </section>
 
     <!-- Quick Start + Results Hub -->
@@ -501,6 +504,13 @@ async function copyText(value: string, target: 'cli' | 'bib') {
   margin: 0.85rem 0 0;
   font-size: 0.86rem;
   color: var(--mcit-text-muted);
+}
+
+.compare-footnote {
+  margin: 0.65rem 0 0;
+  font-size: 0.79rem;
+  color: var(--mcit-text-muted);
+  line-height: 1.5;
 }
 
 @media (max-width: 960px) {

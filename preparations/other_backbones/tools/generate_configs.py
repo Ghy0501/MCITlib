@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2025-2026 MCITlib authors
 """Generate an offline configuration inventory, never executable model commands."""
 
 from __future__ import annotations

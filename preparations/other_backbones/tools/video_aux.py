@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2025-2026 MCITlib authors
 """Recover video replay QA from verified router identities; leave base sample untouched."""
 
 from __future__ import annotations

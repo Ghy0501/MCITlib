@@ -1,23 +1,44 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2025-2026 MCITlib authors
-"""Add or check the MCITlib SPDX header on owned Python source files."""
+"""Add or check the MCITlib SPDX header on owned source files."""
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-HEADER = (
+PY_HEADER = (
     "# SPDX-License-Identifier: Apache-2.0\n"
     "# Copyright (c) 2025-2026 MCITlib authors\n"
 )
+TS_HEADER = (
+    "// SPDX-License-Identifier: Apache-2.0\n"
+    "// Copyright (c) 2025-2026 MCITlib authors\n"
+)
+VUE_HEADER = (
+    "<!-- SPDX-License-Identifier: Apache-2.0 -->\n"
+    "<!-- Copyright (c) 2025-2026 MCITlib authors -->\n"
+)
+SKIP_PARTS = frozenset({"__pycache__", "node_modules", "dist", "cache"})
+
+
+def _header_for(path: Path) -> str:
+    if path.suffix in {".ts", ".mts"}:
+        return TS_HEADER
+    if path.suffix == ".vue":
+        return VUE_HEADER
+    return PY_HEADER
 
 
 def owned_files(root: Path) -> list[Path]:
     files: list[Path] = []
-    for directory in ("mcitlib", "tools", "tests"):
+    for directory in ("mcitlib", "tools", "tests", "preparations", "site/scripts"):
         base = root / directory
         if base.exists():
-            files.extend(p for p in base.rglob("*.py") if "__pycache__" not in p.parts)
+            files.extend(p for p in base.rglob("*.py") if not (SKIP_PARTS & set(p.parts)))
+    site_vp = root / "site" / "docs" / ".vitepress"
+    if site_vp.exists():
+        for ext in ("*.ts", "*.mts", "*.vue"):
+            files.extend(p for p in site_vp.rglob(ext) if not (SKIP_PARTS & set(p.parts)))
     return sorted(files)
 
 
@@ -25,7 +46,7 @@ def has_header(text: str) -> bool:
     return "SPDX-License-Identifier:" in "\n".join(text.splitlines()[:40])
 
 
-def add_header(text: str) -> str:
+def add_header(text: str, header: str = PY_HEADER) -> str:
     if has_header(text):
         return text
     lines = text.splitlines(keepends=True)
@@ -40,7 +61,7 @@ def add_header(text: str) -> str:
         if "limitations under the License." in line:
             index = line_index + 1
             break
-    return "".join(lines[:index]) + HEADER + "".join(lines[index:])
+    return "".join(lines[:index]) + header + "".join(lines[index:])
 
 
 def main() -> int:
@@ -55,7 +76,7 @@ def main() -> int:
         print(f"SPDX missing: {len(missing)}")
         return int(bool(missing))
     for path in missing:
-        path.write_text(add_header(path.read_text(encoding="utf-8")), encoding="utf-8")
+        path.write_text(add_header(path.read_text(encoding="utf-8"), _header_for(path)), encoding="utf-8")
         print(f"updated {path}")
     print(f"SPDX updated: {len(missing)}")
     return 0
