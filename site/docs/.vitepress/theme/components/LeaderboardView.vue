@@ -234,6 +234,7 @@ const dualAxisPoints = computed(() => {
 interface ComputePlotPoint {
   id: string
   name: string
+  plotLabel: string
   category: string
   color: string
   gpuHours: number
@@ -243,8 +244,9 @@ interface ComputePlotPoint {
   cy: number
   lx: number
   ly: number
-  anchor: 'start' | 'end'
+  anchor: 'start' | 'end' | 'middle'
   isPareto: boolean
+  needsLeader: boolean
 }
 
 const PLOT_LEFT = 72
@@ -254,9 +256,14 @@ const PLOT_BOTTOM = 228
 const PLOT_W = PLOT_RIGHT - PLOT_LEFT
 const PLOT_H = PLOT_BOTTOM - PLOT_TOP
 
+function shortPlotLabel(name: string): string {
+  if (name === 'Experience Replay') return 'Replay'
+  return name
+}
+
 const computePlot = computed(() => {
   const bucket = allEntries[selectedBackbone.value]?.[activeMcitBenchmarkId.value] ?? {}
-  const raw: { id: string; name: string; category: string; gpuHours: number; mfn: number; bwt: number | null }[] = []
+  const raw: { id: string; name: string; plotLabel: string; category: string; gpuHours: number; mfn: number; bwt: number | null }[] = []
   for (const method of catalog.methods) {
     const entry = bucket[method.id] as McitEntry | undefined
     if (
@@ -267,6 +274,7 @@ const computePlot = computed(() => {
       raw.push({
         id: method.id,
         name: method.name,
+        plotLabel: shortPlotLabel(method.name),
         category: method.category,
         gpuHours: entry.efficiency.total_gpu_hours,
         mfn: entry.metrics.mfn,
@@ -286,14 +294,16 @@ const computePlot = computed(() => {
 
   const maxGpuRaw = Math.max(...raw.map((p) => p.gpuHours))
   const xStep = maxGpuRaw <= 80 ? 20 : maxGpuRaw <= 120 ? 30 : 40
-  const xMax = Math.ceil((maxGpuRaw * 1.08) / xStep) * xStep
+  const xMax = Math.ceil((maxGpuRaw * 1.1) / xStep) * xStep
   const xMin = 0
 
   const minMfnRaw = Math.min(...raw.map((p) => p.mfn))
   const maxMfnRaw = Math.max(...raw.map((p) => p.mfn))
-  const yMin = Math.max(0, Math.floor((minMfnRaw - 3) / 5) * 5)
-  const yMax = Math.min(100, Math.ceil((maxMfnRaw + 3) / 5) * 5)
-  const ySpan = Math.max(10, yMax - yMin)
+  const rawSpan = maxMfnRaw - minMfnRaw
+  const yStep = rawSpan <= 22 ? 5 : 10
+  const yMin = Math.max(0, Math.floor((minMfnRaw - 3) / yStep) * yStep)
+  const yMax = Math.min(100, Math.ceil((maxMfnRaw + 3) / yStep) * yStep)
+  const ySpan = Math.max(yStep * 2, yMax - yMin)
 
   const toX = (v: number) => PLOT_LEFT + ((v - xMin) / (xMax - xMin)) * PLOT_W
   const toY = (v: number) => PLOT_BOTTOM - ((v - yMin) / ySpan) * PLOT_H
@@ -311,53 +321,96 @@ const computePlot = computed(() => {
     }
   }
 
-  const pts: ComputePlotPoint[] = raw.map((item) => {
-    const cx = toX(item.gpuHours)
-    const cy = toY(item.mfn)
-    const placeLeft = cx > PLOT_RIGHT - 95
-    return {
-      ...item,
-      color: CATEGORY_COLORS[item.category] ?? '#2563eb',
-      cx,
-      cy,
-      lx: placeLeft ? cx - 9 : cx + 9,
-      ly: cy + 3.5,
-      anchor: placeLeft ? 'end' : 'start',
-      isPareto: paretoIds.has(item.id)
-    }
-  })
+  const coords = raw.map((item) => ({
+    ...item,
+    color: CATEGORY_COLORS[item.category] ?? '#2563eb',
+    cx: toX(item.gpuHours),
+    cy: toY(item.mfn),
+    isPareto: paretoIds.has(item.id)
+  }))
 
-  // Simple deterministic label de-overlap pass
-  const ordered = [...pts].sort((a, b) => a.ly - b.ly)
-  for (let pass = 0; pass < 8; pass++) {
-    for (let i = 0; i < ordered.length; i++) {
-      for (let j = i + 1; j < ordered.length; j++) {
-        const a = ordered[i]
-        const b = ordered[j]
-        const dx = Math.abs(a.lx - b.lx)
-        const dy = Math.abs(a.ly - b.ly)
-        if (dx < 76 && dy < 13) {
-          const push = (13.5 - dy) * 0.55
-          a.ly -= push
-          b.ly += push
-        }
+  // Greedy 2D collision-aware label placement (checks dots, placed labels, and plot bounds)
+  interface Box { x1: number; y1: number; x2: number; y2: number }
+  const placedBoxes: Box[] = []
+  const overlapArea = (a: Box, b: Box): number => {
+    const ox = Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1))
+    const oy = Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+    return ox * oy
+  }
+
+  const order = [...coords].sort((a, b) => Number(b.isPareto) - Number(a.isPareto) || a.cx - b.cx || b.cy - a.cy)
+  const placedById = new Map<string, ComputePlotPoint>()
+
+  for (const item of order) {
+    const textW = item.plotLabel.length * 6.0 + 4
+    const textH = 12
+    const candidates: { lx: number; ly: number; anchor: 'start' | 'end' | 'middle'; bias: number; leader: boolean }[] = [
+      { lx: item.cx + 9, ly: item.cy + 3.5, anchor: 'start', bias: 0, leader: false },
+      { lx: item.cx - 9, ly: item.cy + 3.5, anchor: 'end', bias: 1, leader: false },
+      { lx: item.cx + 8, ly: item.cy - 9, anchor: 'start', bias: 3, leader: false },
+      { lx: item.cx - 8, ly: item.cy - 9, anchor: 'end', bias: 4, leader: false },
+      { lx: item.cx + 8, ly: item.cy + 15, anchor: 'start', bias: 5, leader: false },
+      { lx: item.cx - 8, ly: item.cy + 15, anchor: 'end', bias: 6, leader: false },
+      { lx: item.cx, ly: item.cy - 11, anchor: 'middle', bias: 7, leader: false },
+      { lx: item.cx, ly: item.cy + 17, anchor: 'middle', bias: 8, leader: false },
+      { lx: item.cx - 18, ly: item.cy - 16, anchor: 'end', bias: 16, leader: true },
+      { lx: item.cx + 18, ly: item.cy - 16, anchor: 'start', bias: 17, leader: true },
+      { lx: item.cx - 18, ly: item.cy + 22, anchor: 'end', bias: 18, leader: true },
+      { lx: item.cx + 18, ly: item.cy + 22, anchor: 'start', bias: 19, leader: true }
+    ]
+
+    let bestCand = candidates[0]
+    let bestBox: Box = { x1: 0, y1: 0, x2: 0, y2: 0 }
+    let bestScore = Infinity
+
+    for (const c of candidates) {
+      const x1 = c.anchor === 'start' ? c.lx : c.anchor === 'end' ? c.lx - textW : c.lx - textW / 2
+      const x2 = x1 + textW
+      const y1 = c.ly - textH + 2
+      const y2 = c.ly + 2
+      const box: Box = { x1: x1 - 2, y1: y1 - 1.5, x2: x2 + 2, y2: y2 + 1.5 }
+
+      let score = c.bias
+      if (x1 < PLOT_LEFT + 4 || x2 > PLOT_RIGHT - 4 || y1 < PLOT_TOP + 3 || y2 > PLOT_BOTTOM - 3) {
+        score += 50000
+      }
+      for (const other of coords) {
+        const r = other.isPareto ? 9 : 7.5
+        const dotBox: Box = { x1: other.cx - r, y1: other.cy - r, x2: other.cx + r, y2: other.cy + r }
+        const ov = overlapArea(box, dotBox)
+        if (ov > 0) score += 2000 + ov * 40
+      }
+      for (const prev of placedBoxes) {
+        const ov = overlapArea(box, prev)
+        if (ov > 0) score += 1500 + ov * 25
+      }
+      if (score < bestScore) {
+        bestScore = score
+        bestCand = c
+        bestBox = box
       }
     }
-    for (const p of ordered) {
-      p.ly = Math.max(PLOT_TOP + 10, Math.min(PLOT_BOTTOM - 4, p.ly))
-    }
+
+    placedBoxes.push(bestBox)
+    placedById.set(item.id, {
+      ...item,
+      lx: bestCand.lx,
+      ly: bestCand.ly,
+      anchor: bestCand.anchor,
+      needsLeader: bestCand.leader
+    })
   }
+
+  const pts = coords.map((item) => placedById.get(item.id)!)
 
   const xTicks: { val: number; pos: number }[] = []
   for (let v = xMin; v <= xMax; v += xStep) {
     xTicks.push({ val: v, pos: toX(v) })
   }
 
-  const yTickCount = 4
   const yTicks: { val: number; pos: number }[] = []
-  for (let i = 0; i <= yTickCount; i++) {
-    const val = yMin + (ySpan * i) / yTickCount
-    yTicks.push({ val, pos: toY(val) })
+  for (let v = yMin; v <= yMax; v += yStep) {
+    yTicks.push({ val: v, pos: toY(v) })
   }
 
   return {
@@ -873,10 +926,10 @@ async function copyCommand(methodId: string) {
               <!-- Leader lines & points -->
               <g v-for="pt in computePlot.points" :key="pt.id">
                 <line
-                  v-if="Math.abs(pt.ly - (pt.cy + 3.5)) > 6"
+                  v-if="pt.needsLeader"
                   :x1="pt.cx"
                   :y1="pt.cy"
-                  :x2="pt.lx + (pt.anchor === 'start' ? -2 : 2)"
+                  :x2="pt.lx + (pt.anchor === 'start' ? -2 : pt.anchor === 'end' ? 2 : 0)"
                   :y2="pt.ly - 3"
                   class="leader-line"
                 />
@@ -897,7 +950,7 @@ async function copyCommand(methodId: string) {
                   class="plot-dot-label"
                   :class="{ 'plot-dot-label--pareto': pt.isPareto }"
                 >
-                  {{ pt.name }}
+                  {{ pt.plotLabel }}
                 </text>
               </g>
             </template>
@@ -1457,6 +1510,10 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   fill: var(--vp-c-text-1);
   font-size: 10px;
   font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--mcit-surface-alt);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .plot-dot-label--pareto {
