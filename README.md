@@ -3,7 +3,7 @@
 </p>
 <h2 align="center"> <a href="https://arxiv.org/pdf/2508.07307">MCITlib: Multimodal Continual Instruction Tuning Library and Benchmark</a></h2>
 
-**Looking for the lightweight v4 library?** Use [v4-dev](https://github.com/Ghy0501/MCITlib/tree/v4-dev) and its [first-run guide](https://github.com/Ghy0501/MCITlib/blob/v4-dev/docs/public-start.md) for LLaVA, InternVL, Video-LLaVA and VideoLLaMA2. This page documents v3.
+**Looking for the lightweight v4 library?** Use [v4](https://github.com/Ghy0501/MCITlib/tree/v4) ([Project Page](https://ghy0501.github.io/MCITlib/)) and its [first-run guide](https://github.com/Ghy0501/MCITlib/blob/v4/docs/public-start.md) for LLaVA, InternVL, Video-LLaVA and VideoLLaMA2. This page documents v3.
 
 <p align="center">
   <a href="#-introduction">✨Introduction</a> •
