@@ -603,3 +603,19 @@ def test_mrlora_eval_caption_skips_spice() -> None:
     src = inspect.getsource(mrlora_cap.eval_single)
     assert "_evaluate_caption_metrics" in src
     assert "COCOEvalCap(" not in src
+
+
+def test_general_vqa_and_mmbench_balanced_chunking_handles_small_and_empty_inputs() -> None:
+    pytest.importorskip("torch")
+    from mcitlib.backbones.llava.eval_runners import general_model_vqa, general_model_vqa_mmbench
+
+    for mod in (general_model_vqa, general_model_vqa_mmbench):
+        assert [len(mod.get_chunk(list(range(5)), 4, i)) for i in range(4)] == [2, 1, 1, 1]
+        assert mod.get_chunk(list(range(5)), 4, 3) == [4]
+        assert [len(mod.get_chunk([0, 1], 4, i)) for i in range(4)] == [1, 1, 0, 0]
+        assert [len(mod.get_chunk([], 4, i)) for i in range(4)] == [0, 0, 0, 0]
+
+
+def test_gitattributes_pins_reference_evidence_lf(repo_root: Path) -> None:
+    attrs = (repo_root / ".gitattributes").read_text(encoding="utf-8")
+    assert "preparations/other_backbones/reference_evidence/** text eol=lf" in attrs

@@ -142,6 +142,19 @@ def matrix_from_results(root: str | Path, tasks: Sequence[str] | None = None) ->
     return _validate_matrix(matrix), task_names
 
 
+def _infer_benchmark_tasks(path: Path) -> tuple[str, ...]:
+    from ..registry import BENCHMARKS
+
+    path_text = str(path).lower()
+    benchmark = next(
+        (item for item in BENCHMARKS if item.id in path_text or item.v3_name.lower() in path_text),
+        None,
+    )
+    if benchmark is None:
+        raise ValueError("cannot infer task order; pass --benchmark or use matrix.json with tasks")
+    return benchmark.tasks
+
+
 def metrics_from_path(path: str | Path, tasks: Sequence[str] | None = None) -> dict[str, Any]:
     path = Path(path)
     if path.is_file():
@@ -150,15 +163,15 @@ def metrics_from_path(path: str | Path, tasks: Sequence[str] | None = None) -> d
         loaded_tasks = list(payload.get("tasks", [])) if isinstance(payload, dict) else []
         task_names = _validate_expected_tasks(matrix, loaded_tasks, tasks)
     elif path.is_dir():
-        if tasks is None:
-            from ..registry import BENCHMARKS
-
-            path_text = str(path).lower()
-            benchmark = next((item for item in BENCHMARKS if item.id in path_text or item.v3_name.lower() in path_text), None)
-            if benchmark is None:
-                raise ValueError("cannot infer task order; pass --benchmark or use matrix.json with tasks")
-            tasks = benchmark.tasks
-        matrix, task_names = matrix_from_results(path, tasks)
+        has_matrix_json = any((path / name).is_file() for name in ("matrix.json", "accuracy_matrix.json"))
+        if tasks is None and has_matrix_json:
+            matrix, task_names = matrix_from_results(path, None)
+            if not task_names:
+                task_names = _validate_expected_tasks(matrix, task_names, _infer_benchmark_tasks(path))
+        else:
+            if tasks is None:
+                tasks = _infer_benchmark_tasks(path)
+            matrix, task_names = matrix_from_results(path, tasks)
     else:
         raise FileNotFoundError(f"metrics input does not exist: {path}")
     return {"source": str(path), "tasks": task_names, "matrix": matrix, "metrics": continual_metrics(matrix)}

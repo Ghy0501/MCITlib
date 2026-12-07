@@ -50,6 +50,23 @@ def test_mme_accuracy_plus_and_group_totals(tmp_path: Path) -> None:
     assert not result["complete"]
 
 
+def test_mme_same_image_id_distinguishes_two_questions_by_prompt(tmp_path: Path) -> None:
+    questions = [
+        {"question_id": "existence/img.jpg", "text": "Is there a cat?", "label": "yes"},
+        {"question_id": "existence/img.jpg", "text": "Is there a dog?", "label": "no"},
+    ]
+    # Deliberately reverse prediction order to prove matching uses (question_id, prompt)
+    predictions = [
+        {"question_id": "existence/img.jpg", "prompt": "Is there a dog?", "text": "no"},
+        {"question_id": "existence/img.jpg", "prompt": "Is there a cat?", "text": "yes"},
+    ]
+    write_jsonl(tmp_path / "questions.jsonl", questions)
+    write_jsonl(tmp_path / "predictions.jsonl", predictions)
+    result = score_mme(tmp_path / "questions.jsonl", tmp_path / "predictions.jsonl", tmp_path)
+    assert result["tasks"]["existence"] == pytest.approx(200.0)
+    assert result["perception"] == pytest.approx(200.0)
+
+
 def test_mmbench_offline_extraction_and_merge(tmp_path: Path) -> None:
     annotations = tmp_path / "mmbench.tsv"
     annotations.write_text("index\tanswer\tA\tB\tquestion\n1\tA\tcat\tdog\tq1\n2\tB\tcat\tdog\tq2\n", encoding="utf-8")

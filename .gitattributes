@@ -1,3 +1,4 @@
 # Pinned patch bytes are verified before use.
 third_party/Video*/runtime.diff -text
 third_party/Video*/SOURCES.json text eol=lf
+preparations/other_backbones/reference_evidence/** text eol=lf

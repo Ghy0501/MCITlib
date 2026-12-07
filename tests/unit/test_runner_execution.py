@@ -49,3 +49,29 @@ def test_failure_stops_sequence_and_resume_keeps_completed_steps(tmp_path: Path)
     results = execute_commands([first, succeeding, last], tmp_path / "logs/run", repo_root=tmp_path, resume=True)
     assert [item["status"] for item in results] == ["skipped", "completed", "completed"]
     assert output.read_text() == "firstlast"
+
+
+def test_resume_retries_after_failed_rerun_leaves_partial_output(tmp_path: Path) -> None:
+    run_dir = tmp_path / "logs" / "demo"
+    output = tmp_path / "prediction.jsonl"
+    failure = tmp_path / "fail"
+    script = (
+        "from pathlib import Path; import sys; "
+        "fail = Path(sys.argv[1]).exists(); "
+        "Path(sys.argv[3]).write_text('partial' if fail else 'complete'); "
+        "sys.exit(int(fail))"
+    )
+    commands = [Command(argv=[sys.executable, "-c", script, str(failure), "--output", str(output)], kind="eval")]
+    first = execute_commands(commands, run_dir, tmp_path)
+    assert [item["status"] for item in first] == ["completed"]
+    assert output.read_text() == "complete"
+
+    failure.touch()
+    with pytest.raises(RuntimeError, match="command 0 failed"):
+        execute_commands(commands, run_dir, tmp_path)
+    assert output.read_text() == "partial"
+
+    failure.unlink()
+    resumed = execute_commands(commands, run_dir, tmp_path, resume=True)
+    assert [item["status"] for item in resumed] == ["completed"]
+    assert output.read_text() == "complete"

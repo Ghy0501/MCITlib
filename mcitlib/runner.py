@@ -774,6 +774,34 @@ def _outputs_exist_and_owned(
     return True
 
 
+def _latest_marker_status(prior_markers: list[Path]) -> str | None:
+    latest_key: tuple[str, str, int, str] | None = None
+    latest_status: str | None = None
+    for marker in prior_markers:
+        if not marker.is_file():
+            continue
+        try:
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        status = payload.get("status")
+        if not isinstance(status, str):
+            continue
+        finished_at = str(payload.get("finished_at") or "")
+        started_at = str(payload.get("started_at") or "")
+        try:
+            mtime_ns = marker.stat().st_mtime_ns
+        except OSError:
+            mtime_ns = 0
+        key = (finished_at, started_at, mtime_ns, marker.name)
+        if latest_key is None or key > latest_key:
+            latest_key = key
+            latest_status = status
+    return latest_status
+
+
 def _write_marker(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as handle:
@@ -1019,10 +1047,7 @@ def execute_commands(
                 and not upstream_reran
                 and active_plan_match
                 and _outputs_exist_and_owned(command, identity, repo_root, output_owners)
-                and any(
-                    marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("status") == "completed"
-                    for marker in prior_markers
-                )
+                and _latest_marker_status(prior_markers) == "completed"
             ):
                 results.append({"index": index, "id": identity, "status": "skipped"})
                 emit("skipped", index, command, identity)

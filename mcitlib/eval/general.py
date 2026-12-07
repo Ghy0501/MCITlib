@@ -110,9 +110,24 @@ def _mme_prediction(text: str) -> str:
     return "other"
 
 
+def _mme_prompt_key(text: Any) -> str:
+    return " ".join(str(text).split())
+
+
 def score_mme(question_file: str | Path, result_file: str | Path, annotation_dir: str | Path) -> dict[str, Any]:
     questions = read_jsonl(question_file)
-    predictions = {str(row["question_id"]): _mme_prediction(row["text"]) for row in read_jsonl(result_file)}
+    by_id_prompt: dict[tuple[str, str], list[tuple[int, str]]] = defaultdict(list)
+    by_id: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for row_index, row in enumerate(read_jsonl(result_file)):
+        qid = str(row["question_id"])
+        pred = _mme_prediction(row["text"])
+        by_id[qid].append((row_index, pred))
+        prompt = row.get("prompt")
+        if prompt is None:
+            prompt = row.get("question")
+        if prompt is not None:
+            by_id_prompt[(qid, _mme_prompt_key(prompt))].append((row_index, pred))
+    used_rows: set[int] = set()
     ground_truth = _mme_ground_truth(Path(annotation_dir))
     groups: dict[str, dict[str, list[tuple[str, str]]]] = defaultdict(lambda: defaultdict(list))
     for question in questions:
@@ -122,7 +137,19 @@ def score_mme(question_file: str | Path, result_file: str | Path, annotation_dir
         answer = _mme_answer(question, ground_truth, category, file)
         if answer not in {"yes", "no"}:
             raise ValueError(f"MME ground truth is not yes/no: {answer}")
-        prediction = predictions.get(question_id, "other")
+        prediction = "other"
+        prompt_key = (question_id, _mme_prompt_key(question.get("text", "")))
+        for row_index, candidate in by_id_prompt.get(prompt_key, ()):
+            if row_index not in used_rows:
+                used_rows.add(row_index)
+                prediction = candidate
+                break
+        else:
+            for row_index, candidate in by_id.get(question_id, ()):
+                if row_index not in used_rows:
+                    used_rows.add(row_index)
+                    prediction = candidate
+                    break
         groups[category][file].append((answer, prediction))
     task_scores = {}
     for category, images in groups.items():

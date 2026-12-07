@@ -96,6 +96,21 @@ def test_metrics_cli_writes_json(tmp_path: Path, capsys) -> None:
     assert json.loads(output.read_text()) == printed
 
 
+def test_metrics_directory_with_self_describing_matrix_json(tmp_path: Path, capsys) -> None:
+    from mcitlib.cli import main
+
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    (demo / "matrix.json").write_text(json.dumps({"tasks": ["A"], "matrix": [[75]]}), encoding="utf-8")
+    result = metrics_from_path(demo)
+    assert result["tasks"] == ["A"]
+    assert result["metrics"]["mfn"] == 75
+    assert main(["metrics", "--run-dir", str(demo)]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["tasks"] == ["A"]
+    assert printed["metrics"]["mfn"] == 75
+
+
 @pytest.mark.parametrize(("benchmark", "name"), [("ucit", "UCIT"), ("mllm_dcl", "DCL")])
 def test_mrlora_cli_requires_routed_scores(tmp_path, monkeypatch, capsys, benchmark, name):
     from mcitlib.cli import main
