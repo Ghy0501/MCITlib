@@ -18,6 +18,8 @@ DEFAULT_RESULTS_PATH = DATA_DIR / "results.json"
 
 VALID_STATUSES = {"pending", "running", "completed", "failed", "blocked"}
 MCIT_METRIC_KEYS = ("mft", "mfn", "maa", "bwt")
+EFFICIENCY_NUMERIC_KEYS = ("steps", "total_gpu_hours", "train_samples_per_sec", "eval_samples_per_sec")
+EFFICIENCY_STRING_KEYS = ("train_wall", "aux_wall", "eval_infer")
 GENERAL_METRIC_KEYS = ("pope", "mme", "mmbench", "seed_bench", "avg")
 GENERAL_VIDEO_METRIC_KEYS = ("mvbench", "nextqa", "longvideobench", "mmbench_video", "mmvu", "avg")
 
@@ -76,6 +78,7 @@ def empty_mcit_entry() -> dict[str, Any]:
     return {
         "status": "pending",
         "metrics": {k: None for k in MCIT_METRIC_KEYS},
+        "efficiency": None,
         "matrix": None,
         "provenance": None,
     }
@@ -174,7 +177,7 @@ def normalize_status(status: str | None) -> str:
     if not status:
         return "completed"
     low = status.strip().lower()
-    if low in {"done", "success", "succeeded", "complete", "completed", "observed"}:
+    if low in {"done", "success", "succeeded", "complete", "completed", "observed", "pass", "passed"}:
         return "completed"
     if low in VALID_STATUSES:
         return low
@@ -233,6 +236,19 @@ def validate_results(catalog: dict[str, Any], results: dict[str, Any]) -> list[s
                                     errors.append(
                                         f"Non-numeric matrix cell [{r_idx}][{c_idx}] at ({b_id}, {bench_id}, {m_id})"
                                     )
+                efficiency = cell.get("efficiency")
+                if not is_general_suite and efficiency is not None:
+                    if not isinstance(efficiency, dict):
+                        errors.append(f"Efficiency must be object at ({b_id}, {bench_id}, {m_id})")
+                    else:
+                        for key in EFFICIENCY_NUMERIC_KEYS:
+                            val = efficiency.get(key)
+                            if val is not None and not isinstance(val, (int, float)):
+                                errors.append(f"Non-numeric efficiency.{key} at ({b_id}, {bench_id}, {m_id}): {val!r}")
+                        for key in EFFICIENCY_STRING_KEYS:
+                            val = efficiency.get(key)
+                            if val is not None and not isinstance(val, str):
+                                errors.append(f"Non-string efficiency.{key} at ({b_id}, {bench_id}, {m_id}): {val!r}")
     return errors
 
 
@@ -258,10 +274,16 @@ def ingest_report_json(
         records.append(payload)
 
     top_prov = {
-        "source": str(report_path.name),
+        "source": payload.get("source") or str(report_path.name),
         "snapshot_at": payload.get("snapshot_at") or payload.get("collected_at"),
         "git_head": payload.get("git_head"),
     }
+    if payload.get("hardware"):
+        top_prov["hardware"] = payload["hardware"]
+    if isinstance(payload.get("notes"), str) and payload["notes"].strip():
+        results["notes"] = payload["notes"].strip()
+    if payload.get("snapshot_at") or payload.get("collected_at"):
+        results["updated_at"] = payload.get("snapshot_at") or payload.get("collected_at")
 
     updated = 0
     for rec in records:
@@ -276,6 +298,21 @@ def ingest_report_json(
 
         raw_metrics = rec.get("metrics") or rec.get("continual_metrics") or {}
         metrics = {k: parse_float(raw_metrics.get(k) if k in raw_metrics else raw_metrics.get(k.upper())) for k in MCIT_METRIC_KEYS}
+
+        raw_eff = rec.get("efficiency")
+        norm_eff = None
+        if isinstance(raw_eff, dict):
+            norm_eff = {
+                "steps": int(raw_eff["steps"]) if raw_eff.get("steps") is not None else None,
+                "train_wall": raw_eff.get("train_wall"),
+                "aux_wall": raw_eff.get("aux_wall"),
+                "eval_infer": raw_eff.get("eval_infer"),
+                "total_gpu_hours": parse_float(raw_eff.get("total_gpu_hours")),
+                "train_samples_per_sec": parse_float(raw_eff.get("train_samples_per_sec")),
+                "eval_samples_per_sec": parse_float(raw_eff.get("eval_samples_per_sec")),
+            }
+        elif isinstance(bucket[method].get("efficiency"), dict):
+            norm_eff = bucket[method]["efficiency"]
 
         raw_matrix = rec.get("matrix") or rec.get("lower_triangular")
         norm_matrix = None
@@ -302,11 +339,14 @@ def ingest_report_json(
             status = "running" if any(v is not None for v in metrics.values()) else "pending"
 
         prov = dict(top_prov)
+        if isinstance(rec.get("provenance"), dict):
+            prov.update({k: v for k, v in rec["provenance"].items() if v is not None})
         if rec.get("git_head"):
             prov["git_head"] = rec["git_head"]
         bucket[method] = {
             "status": status,
             "metrics": metrics,
+            "efficiency": norm_eff,
             "matrix": norm_matrix,
             "provenance": prov,
         }
@@ -501,7 +541,7 @@ def main() -> None:
     if args.general_video:
         changes += ingest_general_video_json(results, args.general_video, args.backbone)
 
-    if changes > 0:
+    if changes > 0 and not results.get("updated_at"):
         results["updated_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     errors = validate_results(catalog, results)

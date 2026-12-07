@@ -6,9 +6,20 @@ import results from '../../data/results.json'
 
 type StatusType = 'pending' | 'running' | 'completed' | 'failed' | 'blocked'
 
+interface EfficiencyInfo {
+  steps: number | null
+  train_wall: string | null
+  aux_wall: string | null
+  eval_infer: string | null
+  total_gpu_hours: number | null
+  train_samples_per_sec: number | null
+  eval_samples_per_sec: number | null
+}
+
 interface McitEntry {
   status: StatusType
   metrics: { mft: number | null; mfn: number | null; maa: number | null; bwt: number | null }
+  efficiency?: EfficiencyInfo | null
   matrix: (number | null)[][] | null
   provenance: Record<string, string | null> | null
 }
@@ -32,6 +43,15 @@ interface GeneralVideoEntry {
   provenance: Record<string, string | null> | null
 }
 
+type AnyEntry = McitEntry | GeneralEntry | GeneralVideoEntry
+
+const CATEGORY_COLORS: Record<string, string> = {
+  'Direct & Replay': '#0f766e',
+  'Gradient & Subspace': '#2563eb',
+  'MoE & Routing': '#9333ea',
+  'Prompt / Comp. / Merge': '#d97706'
+}
+
 const selectedBackbone = ref<string>('llava')
 const selectedBenchmark = ref<string>('ucit')
 const selectedCategory = ref<string>('All')
@@ -40,6 +60,9 @@ const sortKey = ref<string>('mfn')
 const sortDir = ref<'asc' | 'desc'>('desc')
 const expandedMethod = ref<string | null>(null)
 const copiedCmd = ref<string | null>(null)
+const chartTab = ref<'compute' | 'retention'>('compute')
+
+const allEntries = results.entries as Record<string, Record<string, Record<string, AnyEntry>>>
 
 const activeBackboneObj = computed(
   () => catalog.backbones.find((b) => b.id === selectedBackbone.value) ?? catalog.backbones[0]
@@ -57,6 +80,34 @@ const isGeneralImage = computed(() => selectedBenchmark.value === 'general')
 const isGeneralVideo = computed(() => selectedBenchmark.value === 'general_video')
 const isGeneral = computed(() => isGeneralImage.value || isGeneralVideo.value)
 
+function sliceCompletedCount(backboneId: string, benchmarkId: string): number {
+  const bucket = allEntries[backboneId]?.[benchmarkId] ?? {}
+  return Object.values(bucket).filter((entry) => entry?.status === 'completed').length
+}
+
+function backboneCompletedCount(backboneId: string): number {
+  const bMap = allEntries[backboneId] ?? {}
+  let count = 0
+  for (const benchBucket of Object.values(bMap)) {
+    count += Object.values(benchBucket).filter((entry) => entry?.status === 'completed').length
+  }
+  return count
+}
+
+const globalProgress = computed(() => {
+  let total = 0
+  let completed = 0
+  for (const bMap of Object.values(allEntries)) {
+    for (const benchBucket of Object.values(bMap)) {
+      for (const entry of Object.values(benchBucket)) {
+        total += 1
+        if (entry?.status === 'completed') completed += 1
+      }
+    }
+  }
+  return { total, completed }
+})
+
 watch(selectedBackbone, () => {
   const allowed = activeBackboneObj.value.benchmarks
   if (!allowed.includes(selectedBenchmark.value)) {
@@ -71,16 +122,30 @@ watch(selectedBenchmark, () => {
   expandedMethod.value = null
 })
 
-const rawEntries = computed(() => {
-  const all = results.entries as Record<string, Record<string, Record<string, McitEntry | GeneralEntry | GeneralVideoEntry>>>
-  return all[selectedBackbone.value]?.[selectedBenchmark.value] ?? {}
-})
+const rawEntries = computed(() => allEntries[selectedBackbone.value]?.[selectedBenchmark.value] ?? {})
 
 const publishedCount = computed(() =>
-  Object.values(rawEntries.value).filter((entry) => entry.status === 'completed').length
+  Object.values(rawEntries.value).filter((entry) => entry?.status === 'completed').length
+)
+
+const hasEfficiencyData = computed(() =>
+  !isGeneral.value &&
+  Object.values(rawEntries.value).some(
+    (entry) => typeof (entry as McitEntry)?.efficiency?.total_gpu_hours === 'number'
+  )
 )
 
 const categoryOptions = computed(() => ['All', ...catalog.methodCategories])
+
+function metricValueForSort(entry: AnyEntry | undefined, key: string): number | null {
+  if (!entry) return null
+  if (key === 'total_gpu_hours') {
+    const eff = (entry as McitEntry).efficiency
+    return typeof eff?.total_gpu_hours === 'number' ? eff.total_gpu_hours : null
+  }
+  const val = ((entry.metrics ?? {}) as Record<string, number | null>)[key]
+  return typeof val === 'number' ? val : null
+}
 
 const rows = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -102,10 +167,8 @@ const rows = computed(() => {
     })
 
   return filtered.sort((a, b) => {
-    const aMetrics = (a.entry?.metrics ?? {}) as Record<string, number | null>
-    const bMetrics = (b.entry?.metrics ?? {}) as Record<string, number | null>
-    const av = aMetrics[sortKey.value]
-    const bv = bMetrics[sortKey.value]
+    const av = metricValueForSort(a.entry, sortKey.value)
+    const bv = metricValueForSort(b.entry, sortKey.value)
 
     if (av == null && bv == null) return 0
     if (av == null) return 1
@@ -130,14 +193,23 @@ const bestByKey = computed(() => {
   return best
 })
 
-const dualAxisPoints = computed(() => {
-  const all = results.entries as Record<string, Record<string, Record<string, McitEntry | GeneralEntry | GeneralVideoEntry>>>
+const activeMcitBenchmarkId = computed(() => {
   const isVideo = activeBackboneObj.value.modality === 'Video'
-  const mcitBench = isVideo ? 'cl_vista' : isGeneral.value ? 'mllm_dcl' : selectedBenchmark.value
+  if (isVideo) return 'cl_vista'
+  if (isGeneral.value) return 'ucit'
+  return selectedBenchmark.value
+})
+
+const activeMcitBenchmarkName = computed(() => {
+  return catalog.benchmarks.find((b) => b.id === activeMcitBenchmarkId.value)?.name ?? activeMcitBenchmarkId.value
+})
+
+const dualAxisPoints = computed(() => {
+  const isVideo = activeBackboneObj.value.modality === 'Video'
   const genBench = isVideo ? 'general_video' : 'general'
-  const mcitBucket = all[selectedBackbone.value]?.[mcitBench] ?? {}
-  const genBucket = all[selectedBackbone.value]?.[genBench] ?? {}
-  const pts: { id: string; name: string; x: number; y: number }[] = []
+  const mcitBucket = allEntries[selectedBackbone.value]?.[activeMcitBenchmarkId.value] ?? {}
+  const genBucket = allEntries[selectedBackbone.value]?.[genBench] ?? {}
+  const pts: { id: string; name: string; category: string; x: number; y: number }[] = []
   for (const method of catalog.methods) {
     const mEntry = mcitBucket[method.id] as McitEntry | undefined
     const gEntry = genBucket[method.id] as (GeneralEntry | GeneralVideoEntry) | undefined
@@ -150,6 +222,7 @@ const dualAxisPoints = computed(() => {
       pts.push({
         id: method.id,
         name: method.name,
+        category: method.category,
         x: mEntry.metrics.mfn,
         y: gEntry.metrics.avg
       })
@@ -158,12 +231,149 @@ const dualAxisPoints = computed(() => {
   return pts
 })
 
+interface ComputePlotPoint {
+  id: string
+  name: string
+  category: string
+  color: string
+  gpuHours: number
+  mfn: number
+  bwt: number | null
+  cx: number
+  cy: number
+  lx: number
+  ly: number
+  anchor: 'start' | 'end'
+  isPareto: boolean
+}
+
+const PLOT_LEFT = 72
+const PLOT_RIGHT = 728
+const PLOT_TOP = 24
+const PLOT_BOTTOM = 228
+const PLOT_W = PLOT_RIGHT - PLOT_LEFT
+const PLOT_H = PLOT_BOTTOM - PLOT_TOP
+
+const computePlot = computed(() => {
+  const bucket = allEntries[selectedBackbone.value]?.[activeMcitBenchmarkId.value] ?? {}
+  const raw: { id: string; name: string; category: string; gpuHours: number; mfn: number; bwt: number | null }[] = []
+  for (const method of catalog.methods) {
+    const entry = bucket[method.id] as McitEntry | undefined
+    if (
+      entry?.status === 'completed' &&
+      typeof entry.metrics?.mfn === 'number' &&
+      typeof entry.efficiency?.total_gpu_hours === 'number'
+    ) {
+      raw.push({
+        id: method.id,
+        name: method.name,
+        category: method.category,
+        gpuHours: entry.efficiency.total_gpu_hours,
+        mfn: entry.metrics.mfn,
+        bwt: entry.metrics.bwt
+      })
+    }
+  }
+
+  if (raw.length === 0) {
+    return {
+      points: [] as ComputePlotPoint[],
+      paretoPolyline: '',
+      xTicks: [] as { val: number; pos: number }[],
+      yTicks: [] as { val: number; pos: number }[]
+    }
+  }
+
+  const maxGpuRaw = Math.max(...raw.map((p) => p.gpuHours))
+  const xStep = maxGpuRaw <= 80 ? 20 : maxGpuRaw <= 120 ? 30 : 40
+  const xMax = Math.ceil((maxGpuRaw * 1.08) / xStep) * xStep
+  const xMin = 0
+
+  const minMfnRaw = Math.min(...raw.map((p) => p.mfn))
+  const maxMfnRaw = Math.max(...raw.map((p) => p.mfn))
+  const yMin = Math.max(0, Math.floor((minMfnRaw - 3) / 5) * 5)
+  const yMax = Math.min(100, Math.ceil((maxMfnRaw + 3) / 5) * 5)
+  const ySpan = Math.max(10, yMax - yMin)
+
+  const toX = (v: number) => PLOT_LEFT + ((v - xMin) / (xMax - xMin)) * PLOT_W
+  const toY = (v: number) => PLOT_BOTTOM - ((v - yMin) / ySpan) * PLOT_H
+
+  // Compute Pareto frontier: lower GPU-h & higher MFN
+  const byGpu = [...raw].sort((a, b) => a.gpuHours - b.gpuHours || b.mfn - a.mfn)
+  const paretoIds = new Set<string>()
+  const paretoPts: { x: number; y: number }[] = []
+  let bestMfnSoFar = -Infinity
+  for (const item of byGpu) {
+    if (item.mfn > bestMfnSoFar) {
+      bestMfnSoFar = item.mfn
+      paretoIds.add(item.id)
+      paretoPts.push({ x: toX(item.gpuHours), y: toY(item.mfn) })
+    }
+  }
+
+  const pts: ComputePlotPoint[] = raw.map((item) => {
+    const cx = toX(item.gpuHours)
+    const cy = toY(item.mfn)
+    const placeLeft = cx > PLOT_RIGHT - 95
+    return {
+      ...item,
+      color: CATEGORY_COLORS[item.category] ?? '#2563eb',
+      cx,
+      cy,
+      lx: placeLeft ? cx - 9 : cx + 9,
+      ly: cy + 3.5,
+      anchor: placeLeft ? 'end' : 'start',
+      isPareto: paretoIds.has(item.id)
+    }
+  })
+
+  // Simple deterministic label de-overlap pass
+  const ordered = [...pts].sort((a, b) => a.ly - b.ly)
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 0; i < ordered.length; i++) {
+      for (let j = i + 1; j < ordered.length; j++) {
+        const a = ordered[i]
+        const b = ordered[j]
+        const dx = Math.abs(a.lx - b.lx)
+        const dy = Math.abs(a.ly - b.ly)
+        if (dx < 76 && dy < 13) {
+          const push = (13.5 - dy) * 0.55
+          a.ly -= push
+          b.ly += push
+        }
+      }
+    }
+    for (const p of ordered) {
+      p.ly = Math.max(PLOT_TOP + 10, Math.min(PLOT_BOTTOM - 4, p.ly))
+    }
+  }
+
+  const xTicks: { val: number; pos: number }[] = []
+  for (let v = xMin; v <= xMax; v += xStep) {
+    xTicks.push({ val: v, pos: toX(v) })
+  }
+
+  const yTickCount = 4
+  const yTicks: { val: number; pos: number }[] = []
+  for (let i = 0; i <= yTickCount; i++) {
+    const val = yMin + (ySpan * i) / yTickCount
+    yTicks.push({ val, pos: toY(val) })
+  }
+
+  return {
+    points: pts,
+    paretoPolyline: paretoPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    xTicks,
+    yTicks
+  }
+})
+
 function toggleSort(key: string) {
   if (sortKey.value === key) {
     sortDir.value = sortDir.value === 'desc' ? 'asc' : 'desc'
   } else {
     sortKey.value = key
-    sortDir.value = 'desc'
+    sortDir.value = key === 'total_gpu_hours' ? 'asc' : 'desc'
   }
 }
 
@@ -202,6 +412,12 @@ function cellBgStyle(val: number | null | undefined): Record<string, string> {
   return { backgroundColor: `rgba(59, 115, 185, ${alpha.toFixed(2)})` }
 }
 
+function detailButtonLabel(methodId: string, entry: AnyEntry | undefined): string {
+  if (expandedMethod.value === methodId) return 'Hide'
+  if (isGeneral.value) return 'CLI'
+  return (entry as McitEntry | undefined)?.matrix ? 'Matrix' : 'Details'
+}
+
 function reproCommand(methodId: string): string {
   const b = selectedBackbone.value
   const bm = selectedBenchmark.value
@@ -236,14 +452,17 @@ async function copyCommand(methodId: string) {
         <span class="mcit-pill mcit-pill--blue">Dual-Axis Benchmark Leaderboard</span>
         <h1 class="lb-title">MCITlib Interactive Leaderboard</h1>
         <p class="lb-sub">
-          Compare all <strong>17 continual learning methods</strong> across 4 MLLM backbones, 4 continual learning benchmarks, and 2 general evaluation suites (image &amp; video). Click column headers to sort or open any MCIT row to inspect its N × N lower-triangular matrix.
+          Compare all <strong>17 continual learning methods</strong> across 4 MLLM backbones, 4 continual learning benchmarks, and 2 general evaluation suites (image &amp; video). Click column headers to sort or expand any row to inspect efficiency telemetry, CLI commands, and task matrices.
         </p>
       </div>
       <div class="lb-progress-card">
         <div class="lb-progress-num">{{ publishedCount }} / {{ catalog.methods.length }}</div>
         <div class="lb-progress-label">Methods published in active slice</div>
         <div class="lb-progress-meta">
-          {{ results.updated_at ? `Last synced: ${results.updated_at}` : 'Schema v1.0 · Synced from report.json' }}
+          {{ globalProgress.completed }} / {{ globalProgress.total }} runs published overall
+        </div>
+        <div class="lb-progress-meta">
+          {{ results.updated_at ? `Snapshot: ${results.updated_at}` : 'Schema v1.0 · Synced from report.json' }}
         </div>
       </div>
     </header>
@@ -263,6 +482,9 @@ async function copyCommand(methodId: string) {
           >
             <span>{{ bb.name }}</span>
             <span class="seg-tag">{{ bb.modality }}</span>
+            <span v-if="backboneCompletedCount(bb.id) > 0" class="seg-tag seg-tag--live">
+              {{ backboneCompletedCount(bb.id) }} live
+            </span>
           </button>
         </div>
       </div>
@@ -280,6 +502,12 @@ async function copyCommand(methodId: string) {
           >
             <span>{{ bm.name }}</span>
             <span class="seg-tag">{{ bm.tasks.length }} {{ bm.type === 'general' ? 'benchmarks' : 'tasks' }}</span>
+            <span
+              v-if="sliceCompletedCount(selectedBackbone, bm.id) > 0"
+              class="seg-tag seg-tag--live"
+            >
+              {{ sliceCompletedCount(selectedBackbone, bm.id) }}/{{ catalog.methods.length }}
+            </span>
           </button>
         </div>
       </div>
@@ -318,7 +546,7 @@ async function copyCommand(methodId: string) {
     <!-- Table -->
     <section class="mcit-section">
       <div class="mcit-table-wrap">
-        <table class="mcit-table lb-table" :class="{ 'lb-table--dense': isGeneralVideo }">
+        <table class="mcit-table lb-table" :class="{ 'lb-table--dense': isGeneralVideo || !isGeneral }">
           <thead>
             <tr>
               <th>Method</th>
@@ -338,6 +566,9 @@ async function copyCommand(methodId: string) {
                 </th>
                 <th class="mcit-num sortable" @click="toggleSort('bwt')">
                   BWT ↑ <span v-if="sortKey === 'bwt'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
+                <th class="mcit-num sortable" title="Total 4x H20 GPU-hours (train + aux + eval)" @click="toggleSort('total_gpu_hours')">
+                  GPU-h ↓ <span v-if="sortKey === 'total_gpu_hours'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
                 </th>
               </template>
 
@@ -368,7 +599,9 @@ async function copyCommand(methodId: string) {
               <tr :class="{ 'is-expanded': expandedMethod === method.id }">
                 <td>
                   <div class="method-cell">
-                    <strong>{{ method.name }}</strong>
+                    <strong>
+                      {{ method.name }}<sup v-if="entry?.provenance?.note" class="method-star" :title="entry.provenance.note">*</sup>
+                    </strong>
                     <span class="method-cite">{{ method.citation }}</span>
                   </div>
                 </td>
@@ -388,6 +621,9 @@ async function copyCommand(methodId: string) {
                   </td>
                   <td class="mcit-num" :class="{ 'cell-best': isBest('bwt', (entry as McitEntry)?.metrics?.bwt) }">
                     {{ formatMetric((entry as McitEntry)?.metrics?.bwt) }}
+                  </td>
+                  <td class="mcit-num eff-cell">
+                    {{ formatMetric((entry as McitEntry)?.efficiency?.total_gpu_hours) }}
                   </td>
                 </template>
 
@@ -440,18 +676,21 @@ async function copyCommand(methodId: string) {
                     class="mcit-btn mcit-btn--sm"
                     @click="expandedMethod = expandedMethod === method.id ? null : method.id"
                   >
-                    {{ expandedMethod === method.id ? 'Hide' : isGeneral ? 'CLI' : 'Matrix' }}
+                    {{ detailButtonLabel(method.id, entry) }}
                   </button>
                 </td>
               </tr>
 
               <tr v-if="expandedMethod === method.id" class="drawer-row">
-                <td :colspan="isGeneralVideo ? 12 : isGeneralImage ? 11 : 10">
+                <td :colspan="isGeneralVideo ? 12 : 11">
                   <div class="drawer-panel">
                     <div class="drawer-head">
                       <div>
                         <strong>{{ method.name }} on {{ activeBackboneObj.name }} · {{ activeBenchmarkObj.name }}</strong>
-                        <span class="drawer-meta">Provenance: {{ method.provenance }}</span>
+                        <span class="drawer-meta">
+                          License: {{ method.provenance }}
+                          <template v-if="entry?.provenance?.hardware"> · Hardware: {{ entry.provenance.hardware }}</template>
+                        </span>
                       </div>
                       <div class="drawer-actions">
                         <button type="button" class="mcit-btn mcit-btn--sm" @click="copyCommand(method.id)">
@@ -461,39 +700,79 @@ async function copyCommand(methodId: string) {
                       </div>
                     </div>
 
+                    <div v-if="entry?.provenance?.note" class="drawer-note">
+                      <strong>Protocol note:</strong> {{ entry.provenance.note }}
+                    </div>
+
                     <div class="repro-cmd-box">
                       <code>{{ reproCommand(method.id) }}</code>
                     </div>
 
-                    <div v-if="!isGeneral" class="matrix-wrap">
-                      <div class="matrix-caption">
-                        Lower-Triangular Task Accuracy Matrix (row i = after training task i, column j = evaluated on task j)
+                    <div v-if="!isGeneral && (entry as McitEntry)?.efficiency" class="eff-strip">
+                      <div class="eff-stat">
+                        <span class="eff-k">Total GPU-h</span>
+                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.total_gpu_hours) }} h</strong>
                       </div>
-                      <table class="matrix-grid">
-                        <thead>
-                          <tr>
-                            <th>Stage \ Eval</th>
-                            <th v-for="task in activeBenchmarkObj.tasks" :key="task">{{ task }}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr v-for="(stageTask, rIdx) in activeBenchmarkObj.tasks" :key="stageTask">
-                            <th>T{{ rIdx + 1 }}: {{ stageTask }}</th>
-                            <td
-                              v-for="(evalTask, cIdx) in activeBenchmarkObj.tasks"
-                              :key="evalTask"
-                              :class="{ 'matrix-upper': cIdx > rIdx }"
-                              :style="cIdx <= rIdx ? cellBgStyle((entry as McitEntry)?.matrix?.[rIdx]?.[cIdx]) : {}"
-                            >
-                              <template v-if="cIdx > rIdx">·</template>
-                              <template v-else-if="typeof (entry as McitEntry)?.matrix?.[rIdx]?.[cIdx] === 'number'">
-                                {{ ((entry as McitEntry).matrix![rIdx][cIdx] as number).toFixed(1) }}
-                              </template>
-                              <template v-else>—</template>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+                      <div class="eff-stat">
+                        <span class="eff-k">Train Wall</span>
+                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.train_wall ?? '—' }}</strong>
+                      </div>
+                      <div class="eff-stat">
+                        <span class="eff-k">Aux Wall</span>
+                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.aux_wall ?? '—' }}</strong>
+                      </div>
+                      <div class="eff-stat">
+                        <span class="eff-k">Eval Infer</span>
+                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.eval_infer ?? '—' }}</strong>
+                      </div>
+                      <div class="eff-stat">
+                        <span class="eff-k">Train Speed</span>
+                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.train_samples_per_sec) }} s/s</strong>
+                      </div>
+                      <div class="eff-stat">
+                        <span class="eff-k">Eval Speed</span>
+                        <strong class="eff-v">{{ formatMetric((entry as McitEntry).efficiency?.eval_samples_per_sec) }} s/s</strong>
+                      </div>
+                      <div class="eff-stat">
+                        <span class="eff-k">Logged Steps</span>
+                        <strong class="eff-v">{{ (entry as McitEntry).efficiency?.steps ?? '—' }}</strong>
+                      </div>
+                    </div>
+
+                    <div v-if="!isGeneral" class="matrix-wrap">
+                      <template v-if="(entry as McitEntry)?.matrix">
+                        <div class="matrix-caption">
+                          Lower-Triangular Task Accuracy Matrix (row i = after training task i, column j = evaluated on task j)
+                        </div>
+                        <table class="matrix-grid">
+                          <thead>
+                            <tr>
+                              <th>Stage \ Eval</th>
+                              <th v-for="task in activeBenchmarkObj.tasks" :key="task">{{ task }}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr v-for="(stageTask, rIdx) in activeBenchmarkObj.tasks" :key="stageTask">
+                              <th>T{{ rIdx + 1 }}: {{ stageTask }}</th>
+                              <td
+                                v-for="(evalTask, cIdx) in activeBenchmarkObj.tasks"
+                                :key="evalTask"
+                                :class="{ 'matrix-upper': cIdx > rIdx }"
+                                :style="cIdx <= rIdx ? cellBgStyle((entry as McitEntry)?.matrix?.[rIdx]?.[cIdx]) : {}"
+                              >
+                                <template v-if="cIdx > rIdx">·</template>
+                                <template v-else-if="typeof (entry as McitEntry)?.matrix?.[rIdx]?.[cIdx] === 'number'">
+                                  {{ ((entry as McitEntry).matrix![rIdx][cIdx] as number).toFixed(1) }}
+                                </template>
+                                <template v-else>—</template>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </template>
+                      <div v-else class="matrix-pending-note">
+                        Per-task {{ activeBenchmarkObj.tasks.length }} × {{ activeBenchmarkObj.tasks.length }} lower-triangular accuracy matrix will populate here once <code class="mcit-code-inline">cells.csv</code> is synced via <code class="mcit-code-inline">sync_results.py</code>.
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -502,58 +781,179 @@ async function copyCommand(methodId: string) {
           </tbody>
         </table>
       </div>
+
+      <p v-if="!isGeneral && hasEfficiencyData" class="table-footnote">
+        <strong>Notes:</strong> Column-best accuracy metrics (MFT, MFN, MAA, BWT) are highlighted in bold blue. <code>GPU-h</code> reports total 4× H20 GPU-hours across continual training, auxiliary hooks, and inference evaluation.
+        <template v-if="selectedBenchmark === 'ucit' || selectedBenchmark === 'mllm_dcl'">
+          <strong>* MR-LoRA</strong> uses <em>retrospective routing</em> over the full expert pool on {{ activeBenchmarkObj.name }} (<a :href="withBase('/guide/configuration.html#mr-lora-routed-image-evaluation')">protocol details</a>).
+        </template>
+      </p>
     </section>
 
-    <!-- Dual-Axis Scatter -->
+    <!-- Interactive Trade-off Chart -->
     <section class="mcit-section">
       <div class="mcit-card">
-        <div class="mcit-section-head">
+        <div class="chart-head">
           <div>
-            <span class="mcit-pill mcit-pill--green">Dual-Axis Trade-off</span>
-            <h2 class="card-h2">Continual Learning (MFN) vs. General Retention ({{ activeBackboneObj.name }})</h2>
+            <span class="mcit-pill mcit-pill--green">
+              {{ chartTab === 'compute' ? 'Accuracy vs. Compute Pareto' : 'Dual-Axis Retention Trade-off' }}
+            </span>
+            <h2 class="card-h2">
+              <template v-if="chartTab === 'compute'">
+                Continual Accuracy (MFN ↑) vs. Compute Cost (GPU-h ↓) — {{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }}
+              </template>
+              <template v-else>
+                Continual Learning (MFN ↑) vs. General Retention ({{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }})
+              </template>
+            </h2>
             <p class="card-sub">
-              Plotted automatically when both MCIT and General Suite runs are synced in <code class="mcit-code-inline">results.json</code>.
+              <template v-if="chartTab === 'compute'">
+                Upper-left is better (higher final accuracy at lower 4× H20 GPU-hours). Dashed line traces the Pareto frontier across verified v4.0.0 runs.
+              </template>
+              <template v-else>
+                Plotted automatically when both MCIT and General Suite runs are synced in <code class="mcit-code-inline">results.json</code>.
+              </template>
             </p>
+          </div>
+          <div class="chart-tabs">
+            <button
+              type="button"
+              class="chip-btn"
+              :class="{ 'is-selected': chartTab === 'compute' }"
+              @click="chartTab = 'compute'"
+            >
+              Accuracy vs. GPU-h ({{ computePlot.points.length }})
+            </button>
+            <button
+              type="button"
+              class="chip-btn"
+              :class="{ 'is-selected': chartTab === 'retention' }"
+              @click="chartTab = 'retention'"
+            >
+              MCIT vs. General ({{ dualAxisPoints.length }})
+            </button>
           </div>
         </div>
 
-        <svg class="tradeoff-svg" viewBox="0 0 760 240" role="img" aria-label="Dual-axis continual learning versus general retention chart">
-          <rect x="65" y="18" width="665" height="175" rx="6" class="plot-bg" />
-          <line x1="65" y1="62" x2="730" y2="62" class="plot-grid" />
-          <line x1="65" y1="106" x2="730" y2="106" class="plot-grid" />
-          <line x1="65" y1="150" x2="730" y2="150" class="plot-grid" />
-          <line x1="231" y1="18" x2="231" y2="193" class="plot-grid" />
-          <line x1="397" y1="18" x2="397" y2="193" class="plot-grid" />
-          <line x1="564" y1="18" x2="564" y2="193" class="plot-grid" />
+        <!-- Compute Pareto SVG -->
+        <template v-if="chartTab === 'compute'">
+          <div v-if="computePlot.points.length > 0" class="plot-legend">
+            <span v-for="(color, cat) in CATEGORY_COLORS" :key="cat" class="legend-item">
+              <span class="legend-dot" :style="{ backgroundColor: color }" />
+              <span>{{ cat }}</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" />
+              <span>Pareto Frontier</span>
+            </span>
+          </div>
 
-          <text x="398" y="224" text-anchor="middle" class="plot-axis">MCIT Mean Final Accuracy (MFN ↑)</text>
-          <text x="20" y="108" text-anchor="middle" transform="rotate(-90 20 108)" class="plot-axis">General Avg ↑</text>
+          <svg class="tradeoff-svg" viewBox="0 0 760 280" role="img" aria-label="Continual accuracy versus compute GPU-hours scatter plot">
+            <rect :x="PLOT_LEFT" :y="PLOT_TOP" :width="PLOT_W" :height="PLOT_H" rx="6" class="plot-bg" />
 
-          <g v-if="dualAxisPoints.length === 0">
-            <text x="398" y="102" text-anchor="middle" class="plot-empty-title">Awaiting Dual-Axis Experiment Sync</text>
-            <text x="398" y="124" text-anchor="middle" class="plot-empty-sub">
-              Run sync_results.py with MCIT report.json and General Suite results to populate trade-off coordinates.
-            </text>
-          </g>
+            <template v-if="computePlot.points.length > 0">
+              <!-- Horizontal grid & Y ticks -->
+              <g v-for="yt in computePlot.yTicks" :key="`y-${yt.val}`">
+                <line :x1="PLOT_LEFT" :y1="yt.pos" :x2="PLOT_RIGHT" :y2="yt.pos" class="plot-grid" />
+                <text :x="PLOT_LEFT - 10" :y="yt.pos + 3.5" text-anchor="end" class="plot-tick">{{ yt.val.toFixed(0) }}</text>
+              </g>
+              <!-- Vertical grid & X ticks -->
+              <g v-for="xt in computePlot.xTicks" :key="`x-${xt.val}`">
+                <line :x1="xt.pos" :y1="PLOT_TOP" :x2="xt.pos" :y2="PLOT_BOTTOM" class="plot-grid" />
+                <text :x="xt.pos" :y="PLOT_BOTTOM + 17" text-anchor="middle" class="plot-tick">{{ xt.val }}h</text>
+              </g>
 
-          <g v-for="pt in dualAxisPoints" :key="pt.id">
-            <circle
-              :cx="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665"
-              :cy="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175"
-              r="6"
-              class="plot-dot"
-            >
-              <title>{{ pt.name }}: MFN {{ pt.x.toFixed(2) }}, General {{ pt.y.toFixed(2) }}</title>
-            </circle>
-            <text
-              :x="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665 + 9"
-              :y="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175 + 4"
-              class="plot-dot-label"
-            >
-              {{ pt.name }}
-            </text>
-          </g>
-        </svg>
+              <!-- Pareto polyline -->
+              <polyline
+                v-if="computePlot.paretoPolyline"
+                :points="computePlot.paretoPolyline"
+                class="pareto-line"
+              />
+
+              <!-- Leader lines & points -->
+              <g v-for="pt in computePlot.points" :key="pt.id">
+                <line
+                  v-if="Math.abs(pt.ly - (pt.cy + 3.5)) > 6"
+                  :x1="pt.cx"
+                  :y1="pt.cy"
+                  :x2="pt.lx + (pt.anchor === 'start' ? -2 : 2)"
+                  :y2="pt.ly - 3"
+                  class="leader-line"
+                />
+                <circle
+                  :cx="pt.cx"
+                  :cy="pt.cy"
+                  :r="pt.isPareto ? 6.5 : 5"
+                  :fill="pt.color"
+                  class="plot-dot-colored"
+                  :class="{ 'plot-dot-pareto': pt.isPareto }"
+                >
+                  <title>{{ pt.name }} ({{ pt.category }}): MFN {{ pt.mfn.toFixed(2) }}, BWT {{ pt.bwt !== null ? pt.bwt.toFixed(2) : '—' }}, {{ pt.gpuHours.toFixed(2) }} GPU-h</title>
+                </circle>
+                <text
+                  :x="pt.lx"
+                  :y="pt.ly"
+                  :text-anchor="pt.anchor"
+                  class="plot-dot-label"
+                  :class="{ 'plot-dot-label--pareto': pt.isPareto }"
+                >
+                  {{ pt.name }}
+                </text>
+              </g>
+            </template>
+
+            <g v-else>
+              <text x="400" y="122" text-anchor="middle" class="plot-empty-title">Awaiting Verified Runs for {{ activeBackboneObj.name }} · {{ activeMcitBenchmarkName }}</text>
+              <text x="400" y="144" text-anchor="middle" class="plot-empty-sub">
+                Switch to LLaVA-1.5-7B or InternVL-Chat-7B on UCIT / MLLM-DCL to inspect 68 live v4.0.0 runs.
+              </text>
+            </g>
+
+            <text x="400" y="266" text-anchor="middle" class="plot-axis">Total Compute Cost (4× H20 GPU-hours ↓)</text>
+            <text x="20" y="126" text-anchor="middle" transform="rotate(-90 20 126)" class="plot-axis">MCIT Mean Final Accuracy (MFN ↑)</text>
+          </svg>
+        </template>
+
+        <!-- Dual-Axis Retention SVG -->
+        <template v-else>
+          <svg class="tradeoff-svg" viewBox="0 0 760 250" role="img" aria-label="Dual-axis continual learning versus general retention chart">
+            <rect x="65" y="18" width="665" height="175" rx="6" class="plot-bg" />
+            <line x1="65" y1="62" x2="730" y2="62" class="plot-grid" />
+            <line x1="65" y1="106" x2="730" y2="106" class="plot-grid" />
+            <line x1="65" y1="150" x2="730" y2="150" class="plot-grid" />
+            <line x1="231" y1="18" x2="231" y2="193" class="plot-grid" />
+            <line x1="397" y1="18" x2="397" y2="193" class="plot-grid" />
+            <line x1="564" y1="18" x2="564" y2="193" class="plot-grid" />
+
+            <text x="398" y="232" text-anchor="middle" class="plot-axis">MCIT Mean Final Accuracy (MFN ↑)</text>
+            <text x="20" y="108" text-anchor="middle" transform="rotate(-90 20 108)" class="plot-axis">General Avg ↑</text>
+
+            <g v-if="dualAxisPoints.length === 0">
+              <text x="398" y="102" text-anchor="middle" class="plot-empty-title">Awaiting General Suite Evaluation Sync</text>
+              <text x="398" y="124" text-anchor="middle" class="plot-empty-sub">
+                General Image &amp; Video suite runs are currently in progress; coordinates appear automatically once synced.
+              </text>
+            </g>
+
+            <g v-for="pt in dualAxisPoints" :key="pt.id">
+              <circle
+                :cx="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665"
+                :cy="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175"
+                r="6"
+                class="plot-dot"
+              >
+                <title>{{ pt.name }}: MFN {{ pt.x.toFixed(2) }}, General {{ pt.y.toFixed(2) }}</title>
+              </circle>
+              <text
+                :x="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665 + 9"
+                :y="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175 + 4"
+                class="plot-dot-label"
+              >
+                {{ pt.name }}
+              </text>
+            </g>
+          </svg>
+        </template>
       </div>
     </section>
 
@@ -599,7 +999,7 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 }
 
 .lb-progress-card {
-  min-width: 240px;
+  min-width: 245px;
   background: var(--mcit-surface-alt);
   border: 1px solid var(--mcit-border);
   border-radius: 12px;
@@ -619,8 +1019,8 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 }
 
 .lb-progress-meta {
-  margin-top: 0.25rem;
-  font-size: 0.76rem;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
   color: var(--mcit-text-muted);
 }
 
@@ -698,6 +1098,16 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   color: var(--mcit-text-muted);
 }
 
+.seg-tag--live {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  font-weight: 700;
+}
+
+.dark .seg-tag--live {
+  color: #34d399;
+}
+
 .seg-btn.is-selected,
 .chip-btn.is-selected {
   background: var(--vp-c-brand-3);
@@ -736,6 +1146,7 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 .sortable {
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
 }
 
 .sortable:hover {
@@ -744,8 +1155,8 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 
 .lb-table--dense th,
 .lb-table--dense td {
-  padding: 0.55rem 0.48rem;
-  font-size: 0.8rem;
+  padding: 0.55rem 0.52rem;
+  font-size: 0.81rem;
 }
 
 .method-cell {
@@ -753,13 +1164,23 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   flex-direction: column;
 }
 
+.method-star {
+  color: var(--vp-c-brand-1);
+  margin-left: 1px;
+  cursor: help;
+}
+
 .method-cite {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--mcit-text-muted);
 }
 
 .cat-text {
-  font-size: 0.81rem;
+  font-size: 0.8rem;
+  color: var(--mcit-text-muted);
+}
+
+.eff-cell {
   color: var(--mcit-text-muted);
 }
 
@@ -797,6 +1218,16 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   color: var(--mcit-text-muted);
 }
 
+.drawer-note {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.24);
+  font-size: 0.8rem;
+  color: var(--vp-c-text-1);
+}
+
 .drawer-actions {
   display: flex;
   gap: 0.5rem;
@@ -812,8 +1243,38 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   overflow-x: auto;
 }
 
+.eff-strip {
+  margin-top: 0.8rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.55rem;
+}
+
+.eff-stat {
+  background: var(--mcit-surface);
+  border: 1px solid var(--mcit-border);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.eff-k {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mcit-text-muted);
+}
+
+.eff-v {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-1);
+}
+
 .matrix-wrap {
-  margin-top: 0.9rem;
+  margin-top: 0.85rem;
   overflow-x: auto;
 }
 
@@ -821,6 +1282,15 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   font-size: 0.8rem;
   color: var(--mcit-text-muted);
   margin-bottom: 0.45rem;
+}
+
+.matrix-pending-note {
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px dashed var(--mcit-border);
+  background: var(--mcit-surface);
+  font-size: 0.8rem;
+  color: var(--mcit-text-muted);
 }
 
 .matrix-grid {
@@ -850,15 +1320,66 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   opacity: 0.45;
 }
 
+.table-footnote {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  color: var(--mcit-text-muted);
+  line-height: 1.55;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.chart-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.95rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--mcit-text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.legend-line {
+  width: 18px;
+  border-top: 2px dashed var(--vp-c-brand-1);
+  display: inline-block;
+}
+
 .card-h2 {
   margin: 0.4rem 0 0;
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 700;
 }
 
 .card-sub {
   margin: 0.3rem 0 0;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   color: var(--mcit-text-muted);
 }
 
@@ -878,10 +1399,30 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   stroke-dasharray: 4 4;
 }
 
+.plot-tick {
+  fill: var(--mcit-text-muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
 .plot-axis {
   fill: var(--mcit-text-muted);
   font-size: 11.5px;
   font-weight: 600;
+}
+
+.pareto-line {
+  fill: none;
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+
+.leader-line {
+  stroke: var(--mcit-text-muted);
+  stroke-width: 0.8;
+  opacity: 0.55;
 }
 
 .plot-empty-title {
@@ -901,10 +1442,25 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   stroke-width: 1.5;
 }
 
+.plot-dot-colored {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.plot-dot-pareto {
+  stroke: var(--mcit-navy);
+  stroke-width: 2;
+}
+
 .plot-dot-label {
   fill: var(--vp-c-text-1);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.plot-dot-label--pareto {
+  font-weight: 700;
 }
 
 .sync-summary {
