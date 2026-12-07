@@ -1,10 +1,10 @@
 # SAME and SiGMA Provenance
 
-This document records the SAME and SiGMA implementations across the `llava` and
-`internvl` image backbones for UCIT, MLLM-DCL, MLLM-ACL, and general benchmarks.
-The MLLM-DCL (`1/3/1/2/1` epochs) and MLLM-ACL (`3/1/1/3` epochs; SAME uses
-`rank=32, lora_alpha=64, expert_num=4`) choices below are V4 adaptations, not
-published benchmark results.
+SAME and SiGMA train on UCIT, MLLM-DCL and MLLM-ACL with `llava` and
+`internvl`, and on CL-VISTA with `videollava` and `videollama2`. The resulting
+checkpoints can be evaluated on the corresponding general image or video suite.
+The full-data budgets below describe the MCITlib v4 configurations. For video
+inputs, node bindings and commands, see the [video runtime guide](video-runtime.md).
 
 ## Sources and licenses
 
@@ -30,7 +30,7 @@ this implementation does not claim those scripts establish a released DCL protoc
 
 ## Algorithm correspondence and implementation choices
 
-SAME is injected into LLaVA FFN `gate_proj`, `up_proj`, and `down_proj` only.
+On the image backbones, SAME is injected into decoder FFN `gate_proj`, `up_proj`, and `down_proj` only.
 It freezes the multimodal projector, matching the PRISM training flags.
 It maintains a routed bank of low-rank A and B experts. At each training
 forward the current router probabilities are averaged, masked with the
@@ -45,7 +45,10 @@ runtime error, the global prior uses text similarities alone. Short or missing
 token input reuses a cached prior when one is available. During training, the
 current task's prototypes
 are updated on eligible multimodal outer forwards; the layer's training route
-continues to use the adaptive mask.
+continues to use the adaptive mask. On CL-VISTA, the node binding's
+`auxiliary_clip` supplies SAME's routing encoder. The video runtime averages
+CLIP image embeddings from eight sampled frames in FP32, then L2-normalizes
+the mean to obtain the visual feature.
 
 For evaluation, each layer divides its router logits by the expert count,
 applies softmax per token and averages the probabilities over tokens. It
@@ -101,8 +104,8 @@ computes QR in float32, and converts the basis back to the input dtype for
 subsequent projection. Mixed-precision results can therefore differ; bitwise
 equivalence and reproduction of the paper's accuracy are not claimed.
 
-SiGMA leaves the multimodal projector trainable, matching its released training
-scripts. It stores a separate **full rank-16** A/B pair for each task. During task t,
+The image SiGMA plans leave the multimodal projector trainable, matching the
+released training scripts. SiGMA stores a separate **rank-32** A/B pair for each task. During task t,
 the current pair trains while previous pairs are frozen. Except for LLaVA
 layer 31, it forms `(sum(previous B)) @ (sum(previous A))`, including the
 cross-task terms, then adds only entries whose signs match the current
@@ -120,10 +123,11 @@ weight cannot be reversed exactly without preserving a full base-weight copy;
 reload the base to undo it.
 
 Both methods reject 4-bit/8-bit model loading instead of silently using a
-plain LoRA layer. CPU tests exercise small Llama checkpoints; full-model execution requires the
-LLaVA runtime and compatible hardware.
+plain LoRA layer. CPU tests exercise small Llama checkpoints. Full image runs
+use the shared LLaVA runtime, and video runs use the native runtime for the
+selected backbone.
 
-## SAME checkpoints and use
+## SAME checkpoints and use on image backbones
 
 Set the paths in `configs/paths.yaml` for the base model, data and
 checkpoints. SAME uses `model_config.vision_tower` on `llava` and
@@ -186,14 +190,21 @@ and its completed checkpoints determine continuation and evaluation paths.
 
 ## Budgets
 
-All method configurations run full-data plans with unified learning rate `2e-4`.
-SAME UCIT uses rank 48 total (six rank-8 experts), alpha 96, one epoch, and
-automatically scaled effective batch across the selected `--gpus` (default 16 on task 1 and 12 thereafter).
-SiGMA UCIT uses rank 16 **per task**, alpha 32, one epoch, and effective batch 64.
-MLLM-DCL uses five experts, SAME rank 40/alpha 80 or SiGMA rank 16/alpha 32,
-effective batch 64, and paper-aligned task epochs 1/3/1/2/1. MLLM-ACL uses four
-experts, SAME rank 32/alpha 64 or SiGMA rank 16/alpha 32, unified `2e-4` learning rate,
-and paper-aligned task epochs 3/1/1/3.
+Both methods use a main learning rate of `2e-4` and an effective batch of 64
+examples per optimizer step in the default full-data plans. SAME divides its
+total rank among experts. SiGMA allocates the indicated rank to each task.
+
+| Benchmark | SAME total rank (experts × rank) | SAME alpha | SiGMA rank per task | SiGMA alpha | Epochs in task order |
+| --- | --- | --- | --- | --- | --- |
+| UCIT | 36 (6 × 6) | 72 | 32 | 64 | 1 per task |
+| MLLM-DCL | 35 (5 × 7) | 70 | 32 | 64 | 1 / 3 / 1 / 2 / 1 |
+| MLLM-ACL | 32 (4 × 8) | 64 | 32 | 64 | 3 / 1 / 1 / 3 |
+| CL-VISTA | 32 (8 × 4) | 64 | 32 | 64 | 1 per task |
+
+Image settings are in the [SAME](../configs/methods/same.yaml) and
+[SiGMA](../configs/methods/sigma.yaml) method files. The eight CL-VISTA task
+configurations for each video backbone are under
+[SAME](../configs/train_configs/SAME) and [SiGMA](../configs/train_configs/SiGMA).
 
 The bounded integration smoke helper uses a minimal sanity-check budget (up to eight
 training examples and one to three optimizer steps on task 1) purely as execution evidence.

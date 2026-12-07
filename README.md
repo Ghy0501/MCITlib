@@ -10,41 +10,45 @@
 </div>
 
 <p align="center">
-  <img src="resources/MCITlib.png" alt="MCITlib Framework" width="90%">
+  <img src="resources/MCITlib.png" alt="MCITlib logo" width="90%">
 </p>
 
-**MCITlib** is a unified library for **Multimodal Continual Instruction Tuning (MCIT)**. It provides a single configuration schema, CLI workflow, pre-flight environment checker, and continual evaluation suite (`MFT`, `MFN`, `MAA`, `BWT`) across 17 continual learning methods, 4 multimodal backbones, and 4 benchmarks.
+**MCITlib** is a unified library for **Multimodal Continual Instruction Tuning (MCIT)**. It supports 17 methods on 4 multimodal backbones, with **4 continual learning benchmarks** and **2 general evaluation suites**. Use the CLI to plan training, evaluate checkpoints, and compute `MFT`, `MFN`, `MAA`, and `BWT` from a lower-triangular accuracy matrix.
 
 ---
 
 ## Highlights
 
-- **Unified Configuration & CLI**: Run `mcitlib doctor`, `mcitlib train`, `mcitlib eval`, and `mcitlib metrics` consistently across methods, backbones, and benchmarks.
-- **Hardware-Agnostic Multi-GPU Scaling**: Pass any GPU IDs via `--gpus` (e.g., `--gpus 0`, `--gpus 0,1`, `--gpus 4,5,6,7`, or 8 GPUs). MCITlib automatically rescales per-device batch size, gradient accumulation steps, and evaluation chunks while preserving the exact effective global batch size.
-- **Unified Full-Data Training Defaults**: Every training run defaults to full benchmark annotations with paper-aligned per-task epochs (e.g., `1/3/1/2/1` on MLLM-DCL and `3/1/1/3` on MLLM-ACL), a unified `2e-4` learning rate, and an explicit `--mm_projector_lr 2e-5` across all 17 methods and 4 backbones (preserving PCLR's `5e-5` post-compression integration LR).
-- **Pre-Flight Verification (`mcitlib doctor`)**: Validates Python dependencies, tokenizer/runtime imports, GPU capability, input files, intermediate dataflow, and writable output paths before launching training.
-- **Deterministic Offline Reproducibility**: All command plans are inspectable via `--dry-run`, with step-level logging and idempotent `--resume` markers.
+- **Continual evaluation.** `mcitlib metrics` can scan complete CoIN `Result.text` matrices for `ucit`, `mllm_dcl`, and `mllm_acl`. For MLLM-ACL, include the Math score and the externally scored APP submission before reporting a full matrix. For `cl_vista`, assemble the 36 normalized native judge scores and pass `--run-dir matrix.json`. [CL-VISTA metrics instructions](docs/video-runtime.md#compute-cl-vista-continual-metrics)
+- **Multi-GPU training.** Select devices with `--gpus`. The GPU count must divide the effective global batch size. The planner adjusts the per-device batch size and gradient accumulation to preserve that batch.
+- **Full-data training defaults.** The main learning rate is `2e-4`. Trainable projector parameters use `--mm_projector_lr 2e-5`. On image backbones, SAME and Octopus freeze the projector during adapter training. PCLR freezes the base projector weights and trains low-rank updates on its linear layers. PCLR's post-compression integration uses a main learning rate of `5e-5`. The usual image task schedules are `1/3/1/2/1` on MLLM-DCL and `3/1/1/3` on MLLM-ACL. Inspect the method's plan for stage-specific epochs.
+- **Pre-flight checks.** The image `doctor` checks the selected environment, GPUs, input files, and planned data dependencies. The video `doctor` checks worker imports, loads the local tokenizer and processor, and decodes a clip.
+- **Plan inspection and resume.** `train --dry-run` and `eval --dry-run` print the planned commands. `--resume` reuses completed steps recorded in the run directory.
 
 ---
 
 ## Supported Matrix
 
-Use `mcitlib list` to print the live compatibility table from the CLI.
+`mcitlib list` prints the method-by-backbone table for the continual benchmarks and identifies the two evaluation-only suites.
 
 ### Backbones & Benchmarks
 
-| Backbone | Identifier | Supported Benchmarks | Notes |
+| Backbone | CLI identifier | Continual benchmarks | General evaluation suite |
 | --- | --- | --- | --- |
-| LLaVA-1.5-7B | `llava` | `ucit`, `mllm_dcl`, `mllm_acl`, `general` | Default image backbone |
-| InternVL-Chat-ViT-6B-Vicuna-7B | `internvl` | `ucit`, `mllm_dcl`, `mllm_acl`, `general` | LLaVA-format InternVL; see [InternVL guide](docs/internvl.md) |
-| Video-LLaVA-7B | `videollava` | `cl_vista`, `general_video` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
-| VideoLLaMA2-7B | `videollama2` | `cl_vista`, `general_video` | Dedicated video worker; see [Video runtime](docs/video-runtime.md) |
+| LLaVA-1.5-7B (default) | `llava` | `ucit`, `mllm_dcl`, `mllm_acl` | `general` |
+| [InternVL-Chat-ViT-6B-Vicuna-7B](docs/internvl.md) | `internvl` | `ucit`, `mllm_dcl`, `mllm_acl` | `general` |
+| Video-LLaVA-7B | `videollava` | `cl_vista` | [general_video](docs/video-runtime.md#general-video-evaluation) |
+| VideoLLaMA2-7B | `videollama2` | `cl_vista` | [general_video](docs/video-runtime.md#general-video-evaluation) |
 
-- **Benchmarks**:
+**Continual learning benchmarks**
+
   - `ucit` (`UCIT`, 6 tasks): `ImageNet-R`, `ArxivQA`, `VizWiz`, `IconQA`, `CLEVR-Math`, `Flickr30k`
   - `mllm_dcl` (`MLLM-DCL`, 5 tasks): `RS`, `Med`, `AD`, `Sci`, `Fin`
   - `mllm_acl` (`MLLM-ACL`, 4 tasks): `OCR`, `Math`, `VP`, `APP`
   - `cl_vista` (`CL-VISTA`, 8 tasks): `counting`, `space`, `traffic`, `movie`, `gui`, `science`, `sports`, `star`
+
+**General evaluation suites**
+
   - `general`: `POPE`, `MME`, `MMBench`, `SEED-Bench`
   - `general_video`: `MVBench`, `NExT-QA`, `LongVideoBench`, `MMBench-Video`, `MMVU`
 
@@ -94,8 +98,10 @@ Shared dependencies live in [`envs/image-common.txt`](envs/image-common.txt); ke
 1. Install **PyTorch `2.0.1` + torchvision `0.15.2`** matching your system CUDA toolkit (see [PyTorch Previous Versions](https://pytorch.org/get-started/previous-versions/), e.g. CUDA 11.8):
 
    ```bash
-   conda create -y -n mcitlib python=3.10
-   conda activate mcitlib
+   # Choose llava, llava-t437, or llava-modalprompt-ds126 from the table above.
+   PROFILE=llava
+   conda create -y -n "mcit-$PROFILE" python=3.10 pip
+   conda activate "mcit-$PROFILE"
    python -m pip install 'setuptools>=68,<81' wheel packaging ninja psutil 'numpy==1.23.5'
    python -m pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cu118
    ```
@@ -103,17 +109,19 @@ Shared dependencies live in [`envs/image-common.txt`](envs/image-common.txt); ke
 2. Install the method profile, `flash-attn`, and MCITlib in editable mode:
 
    ```bash
-   python -m pip install --no-build-isolation -r envs/llava.txt
-   MAX_JOBS=4 python -m pip install --no-build-isolation flash-attn==2.6.3
+   python -m pip install --no-build-isolation -r "envs/$PROFILE.txt"
+   MAX_JOBS="${MAX_JOBS:-4}" python -m pip install --no-build-isolation flash-attn==2.6.3
    python -m pip install --no-deps -e .
    mcitlib list
    ```
 
-> **Note on precision**: All default image LoRA configurations run in `bf16` (`--bf16 True`) and do not rely on 8-bit `bitsandbytes` quantization, keeping training compatible across Ampere, Ada, and Hopper GPUs. For **video backbones (`cl_vista`)**, install the dedicated worker environments documented in [`docs/video-runtime.md`](docs/video-runtime.md).
+The default image LoRA plans use `bf16`. For a video backbone, install its own pinned worker environment with the matching CUDA toolkit. [Video runtime setup](docs/video-runtime.md#install-the-runtimes)
 
 ---
 
 ## Quick Start
+
+To check the checkout on CPU, run `mcitlib config validate --json` in the [control environment](docs/public-start.md#1-verify-the-checkout-cpu-only). With local model weights and a GPU, try a one-step [image](docs/first-score-images.md) or [video](docs/first-score-video.md) smoke run before preparing a full benchmark. For bounded training on image benchmark samples, `mcitlib smoke --help` describes the preview and execution options. The steps below use an image backbone.
 
 ### 1. Configure Paths
 
@@ -131,27 +139,26 @@ Use [`tools/public_models.py`](tools/public_models.py) to inspect or download pi
 # Inspect exact Hugging Face URLs and target layout without downloading
 python tools/public_models.py llava --root /path/to/models
 
-# Download into model_root (use a control/download env with huggingface_hub)
+# Download into model_root from the separate control environment
+python -m pip install huggingface_hub==0.36.0
 python tools/public_models.py llava --root /path/to/models --download
 ```
 
-Available groups: `llava`, `internvl`, `videollava`, `videollama2`, `judge`. See [`docs/benchmark-inputs.md`](docs/benchmark-inputs.md) for benchmark dataset preparation (`UCIT`, `MLLM-DCL`, `MLLM-ACL`, `CL-VISTA`).
+Available groups are `llava`, `internvl`, `videollava`, `videollama2`, and `judge`. For MLLM-ACL, Math uses a MathVista workbook and a judge endpoint. APP uses a separate submission TSV. Export judge settings in the shell running `doctor` and the worker. [Benchmark files and data layout](docs/benchmark-inputs.md) · [Judge environment example](.env.example)
 
 ### 3. Pre-Flight Check, Train, Evaluate & Metrics
 
 Always run `mcitlib doctor` first on the target machine and GPUs, then run training/evaluation with `--gpus` matching your available devices:
 
 ```bash
-# 1. Pre-flight check (example: single GPU 0, or multi-GPU 0,1)
-mcitlib doctor --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0
+# 1. Check the GPUs that will run the plan
+mcitlib doctor --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0,1
 
 # 2. Preview planned commands (zero execution)
 mcitlib train --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0,1 --dry-run
 
 # 3. Full continual training & evaluation (resumable; global batch size 64 is preserved across GPU counts)
 mcitlib train --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0,1 --resume
-#    Optional: on high-memory GPUs, disable gradient checkpointing and tune per-GPU batch size (global batch size = 64)
-mcitlib train --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0,1,2,3 --per-device-batch-size 8 --no-gradient-checkpointing --resume
 
 # 4. Compute continual-learning metrics (MFT, MFN, MAA, BWT)
 mcitlib metrics --backbone llava --method lora_ft --benchmark mllm_dcl --paths configs/paths.yaml
@@ -171,7 +178,24 @@ mcitlib eval --backbone llava --method lora_ft --benchmark ucit --after-task 1 -
 mcitlib eval --backbone internvl --method lora_ft --benchmark general --source-benchmark mllm_acl --paths configs/paths.yaml --gpus 0,1
 ```
 
-> **Tip**: Pass `--validation-fixes` consistently across `doctor`, `train`, and `eval` for complete multi-task continuation and MR-LoRA evaluation plans. For a fast sanity check on synthetic/public inputs before benchmark runs, see [`docs/public-start.md`](docs/public-start.md) and [`docs/first-score-images.md`](docs/first-score-images.md).
+On image benchmarks, `--validation-fixes` is enabled by default so ModalPrompt continuation, MR-LoRA UCIT/DCL routing, and KeepLoRA DCL stage-2 evaluation use the repaired plans (pass `--no-validation-fixes` to reproduce the historical v3 plans). Use the same selection for `doctor`, `train`, and `eval`. Both video benchmarks use `--video-node` and reject `--paths` and `--validation-fixes`. [Video training and general evaluation](docs/video-runtime.md)
+
+For image MR-LoRA on MLLM-DCL, prepare the expert and router inputs, then run the expert sequence before the router sequence. The routed scores use the full expert pool. [MR-LoRA evaluation protocol](docs/configuration.md#mr-lora-routed-image-evaluation)
+
+```bash
+# Run from the checkout root with Bash.
+args=(--backbone llava --method mrlora --benchmark mllm_dcl --paths configs/paths.yaml --validation-fixes --gpus 0,1)
+mcitlib train "${args[@]}" --sequence train --resume
+mcitlib train "${args[@]}" --sequence router --resume
+```
+
+### Run efficiency
+
+After an image run, add `--include-efficiency` to `mcitlib metrics` to include timing with accuracy. To compare wall time, GPU-hours and throughput across recorded runs, use the same paths and backbone.
+
+```bash
+mcitlib efficiency --backbone llava --benchmark mllm_dcl --paths configs/paths.yaml --all-methods --format markdown
+```
 
 ---
 
@@ -181,7 +205,10 @@ mcitlib eval --backbone internvl --method lora_ft --benchmark general --source-b
 mcitlib/      Core Python package, CLI, runner, doctor, metrics, and backbone/method plugins
 configs/      Method YAMLs, benchmark specs, DeepSpeed configs, and path templates
 envs/         Modular pinned requirement files (image-common.txt + runtime profiles)
-third_party/  Vendored LLaVA and PEFT sources with SHA-256 provenance manifests
+third_party/  Vendored LLaVA and PEFT sources, video source recipes and patches
+assets/       Image SMoLoRA instruction embeddings
+examples/     Example model configs for the four backbones
+resources/    Project artwork
 tools/        Model download helper, config utilities, and integrity checks
 docs/         User guides, method notes, and maintainer contracts
 tests/        Unit, core, and integration tests
@@ -194,7 +221,7 @@ tests/        Unit, core, and integration tests
 Browse the full documentation index in [`DOCUMENTATION.md`](DOCUMENTATION.md), including:
 - [Public Quick Start](docs/public-start.md) & [First Image Score](docs/first-score-images.md)
 - [Benchmark Data & Layout](docs/benchmark-inputs.md)
-- [CL-VISTA Video Runtime](docs/video-runtime.md) & [InternVL Guide](docs/internvl.md)
+- [CL-VISTA and General Video Evaluation](docs/video-runtime.md) & [InternVL Guide](docs/internvl.md)
 - Method contracts: [PCLR](docs/pclr.md), [SAME & SiGMA](docs/same_sigma_provenance.md), [Octopus](docs/octopus.md), [DGG](docs/dgg.md), [OLoRA / DISCO / HiDe](docs/llava_implementation.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
@@ -202,14 +229,16 @@ Browse the full documentation index in [`DOCUMENTATION.md`](DOCUMENTATION.md), i
 
 ## Development Checks
 
-Run CPU-only orchestration, lint, SPDX, and third-party provenance checks:
+On Linux, install the development tools and run the CPU, lint, and provenance checks. The queue tests in `tests/core` require Linux process identity and pidfd support.
 
 ```bash
 python -m pip install -e '.[dev]'
 ruff check mcitlib tools tests
 python tools/add_spdx.py --check
 python tools/check_third_party.py
-python -m pytest -q tests/core tests/unit/test_config_templates.py   tests/unit/test_registry_and_cli.py tests/unit/test_runner_execution.py   tests/unit/test_metrics.py tests/unit/test_gpus_and_parallel.py
+python -m pytest -q tests/core tests/unit/test_config_templates.py \
+  tests/unit/test_registry_and_cli.py tests/unit/test_runner_execution.py \
+  tests/unit/test_metrics.py tests/unit/test_gpus_and_parallel.py
 ```
 
 See [`docs/ci.md`](docs/ci.md) for the full CI matrix.

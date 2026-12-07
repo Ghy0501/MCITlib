@@ -12,9 +12,9 @@ python3 -B tools/prepare_video_sources.py --fetch --output "$RUNTIME_ROOT/source
 python3 -B tools/prepare_video_sources.py --check --output "$RUNTIME_ROOT/sources"
 ```
 
-For an offline preparation, replace `--fetch` with `--from-git /path/to/MCITlib`
-(the local Git object database must already contain the pinned v3 commit **and**
-its selected blobs). No upstream working tree is read or restored. A fresh build
+For offline preparation from a full clone, replace `--fetch` with `--from-git .`.
+The full history includes commit `a3a622c` and the blobs used by both source recipes.
+If a shallow clone lacks those objects, use `--fetch`. A fresh build
 verifies every input hash, applies the patches, verifies the complete output,
 then publishes the directory. A repeat verifies an existing directory without
 fetching or overwriting it. An incomplete or dirty output is rejected; use a
@@ -24,7 +24,6 @@ symbolic links and bytecode caches are not allowed in the output.
 For release validation, `python3 -B tools/check_vendor_video.py --from-git .`
 tests a fresh offline build, repeat runs, bounded download retries, cleanup
 after failure, syntax and detection of missing, modified or unexpected files.
-Use the path to a complete v3 object database instead of `.` if necessary.
 
 The two import roots are `$RUNTIME_ROOT/sources/Video-LLaVA` and
 `$RUNTIME_ROOT/sources/VideoLLaMA2`. To relocate them together, set
@@ -37,11 +36,10 @@ trigger source, weight or package acquisition.
 
 ## What is pinned
 
-The direct parent is [MCITlib v3 at a3a622c](https://github.com/Ghy0501/MCITlib/tree/a3a622c9beb690e84c2923785279f179a6aac07e).
+The source recipes pin [the historical MCITlib commit a3a622c](https://github.com/Ghy0501/MCITlib/tree/a3a622c9beb690e84c2923785279f179a6aac07e).
 The LoRA-FT implementations and the MR-LoRA router helpers are not
 interchangeable with current upstream branches. Each recipe records the
-v3 paths and SHA-256 of the original and patched bytes. Its `UPSTREAM.md`
-identifies which v3 inputs differ from the corresponding original upstream.
+paths at that revision and the SHA-256 of the original and patched bytes. Its `UPSTREAM.md` identifies which inputs differ from the original upstream projects.
 
 | Prepared runtime | Contents | Original upstream license evidence |
 | --- | --- | --- |
@@ -49,7 +47,7 @@ identifies which v3 inputs differ from the corresponding original upstream.
 | [VideoLLaMA2 recipe](../third_party/VideoLLaMA2/UPSTREAM.md) | 15 Python files and LICENSE. Includes the Mistral training entry, model registrations, projector, processor and router prompt helper. Ordinary inference uses the package API. | [DAMO-NLP-SG at 1c89aeb](https://github.com/DAMO-NLP-SG/VideoLLaMA2/blob/1c89aeb9bd55c594c03e960e0934dd90cb0fac7f/LICENSE), Apache-2.0 |
 
 Both original trees have an Apache-2.0 root LICENSE and no separate NOTICE in
-the audited Git trees. The selected v3 method directories also carry Apache-2.0
+the audited Git trees. The pinned method directories also carry Apache-2.0
 LICENSE files. Neither fact independently clears every embedded dependency:
 Video-LLaVA describes **most** of its project as Apache-2.0, and each project's
 service and model terms are distinct from the source license. See the pinned
@@ -95,10 +93,10 @@ Use separate Linux environments with compatible CUDA wheels; the training stacks
 
 The public scorer is MCITlib's own wrapper. Do **not** acquire or execute a
 third judge package. The historical prompt and scoring reference was the
-[Video-LLaVA v3 Qwen script](https://github.com/Ghy0501/MCITlib/blob/a3a622c9beb690e84c2923785279f179a6aac07e/Video-LLaVA/LoRA-FT/videollava/eval/video/eval_video_qa_qwen.py)
+[pinned Video-LLaVA Qwen script](https://github.com/Ghy0501/MCITlib/blob/a3a622c9beb690e84c2923785279f179a6aac07e/Video-LLaVA/LoRA-FT/videollava/eval/video/eval_video_qa_qwen.py)
 and its [identical VideoLLaMA2 counterpart](https://github.com/Ghy0501/MCITlib/blob/a3a622c9beb690e84c2923785279f179a6aac07e/VideoLLaMA2/LoRA-FT/videollama2/eval/eval_video_qa_qwen.py):
 Git blob `6766642ae9393cfe0101a2b80d659434ba7b2e8f` in both cases, under
-the respective v3 LoRA-FT [LICENSE](https://github.com/Ghy0501/MCITlib/blob/a3a622c9beb690e84c2923785279f179a6aac07e/Video-LLaVA/LoRA-FT/LICENSE).
+the respective LoRA-FT [LICENSE](https://github.com/Ghy0501/MCITlib/blob/a3a622c9beb690e84c2923785279f179a6aac07e/Video-LLaVA/LoRA-FT/LICENSE).
 The original standalone parser is not a release dependency.
 
 Use the separate judge interpreter and a trusted, local

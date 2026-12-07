@@ -1,4 +1,4 @@
-# LLaVA training behavior
+# LLaVA and InternVL training behavior
 
 The [implementation contract](llava_implementation.md) defines OLoRA checkpointing and DISCO/HiDe inference. The shared entry also enforces the following behavior:
 
@@ -16,6 +16,6 @@ A checkpoint without required prototype or anchor state cannot be repaired by as
 
 ModalPrompt uses `envs/llava-modalprompt-ds126.txt`. Its Trainer maintains image/text cosine loss and restores inactive FP32 prompt rows at the start of each step. Inspect the effective ZeRO optimizer and scheduler rather than inferring parameter-group learning rates from unused Trainer settings.
 
-Use `--validation-fixes` consistently for the complete ModalPrompt continuation and MR-LoRA evaluation plans. KeepLoRA gradient preparation uses two extraction shards. Its full-rank gradient preparation may exceed a 40 GiB GPU; a passing CPU test does not establish GPU capacity.
+Image benchmarks enable `--validation-fixes` by default for the complete ModalPrompt continuation, KeepLoRA MLLM-DCL stage-2 Med evaluation, and MR-LoRA UCIT/DCL evaluation plans (use the same setting across `doctor`, `train`, and `eval`). KeepLoRA gradient extraction holds dense weights and gradients on each preparation GPU. The image doctor recommends at least 70 GiB per GPU and warns below that capacity. For InternVL it also reports a lower-bound estimate from the local model and vision configs.
 
 Sample runs check execution completeness. Full DCL task epochs compensate for different dataset sizes. ModalPrompt main training and MR-LoRA router training have separate budgets; record them explicitly.

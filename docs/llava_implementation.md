@@ -1,4 +1,4 @@
-# LLaVA implementation contract
+# LLaVA and InternVL implementation contract
 
 | Method | Default behavior | Source |
 | --- | --- | --- |
@@ -28,6 +28,6 @@ python -m pytest -q \
   tests/integration/test_llava_mainline_inference.py
 ```
 
-The tests cover real tiny-model backward passes, frozen experts, exception restoration, generation entry points, cache invalidation, and state lifecycle. Bounded 7B generation checks cover two real examples per inference method with matching tokens and step logits. They do not establish throughput or scientific quality for every input.
+The tests exercise tiny-model backward passes, frozen experts, exception restoration, generation entry points, cache invalidation, and state lifecycle.
 
 For another backbone, verify its checkpoint API, dimensions, special layers, and state lifecycle. Determine layer locations from that model; do not copy a fixed LLaVA layer index. HiDe's separate A/B sums must retain their cross terms.

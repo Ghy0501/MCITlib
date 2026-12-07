@@ -10,7 +10,7 @@ mcitlib config expand --method mrlora --benchmark mllm_dcl --task 3 --sequence r
 python -m mcitlib.config.cli validate --json
 ```
 
-Use `--config-root` to inspect another config directory. A relative path is resolved from the project root; an absolute path can point to an external directory. Validation checks every registered method, benchmark and task, the router tasks, template and reference expansion, task coverage, and recorded command fields. It does not execute commands, check the model environment or data, or compare the compatibility JSON files with the YAML. `expand` shows the selected merged task and recorded argv before runner transformations such as script aliases, GPU assignment, path resolution and merge steps. General evaluation uses an MLLM-DCL task's configuration; inspect that task with `--benchmark mllm_dcl`.
+Use `--config-root` to inspect another config directory. A relative path is resolved from the project root; an absolute path can point to an external directory. Validation checks every registered method, benchmark and task, the router tasks, template and reference expansion, task coverage, and recorded command fields. It does not execute commands, check the model environment or data, or compare the compatibility JSON files with the YAML. `expand` shows the selected merged task and recorded argv before runner transformations such as script aliases, GPU assignment, path resolution and merge steps. For general image evaluation, `mcitlib eval --benchmark general --source-benchmark ucit --after-task 3` selects the task-3 UCIT checkpoint for the chosen method. Valid source benchmarks are `ucit`, `mllm_dcl` (default) and `mllm_acl`. Omitting `--after-task` selects the source benchmark's final checkpoint. Inspect the corresponding source task with `config expand`.
 
 ## Files and precedence
 
@@ -32,9 +32,27 @@ The public `load_layered_config(..., cli_overrides=...)` API applies those overr
 
 Some extra stages, including KeepLoRA gradient/weight extraction, read files such as `configs/data_configs/...`, `configs/model_configs/...` and `configs/train_configs/...` directly through their `--data-config`, `--model-config` or `--train-config` arguments. Editing YAML does not update those compatibility JSON files. If an experiment changes a value consumed by such a stage, inspect and update its referenced JSON as well, and validate the resulting complete plan. The command templates record the JSON arguments and their ordering.
 
-Use `validation_fixes=True` in the runner API, or `--validation-fixes` consistently on train, eval, and doctor, for the complete execution plans. This selects distinct ModalPrompt UCIT task-2 output and continuation paths, all 25 MR-LoRA MLLM-DCL expert inference groups, and KeepLoRA MLLM-DCL task-2 Med evaluation.
+For image benchmarks, `--validation-fixes` (`validation_fixes=True` in the runner API) is enabled by default across `doctor`, `train` and `eval`, activating ModalPrompt continuation and the distinct UCIT task-2 output on LLaVA, KeepLoRA's stage-2 Med evaluation on MLLM-DCL, and the MR-LoRA protocol below. Pass `--no-validation-fixes` only when explicitly reproducing historical v3 plans.
 
-MR-LoRA DCL selects an expert answer for the same evaluation domain and question ID, then uses the domain scorer. Router letters are routing decisions, not task answers. Selected predictions and scores use `DCL_router`. See [four-GPU execution](four_gpu_validation.md) for the fixed-five-expert retrospective protocol, fallback behavior, and sample validation.
+## MR-LoRA routed image evaluation
+
+On UCIT and MLLM-DCL, run the full expert sequence before the router sequence. For example, with the required expert and router inputs mapped in your paths file:
+
+```bash
+mcitlib train --method mrlora --benchmark ucit --sequence train \
+  --paths configs/paths.yaml --validation-fixes
+mcitlib train --method mrlora --benchmark ucit --sequence router \
+  --paths configs/paths.yaml --validation-fixes
+mcitlib metrics --method mrlora --benchmark ucit --paths configs/paths.yaml
+```
+
+Every expert generates answers for every domain (6 × 6 on UCIT, 5 × 5 on MLLM-DCL). At each stage the router selects an expert for each question in the seen domains. The join uses the evaluated domain and question ID, and the domain scorer evaluates the selected answer. Routing records include the selected expert and any random fallback. The full expert pool includes later-stage experts even at earlier stages, so report these scores as **retrospective**.
+
+Method-based metrics read `UCIT_router` or `DCL_router`. Expert results stay in `UCIT` or `DCL`. MLLM-ACL has expert and router training configurations, but the library does not produce an in-domain routed score matrix for those four tasks. With trained MLLM-ACL expert and router checkpoints, both LLaVA and InternVL support routed evaluation on the four general image datasets via `mcitlib eval --method mrlora --benchmark general --source-benchmark mllm_acl`. Use `--backbone` to select the matching checkpoint family.
+
+## MLLM-ACL score matrices
+
+For MLLM-ACL, `mcitlib metrics` requires a complete lower triangle in task order `OCR, Math, VP, APP`. The directory reader recognizes CoIN `Result.text` files, while the native Math evaluator writes a score CSV and APP produces a submission TSV for external scoring. After collecting the evaluated scores, put the ten values on the same scale in four rows of lengths 1, 2, 3 and 4 and pass that JSON array to `mcitlib metrics --benchmark mllm_acl --run-dir matrix.json`. A missing score leaves the matrix incomplete.
 
 ## Plan verification
 
@@ -42,8 +60,10 @@ Inspect the expanded command after every parameter change. Command inspection fi
 
 ## Flexible GPU scaling (`--gpus`)
 
-Pass any distinct comma-separated physical GPU IDs via `--gpus` (or `MCITLIB_GPUS`), regardless of vendor model or count (e.g. `--gpus 0`, `--gpus 0,1`, `--gpus 4,5,6,7`). When the requested GPU count differs from a method's default `gpu_num`, MCITlib:
+For image training and evaluation, pass distinct physical GPU IDs via `--gpus` or `MCITLIB_GPUS` (for example `--gpus 0` or `--gpus 4,5,6,7`). The planner resizes chunked evaluation and the associated merge inputs to the selected GPU count. During training, it adjusts gradient accumulation and, when needed, the per-device batch size to preserve the effective batch:
 
-1. Preserves the exact effective global batch size (`world_size * per_device_train_batch_size * gradient_accumulation_steps`) by adjusting `gradient_accumulation_steps` and, when needed, lowering `per_device_train_batch_size`.
-2. Resizes parallel evaluation chunks (`--num-chunks`, `--chunk-idx`, and `--answers-file`) to match the active GPU count and updates downstream chunk discovery checks.
-3. Rejects GPU counts that cannot evenly divide the configured effective global batch size with a clear error message rather than silently altering training hyperparameters.
+```text
+effective batch size = number of GPUs × per-device training batch size × gradient accumulation steps
+```
+
+Use `--per-device-batch-size N` to request a specific microbatch. The product of GPU count and `N` must divide the configured effective batch size. To disable gradient checkpointing during training, pass `--no-gradient-checkpointing`. SMoLoRA always enables it. Use the same options for the image `doctor` check and `train --dry-run` to inspect the final commands. For video node and GPU selection, see the [video runtime guide](video-runtime.md).

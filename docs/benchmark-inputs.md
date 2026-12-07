@@ -4,7 +4,9 @@ Start with the [public quick start](public-start.md) for installation and a firs
 
 These instructions compare pinned public file inventories, selected annotation rows and archive headers with [v4 image task definitions](../configs/common/tasks.yaml), [data templates](../configs/data_configs) and the [video binding](../mcitlib/backbones/video/binding.py). They are **not** a full download, media integrity check, or end-to-end reproduction. Use the dataset owners' access terms for each constituent. Save dataset revisions, file hashes, local mappings and any derivation with the run.
 
-Both LLaVA and InternVL support UCIT, MLLM-DCL, MLLM-ACL and the general image suite. The video backbones use CL-VISTA. Check the selected method's plan: a data template describes available inputs, not a guarantee that every method schedules every evaluation.
+Both LLaVA and InternVL support UCIT, MLLM-DCL, MLLM-ACL and the general image suite. The video backbones train on CL-VISTA and can evaluate its checkpoints or the base model on the [general video suite](#general-video-evaluation).
+
+For the `hf download` commands below, install `huggingface_hub==0.36.0` in the separate download environment described in the [public quick start](public-start.md#2-download-models). Before downloading media, check three annotation gaps for your chosen plan. The published UCIT Replay and MR-LoRA inputs start at task 2, the published DCL and ACL first-stage router files are empty, and the SEED-Bench evaluator expects a modified question file. The corresponding sections below identify the filenames and available alternatives.
 
 ## UCIT: use the original annotations
 
@@ -95,7 +97,7 @@ Use [CL-VISTA at 835504a](https://huggingface.co/datasets/MLLM-CL/CL-VISTA/tree/
 | 7 sports | Sports/json_row | train_data_30k.json | |
 | 8 star | STAR/json_row | train_data_25k.json | |
 
-Generate the editable node file as in the [video runtime guide](video-runtime.md). Set its top-level `media` to the common CL-VISTA root: `media / row["video"]` must resolve without dropping the domain prefix. Under `tasks.<lowercase domain>.full` set `train_path`, `test_q_path`, `test_a_path`, `replay_path`, `router_path` to the corresponding **absolute** raw filenames above (or link them under the generated binding's default names). Train rows have `video` with extension and `conversations`. Held-out questions use `video_name` stems and `question_id`; answers must match IDs **and ordering** for the native loaders. Do not conflate expert letters with ordinary Replay answers. A partial seven-domain run without Space is not an eight-domain CL-VISTA result.
+Generate the editable node file as in the [video runtime guide](video-runtime.md). Set its top-level `media` to the common CL-VISTA root: `media / row["video"]` must resolve without dropping the domain prefix. Under `tasks.<lowercase domain>.full` set `train_path`, `test_q_path`, `test_a_path`, `replay_path`, `router_path` to the corresponding **absolute** raw filenames above (or link them under the generated binding's default names). Train rows have `video` with extension and `conversations`. Held-out questions use `video_name` stems and `question_id`. The worker joins answers by unique, type-matched ID and emits predictions in question order. Do not conflate expert letters with ordinary Replay answers. A partial seven-domain run without Space is not an eight-domain CL-VISTA result.
 
 ## General image evaluation
 
@@ -108,7 +110,38 @@ LLaVA's `general` is evaluation only. Use the [upstream LLaVA evaluation guide](
 | MMBench | The English dev `general_bench/mmbench/mmbench_dev_20230712.tsv` linked in the guide; images, choices and dev labels are in the TSV. V4's offline option score is not an online leaderboard submission. |
 | SEED-Bench | `general_bench/seed_bench/llava-seed-bench-modified.jsonl`, `general_bench/seed_bench/SEED-Bench.json`, `general_bench/seed_bench/SEED-Bench-image/` and middle video frames under `general_bench/seed_bench/SEED-Bench-video-image/`. [LLaVA's script](https://github.com/haotian-liu/LLaVA/blob/main/scripts/v1_5/eval/seed.sh) names its input `llava-seed-bench.jsonl` **without** `-modified`. A verified source or transformation for the v4 modified file was not established; obtain the matching questions or disclose and validate an alternative, not just a rename. |
 
-The [general registry](../configs/benchmarks/general.yaml) covers these four image tasks. For general video evaluation (`MVBench`, `NExT-QA`, `LongVideoBench`, `MMBench-Video`, `MMVU`), use the [general video registry](../configs/benchmarks/general_video.yaml) via `mcitlib eval --benchmark general_video` with the corresponding dataset bindings in the video node JSON (or under `general_media_root`).
+The [general image registry](../configs/benchmarks/general.yaml) covers these four image tasks.
+
+## General video evaluation
+
+Both video backbones evaluate all five datasets in the [general video registry](../configs/benchmarks/general_video.yaml). Set `general_media_root` in the generated node JSON to the absolute directory **containing** `general_bench/`. With that field absent or null, the planner uses the parent of the CL-VISTA `media` directory. Paths in this table are relative to `<general_media_root>/general_bench/` and follow the [data templates](../configs/data_configs/General_benchmark).
+
+| Dataset ID | Question file | Answer file | Media directory |
+| --- | --- | --- | --- |
+| `mvbench` | `MVBench/mvbench_q.json` | `MVBench/mvbench_a.json` | `MVBench/` |
+| `nextqa` | `nextqa/scripts/val.q.json` | `nextqa/scripts/val.a.json` | `nextqa/NExTVideo/` |
+| `longvideobench` | `LongVideoBench/lvb_questions.json` | `LongVideoBench/lvb_answers.json` | `LongVideoBench/videos/` |
+| `mmbench_video` | `MMBench-Video/MMBench-Video_q.json` | `MMBench-Video/MMBench-Video_a.json` | `MMBench-Video/video_pkl/mp4_out/` |
+| `mmvu` | `MMVU/MMVU_test_q.json` | `MMVU/MMVU_test_a.json` | `MMVU/` |
+
+Supply paired JSON arrays. Each question has a unique `question_id`, a `video_name` relative to the media directory, and the full `question` text to send to the model. Include labeled choices in that text for multiple-choice questions. Each answer has the matching ID and an `answer`. For multiple choice, supply `answer_letter` or a reference answer that resolves to an option. An ordered `options` list on either row also permits matching predicted option text. For MMVU, set `eval_type` on each question to `mcqa` or `open_ended`; an omitted type defaults to `mcqa`.
+
+To use a different layout for one dataset, add its complete binding to the existing node. For example, these top-level fields override MVBench and leave the other four datasets under `/data/general_bench/`:
+
+```json
+{
+  "general_media_root": "/data",
+  "general_video": {
+    "mvbench": {
+      "test_q_path": "/data/annotations/mvbench_q.json",
+      "test_a_path": "/data/annotations/mvbench_a.json",
+      "media": "/data/videos/MVBench"
+    }
+  }
+}
+```
+
+Keep the generated `benchmark`, `tasks`, model and runtime fields in the node. The [video evaluation commands](video-runtime.md#general-video-evaluation) show how to inspect the five resolved bindings and score each dataset.
 
 ## Check before launch
 

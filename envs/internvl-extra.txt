@@ -1,2 +1,2 @@
-# Install in addition to the selected method environment for InternViT.
+# InternViT dependency included by image-common.txt for all image method profiles.
 timm==0.6.13

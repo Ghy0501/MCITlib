@@ -8,13 +8,14 @@ Place these directories under the configured `model_root`:
 
 ```text
 InternVL-Chat-ViT-6B-Vicuna-7B/
+  mm_projector.bin
 InternViT-6B-224px/
 clip-vit-large-patch14-336/
 ```
 
-The decoder has 32 layers and hidden size 4096. The InternViT tower has 48 layers and hidden size 3200. It uses 336-pixel inputs, interpolates the pretrained positional grid, and selects hidden-state layer `-4`; patch features pass through the 3200-to-4096 projector. DISCO, HiDe, SAME, and ModalPrompt use a separate CLIP tower (`clip-vit-large-patch14-336`) for 768-dimensional guidance and prototype routing. Model paths are configured in memory without rewriting the supplied weight configuration.
+Doctor checks `mm_projector.bin` whenever the plan loads the pretrained projector. The decoder has 32 layers and hidden size 4096. The InternViT tower has 48 layers and hidden size 3200. It uses 336-pixel inputs, interpolates the pretrained positional grid, and selects hidden-state layer `-4`; patch features pass through the 3200-to-4096 projector. DISCO, HiDe, SAME, and ModalPrompt use a separate CLIP tower (`clip-vit-large-patch14-336`) for 768-dimensional guidance and prototype routing. Model paths are configured in memory without rewriting the supplied weight configuration.
 
-Use the method-specific requirements listed in the [README](../README.md), plus [InternVL vision dependencies](../envs/internvl-extra.txt). The backbone-aware doctor verifies the additional dependency pin, local model geometry, generated inputs and dependencies, and actual training/evaluation imports. Vendored LLaVA and PEFT remain the shared runtime; the InternViT factory is installed by the project package.
+Install the image requirements for your method as described in the [README](../README.md). Each image profile includes the [InternViT dependency](../envs/internvl-extra.txt) (`timm==0.6.13`) through `envs/image-common.txt`. The backbone-aware doctor verifies the additional dependency pin, local model geometry, generated inputs and dependencies, and actual training/evaluation imports. Vendored LLaVA and PEFT remain the shared runtime; the InternViT factory is installed by the project package.
 
 ## Methods
 
@@ -35,10 +36,10 @@ Use the method-specific requirements listed in the [README](../README.md), plus 
 | PCLR | Use per-layer LoRA rank pools with InternViT CLS + text query routing and progressive consolidation stages. |
 | SAME | Train routed FFN experts with separate CLIP image/text prototype priors (`MCITLIB_SAME_CLIP_TOWER` pointing to `clip-vit-large-patch14-336`). |
 | SiGMA | Train task-indexed experts with sign-aware delta interference masking and inference merging on InternVL. |
-| DGG | Combine original-QA task replay (`dgg_replay_path`) with prior-task displacement gradient guidance on a single GPU. |
+| DGG | From task 2, reuse Replay's `replay_path` and apply displacement guidance once per optimizer step across the ZeRO-2 data-parallel ranks. |
 | Octopus | Run chronological Stage 1, full-model InternViT GPWC collection, and orthogonal Stage 2 training with `Task*_internvl_lora` history manifests. |
 
-MR-LoRA's fixed expert pool is a retrospective evaluation protocol. Its routed matrices use `UCIT_router` and `DCL_router`; raw expert predictions and routing diagnostics remain separate. Router letter labels are never used as Replay answers.
+MR-LoRA uses a fixed expert pool for retrospective evaluation. By default (`--validation-fixes`), the runner joins router choices to expert predictions for UCIT and MLLM-DCL and scores the resulting `UCIT_router` and `DCL_router` matrices. MLLM-ACL has expert and router training plans, but this automatic join covers only UCIT and MLLM-DCL. Expert predictions and routing diagnostics are separate outputs. Replay uses the original QA answers.
 
 The [shared method contract](llava_implementation.md) also applies to InternVL. Inference caches must clear at the end of each request, stay out of checkpoint state, and invalidate when adapter state, mode, parameters, device or dtype change. Input-dependent routing remains dynamic.
 
@@ -58,7 +59,7 @@ All 17 InternVL full-data configurations unify the main training learning rate t
 
 ## Hardware and runtime notes
 
-KeepLoRA gradient extraction keeps the dense model, accumulated gradients and current gradients on each preparation device. The doctor computes a lower memory bound from the actual configuration and target modules. A failed memory check blocks preparation rather than changing the algorithm.
+KeepLoRA gradient extraction keeps the dense model, accumulated gradients and current gradients on each preparation device. The doctor computes a lower memory bound from the actual configuration and target modules. It warns when the reported per-GPU memory is below the recommended 70 GiB.
 
 SEFE key indices and merged models require additional disk reserves. Ensure sufficient storage before running multi-task sequences.
 
