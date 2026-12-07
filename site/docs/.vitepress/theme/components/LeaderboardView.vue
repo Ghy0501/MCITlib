@@ -603,8 +603,8 @@ async function copyCommand(methodId: string) {
               <div class="protocol-item-title">Shared Optimization (Image Tracks)</div>
               <ul>
                 <li>Effective global batch size: <strong>64</strong> (invariant across <code class="mcit-code-inline">--gpus</code> counts via automatic microbatch / grad-accum scaling)</li>
-                <li>Learning rate: <strong>2e-4</strong> (<code class="mcit-code-inline">mm_projector_lr = 2e-5</code>), <strong>cosine</strong> schedule, warmup <strong>0.03</strong>, weight decay <strong>0.0</strong></li>
-                <li>Precision &amp; context: <strong>bf16</strong> + TF32, <code class="mcit-code-inline">model_max_length = 2048</code>, <code class="mcit-code-inline">image_aspect_ratio = pad</code></li>
+                <li>Learning rate: <strong>2e-4</strong> (<code class="mcit-code-inline">mm_projector_lr = 2e-5</code>), <strong>cosine</strong> schedule, warmup <strong>0.03</strong> (<strong>0.05</strong> for Octopus), weight decay <strong>0.0</strong></li>
+                <li>Precision &amp; context: <strong>bf16</strong> + TF32, <code class="mcit-code-inline">model_max_length = 2048</code> (<strong>4096</strong> for Octopus), <code class="mcit-code-inline">image_aspect_ratio = pad</code></li>
                 <li>DeepSpeed <strong>ZeRO-2</strong> (ZeRO-3 offload for ModalPrompt)</li>
               </ul>
             </div>
@@ -613,8 +613,8 @@ async function copyCommand(methodId: string) {
               <div class="protocol-item-title">Unified Task Schedules</div>
               <ul>
                 <li><strong>UCIT (6 tasks):</strong> <strong>1 epoch</strong> per task across all 6 tasks</li>
-                <li><strong>MLLM-DCL (5 tasks):</strong> <strong>1 / 3 / 1 / 2 / 1</strong> epochs (<code class="mcit-code-inline">RS / Med / AD / Sci / Fin</code>)</li>
-                <li><strong>MLLM-ACL (4 tasks):</strong> <strong>3 / 1 / 1 / 3</strong> epochs (<code class="mcit-code-inline">OCR / Math / VP / APP</code>)</li>
+                <li><strong>MLLM-DCL (5 tasks):</strong> <strong>1 / 3 / 1 / 2 / 1</strong> epochs (<code class="mcit-code-inline">RS / Med / AD / Sci / Fin</code>; <strong>1</strong> epoch/task for ModalPrompt)</li>
+                <li><strong>MLLM-ACL (4 tasks):</strong> <strong>3 / 1 / 1 / 3</strong> epochs (<code class="mcit-code-inline">OCR / Math / VP / APP</code>; <strong>3 / 1 / 1 / 1</strong> for ModalPrompt)</li>
                 <li><strong>MR-LoRA router stage:</strong> 30 epochs on top of trained domain experts</li>
               </ul>
             </div>
@@ -631,7 +631,7 @@ async function copyCommand(methodId: string) {
             <div class="protocol-item">
               <div class="protocol-item-title">Deterministic Evaluation &amp; Caveats</div>
               <ul>
-                <li>Greedy decoding (<code class="mcit-code-inline">temperature = 0</code>, <code class="mcit-code-inline">num_beams = 1</code>, <code class="mcit-code-inline">max_new_tokens = 128</code>) with padded image aspect ratio on both LLaVA-1.5-7B and InternVL-Chat-7B</li>
+                <li>Greedy decoding (<code class="mcit-code-inline">temperature = 0</code>, <code class="mcit-code-inline">num_beams = 1</code>, <code class="mcit-code-inline">max_new_tokens = 128</code> on UCIT &amp; MLLM-DCL) with padded image aspect ratio on both LLaVA-1.5-7B and InternVL-Chat-7B</li>
                 <li><code class="mcit-code-inline">--validation-fixes</code> enabled by default (<a :href="withBase('/guide/configuration.html')">Configuration Guide</a>)</li>
                 <li><strong>MR-LoRA*</strong> uses retrospective routing over the full expert pool; <strong>SMoLoRA</strong> retains upstream hard Top-1 routing</li>
                 <li>Hardware / GPU-hour efficiency metrics are intentionally omitted here until strictly GPU-count- and checkpointing-aligned runs are collected</li>
