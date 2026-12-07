@@ -448,22 +448,32 @@ def track_progress_rich(
 
         unfinished = set(range(len(tasks)))
         pbar = tqdm(total=len(unfinished))
-        while len(unfinished):
-            new_finished = set()
-            for idx in unfinished:
-                if futures[idx].done():
-                    results[idx] = futures[idx].result()
-                    new_finished.add(idx)
-                    if keys is not None:
-                        res[keys[idx]] = results[idx]
-            if len(new_finished):
-                if save is not None:
-                    dump(res, save)
-                pbar.update(len(new_finished))
-                for k in new_finished:
-                    unfinished.remove(k)
-            time.sleep(0.1)
-        pbar.close()
+        try:
+            while len(unfinished):
+                new_finished = set()
+                first_error = None
+                for idx in list(unfinished):
+                    if futures[idx].done():
+                        exc = futures[idx].exception()
+                        if exc is not None:
+                            if first_error is None:
+                                first_error = exc
+                            continue
+                        results[idx] = futures[idx].result()
+                        new_finished.add(idx)
+                        if keys is not None:
+                            res[keys[idx]] = results[idx]
+                if len(new_finished):
+                    if save is not None:
+                        dump(res, save)
+                    pbar.update(len(new_finished))
+                    for k in new_finished:
+                        unfinished.remove(k)
+                if first_error is not None:
+                    raise first_error
+                time.sleep(0.1)
+        finally:
+            pbar.close()
 
     if save is not None:
         dump(res, save)
