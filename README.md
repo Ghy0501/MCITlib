@@ -160,7 +160,9 @@ Set `model_root`, `data_root`, and `ckpt_root` in `configs/paths.yaml` (or overr
 
 ### 2. Download Models & Prepare Data
 
-Use [`tools/public_models.py`](tools/public_models.py) to inspect or download pinned public checkpoints per backbone:
+#### Base Model Weights (`model_root`)
+
+Use [`tools/public_models.py`](tools/public_models.py) to inspect or download pinned public checkpoints per backbone into `model_root`. The script creates the exact directory names expected by v4 configs (including `mm_projector.bin` shipped inside the LLaVA and InternVL snapshots):
 
 ```bash
 # Inspect exact Hugging Face URLs and target layout without downloading
@@ -171,7 +173,58 @@ python -m pip install huggingface_hub==0.36.0
 python tools/public_models.py llava --root /path/to/models --download
 ```
 
-Available groups are `llava`, `internvl`, `videollava`, `videollama2`, and `judge`. For MLLM-ACL, Math uses a MathVista workbook and a judge endpoint. APP uses a separate submission TSV. Export judge settings in the shell running `doctor` and the worker. [Benchmark files and data layout](docs/benchmark-inputs.md) · [Judge environment example](.env.example)
+| Group | Expected Folders Under `model_root` | Approx. Size |
+| --- | --- | --- |
+| `llava` | `llava-v1.5-7b/` (contains `mm_projector.bin`), `clip-vit-large-patch14-336/` | ~14.2 GiB |
+| `internvl` | `InternVL-Chat-ViT-6B-Vicuna-7B/` (contains `mm_projector.bin`), `InternViT-6B-224px/`, `clip-vit-large-patch14-336/` | ~36.3 GiB |
+| `videollava` | `Video-LLaVA-7B/`, `LanguageBind_Image/`, `LanguageBind_Video_merge/`, `clip-vit-large-patch14-336/` | ~19.1 GiB |
+| `videollama2` | `VideoLLaMA2-7B/`, `clip-vit-large-patch14-336/` | ~16.6 GiB |
+| `judge` | `Qwen3-30B-A3B-Instruct-2507/` (local video judge for `cl_vista` & `general_video`) | ~56.9 GiB |
+
+> **Notes:** (1) For `internvl`, v4 expects the exact directory name `InternVL-Chat-ViT-6B-Vicuna-7B` (not the legacy v3 `Internvl-chat-7b` name). (2) For `videollava` and `videollama2`, pass the model paths via `--video-node` and build a local `model_view` as documented in [Video runtime](docs/video-runtime.md#install-the-runtimes).
+
+#### Benchmark Datasets (`data_root`)
+
+| Benchmark | Primary Source | Root Under `data_root` (or `--video-node`) | Key Layout Notes |
+| --- | --- | --- | --- |
+| `ucit` | [HaiyangGuo/UCIT (`UCIT/` subtree)](https://huggingface.co/datasets/HaiyangGuo/UCIT) + [UCIT_ReplayData](https://huggingface.co/datasets/MLLM-CL/UCIT_ReplayData) / [UCIT_RouterData](https://huggingface.co/datasets/MLLM-CL/UCIT_RouterData) | `UCIT/` | Annotations live in `ImageNet-R/`, `ArxivQA/`, `VizWiz-caption/`, `IconQA/`, `CLEVR-Math/`, `Flickr30k-cap/`; image media resolves against `UCIT/` (`VizWiz/`, `CLEVR/`, `Flickr30k/`). |
+| `mllm_dcl` | [MLLM-CL/MLLM-CL (`domain/`)](https://huggingface.co/datasets/MLLM-CL/MLLM-CL) + [MLLM-CL-ReplayData](https://huggingface.co/datasets/MLLM-CL/MLLM-CL-ReplayData) | `MLLM-CL/` | Flatten `domain/<task>` directly to `MLLM-CL/{RS,Med,AD,Sci,Fin}/` (no `domain/` prefix). |
+| `mllm_acl` | [MLLM-CL/MLLM-CL (`ability/`)](https://huggingface.co/datasets/MLLM-CL/MLLM-CL) + [MLLM-CL-ReplayData](https://huggingface.co/datasets/MLLM-CL/MLLM-CL-ReplayData) | `MLLM-CL/` | Flatten train tasks to `{OCR,Math,VP,APP}/` and test splits to `{OCR_test,Math_test,CV-Benchv2,APP_test}/` (`VP_test` maps to `CV-Benchv2`). Place `llava_v1.5_7b_MathVista_MINI.xlsx` and `llava_v1.5_7b_MMT-Bench_ALL_openai_submission.tsv` in the repo root and export judge env vars (`.env.example`). |
+| `general` | [LLaVA Eval (`eval.zip`)](https://github.com/haotian-liu/LLaVA/blob/main/docs/Evaluation.md#scripts) | `general_bench/` | Subdirs: `pope/`, `MME/`, `mmbench/`, `seed_bench/`. |
+| `cl_vista` & `general_video` | [MLLM-CL/CL-VISTA](https://huggingface.co/datasets/MLLM-CL/CL-VISTA) & video suites | Bound in `--video-node` JSON | Uses `media` (`CL-VISTA/{Counting,Space,Traffic,Movie,GUI,Science,Sports,STAR}/`) and `general_media_root` / `general_video` (`MVBench`, `nextqa`, `LongVideoBench`, `MMBench-Video`, `MMVU`). |
+
+<details>
+<summary>Expected image <code>data_root</code> directory tree (or remap custom folders with <code>path_mappings</code>)</summary>
+
+```text
+<data_root>/
+├── UCIT/
+│   ├── ImageNet-R/{train.json, test_3000.json, train/, test/}
+│   ├── ArxivQA/{train_4w.json, test_3000.json, replay.json, router.json, images/}
+│   ├── VizWiz-caption/{train.json, test_3000.json, val_coco_type_3000.json, replay.json, router.json}
+│   ├── VizWiz/{train/, val/}
+│   ├── IconQA/{train.json, test_3000.json, replay.json, router.json, iconqa_data/}
+│   ├── CLEVR-Math/{train_4w.json, test_3000.json, replay.json, router.json}
+│   ├── CLEVR/images/{train/, val/}
+│   ├── Flickr30k-cap/{train_brief_4w.json, test_3000.json, val_coco_type_3000.json, replay.json, router.json}
+│   └── Flickr30k/{train/, val/}
+├── MLLM-CL/
+│   ├── RS/{train.json, test.json, images/}         # add non-empty router.json for MR-LoRA router stage 1
+│   ├── Med/, AD/, Sci/, Fin/                       # each: train.json, test.json, replay.json, router.json, images/
+│   ├── OCR/, Math/, VP/, APP/                      # train splits (+ replay.json, router.json on stages 2–4)
+│   └── OCR_test/, Math_test/, CV-Benchv2/, APP_test/
+└── general_bench/
+    ├── pope/{llava_pope_test.jsonl, val2014/, coco/}
+    ├── MME/{llava_mme.jsonl, MME_Benchmark_release_version/}
+    ├── mmbench/mmbench_dev_20230712.tsv
+    └── seed_bench/{llava-seed-bench-modified.jsonl, SEED-Bench.json, ...}
+```
+
+If your datasets already live under different directory names, remap them without moving files using `path_mappings` in [`configs/paths.example.yaml`](configs/paths.example.yaml) (longest prefix wins).
+
+</details>
+
+See the full file-by-file checklist and download commands in [Benchmark files and data layout](docs/benchmark-inputs.md) and [Judge environment example](.env.example).
 
 ### 3. Pre-Flight Check, Train, Evaluate & Metrics
 
