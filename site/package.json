@@ -1,0 +1,18 @@
+{
+  "name": "mcitlib-site",
+  "private": true,
+  "type": "module",
+  "description": "Project website, interactive leaderboard, and documentation portal for MCITlib",
+  "scripts": {
+    "docs:dev": "vitepress dev docs --port 5173",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs --port 4173",
+    "sync:docs": "python3 scripts/sync_docs.py --source .. --branch main",
+    "validate:results": "python3 scripts/sync_results.py --validate-only",
+    "build:all": "npm run sync:docs && npm run validate:results && npm run docs:build"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.3",
+    "vue": "^3.5.13"
+  }
+}

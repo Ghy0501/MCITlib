@@ -2,6 +2,8 @@
 
 <h1>MCITlib: Multimodal Continual Instruction Tuning Library & Benchmark</h1>
 
+[![Project Page](https://img.shields.io/badge/Project%20Page-MCITlib-1B365D.svg)](https://ghy0501.github.io/MCITlib/)
+[![Docs](https://img.shields.io/badge/Docs-Online%20Portal-2E7D57.svg)](https://ghy0501.github.io/MCITlib/guide/)
 [![arXiv](https://img.shields.io/badge/arXiv-2508.07307-b31b1b.svg)](https://arxiv.org/abs/2508.07307)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10-3776AB.svg)](pyproject.toml)
@@ -211,6 +213,7 @@ examples/     Example model configs for the four backbones
 resources/    Project artwork
 tools/        Model download helper, config utilities, and integrity checks
 docs/         User guides, method notes, and maintainer contracts
+site/         VitePress project page, interactive leaderboard, and online documentation portal
 tests/        Unit, core, and integration tests
 ```
 
@@ -218,7 +221,7 @@ tests/        Unit, core, and integration tests
 
 ## Documentation
 
-Browse the full documentation index in [`DOCUMENTATION.md`](DOCUMENTATION.md), including:
+Browse the online [Project Page](https://ghy0501.github.io/MCITlib/), [Documentation Portal](https://ghy0501.github.io/MCITlib/guide/), and [Interactive Leaderboard](https://ghy0501.github.io/MCITlib/leaderboard.html), or read the repository index in [`DOCUMENTATION.md`](DOCUMENTATION.md):
 - [Public Quick Start](docs/public-start.md) & [First Image Score](docs/first-score-images.md)
 - [Benchmark Data & Layout](docs/benchmark-inputs.md)
 - [CL-VISTA and General Video Evaluation](docs/video-runtime.md) & [InternVL Guide](docs/internvl.md)

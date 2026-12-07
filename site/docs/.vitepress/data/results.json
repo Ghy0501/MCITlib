@@ -1,0 +1,2318 @@
+{
+  "schema_version": "1.0",
+  "mcitlib_version": "v4.0.0",
+  "updated_at": null,
+  "notes": "Unified v4 full-data benchmark evaluations are running. Verified results will be synced directly from MCITlib report.json and cells.csv artifacts.",
+  "entries": {
+    "llava": {
+      "ucit": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "mllm_dcl": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "mllm_acl": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "general": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        }
+      }
+    },
+    "internvl": {
+      "ucit": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "mllm_dcl": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "mllm_acl": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "general": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "pope": null,
+            "mme": null,
+            "mmbench": null,
+            "seed_bench": null,
+            "avg": null
+          },
+          "provenance": null
+        }
+      }
+    },
+    "videollava": {
+      "cl_vista": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "general_video": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        }
+      }
+    },
+    "videollama2": {
+      "cl_vista": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mft": null,
+            "mfn": null,
+            "maa": null,
+            "bwt": null
+          },
+          "matrix": null,
+          "provenance": null
+        }
+      },
+      "general_video": {
+        "lora_ft": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "replay": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "olora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sefe": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "keeplora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "dgg": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "octopus": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "moelora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "clmoe": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "hide": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "disco": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "smolora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "mrlora": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "same": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "modalprompt": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "pclr": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        },
+        "sigma": {
+          "status": "pending",
+          "metrics": {
+            "mvbench": null,
+            "nextqa": null,
+            "longvideobench": null,
+            "mmbench_video": null,
+            "mmvu": null,
+            "avg": null
+          },
+          "provenance": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,354 @@
+{
+  "paper": {
+    "title": "MCITlib: Multimodal Continual Instruction Tuning Library and Benchmark",
+    "shortTitle": "MCITlib",
+    "version": "v4.0.0",
+    "license": "Apache-2.0",
+    "arxivUrl": "https://arxiv.org/abs/2508.07307",
+    "githubUrl": "https://github.com/Ghy0501/MCITlib",
+    "authors": [
+      { "name": "Haiyang Guo", "affiliations": [1, 2], "corresponding": false },
+      { "name": "Fei Zhu", "affiliations": [3], "corresponding": false },
+      { "name": "Hongbo Zhao", "affiliations": [2, 4], "corresponding": false },
+      { "name": "Fanhu Zeng", "affiliations": [2, 4], "corresponding": false },
+      { "name": "Wenzhuo Liu", "affiliations": [2, 4], "corresponding": false },
+      { "name": "Shijie Ma", "affiliations": [2, 4], "corresponding": false },
+      { "name": "Da-Han Wang", "affiliations": [5], "corresponding": false },
+      { "name": "Xu-Yao Zhang", "affiliations": [1, 2, 4], "corresponding": true }
+    ],
+    "affiliations": [
+      { "id": 1, "name": "School of Advanced Interdisciplinary Sciences, University of Chinese Academy of Sciences, China" },
+      { "id": 2, "name": "State Key Laboratory of Multimodal Artificial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences, China" },
+      { "id": 3, "name": "Centre for Artificial Intelligence and Robotics, Hong Kong Institute of Science and Innovation, Chinese Academy of Sciences, China" },
+      { "id": 4, "name": "School of Artificial Intelligence, University of Chinese Academy of Sciences, China" },
+      { "id": 5, "name": "Fujian Key Laboratory of Pattern Recognition and Image Understanding, School of Computer and Information Engineering, Xiamen University of Technology, China" }
+    ],
+    "bibtex": "@article{guo2025mcitlib,\n  title={{MCITlib}: Multimodal Continual Instruction Tuning Library and Benchmark},\n  author={Guo, Haiyang and Zhu, Fei and Zhao, Hongbo and Zeng, Fanhu and Liu, Wenzhuo and Ma, Shijie and Wang, Da-Han and Zhang, Xu-Yao},\n  journal={arXiv preprint arXiv:2508.07307},\n  year={2025}\n}"
+  },
+  "highlights": [
+    {
+      "title": "Modular Plugin Core",
+      "tag": "Extensibility",
+      "description": "Decouples ContinualMethod plugins, shared PEFT tuners, and BackboneAdapter backends from pinned third_party/ upstream snapshots and recipes.",
+      "link": "/guide/backbone-baseline-porting.html"
+    },
+    {
+      "title": "6 Isolated Runtime Profiles",
+      "tag": "Dependency Isolation",
+      "description": "Separates incompatible transformers (4.31 vs. 4.37.2), deepspeed (0.9.5 vs. 0.12.6), video workers, and local Qwen judge stacks.",
+      "link": "/guide/video-runtime.html"
+    },
+    {
+      "title": "Deterministic GPU Scaling",
+      "tag": "Reproducibility",
+      "description": "Pass any --gpus list to rescale per-device batch size and gradient accumulation automatically while keeping global batch size invariant.",
+      "link": "/guide/configuration.html"
+    },
+    {
+      "title": "SPDX, SHA-256 & Dual-Env CI",
+      "tag": "Software Quality",
+      "description": "Backed by pytest orchestration suites, ruff linting, dual-env GitHub Actions CI, SPDX checks, and offline SHA-256 upstream verification.",
+      "link": "/guide/ci.html"
+    }
+  ],
+  "backbones": [
+    {
+      "id": "llava",
+      "name": "LLaVA-1.5-7B",
+      "modality": "Image",
+      "benchmarks": ["ucit", "mllm_dcl", "mllm_acl", "general"],
+      "paperUrl": "https://github.com/haotian-liu/LLaVA",
+      "notes": "Default image–text MLLM backbone"
+    },
+    {
+      "id": "internvl",
+      "name": "InternVL-Chat-7B",
+      "modality": "Image",
+      "benchmarks": ["ucit", "mllm_dcl", "mllm_acl", "general"],
+      "paperUrl": "https://github.com/OpenGVLab/InternVL",
+      "notes": "InternVL-Chat-ViT-6B-Vicuna-7B"
+    },
+    {
+      "id": "videollava",
+      "name": "Video-LLaVA-7B",
+      "modality": "Video",
+      "benchmarks": ["cl_vista", "general_video"],
+      "paperUrl": "https://github.com/PKU-YuanGroup/Video-LLaVA",
+      "notes": "Dedicated video worker environment"
+    },
+    {
+      "id": "videollama2",
+      "name": "VideoLLaMA2-7B",
+      "modality": "Video",
+      "benchmarks": ["cl_vista", "general_video"],
+      "paperUrl": "https://arxiv.org/abs/2406.07476",
+      "notes": "Dedicated video worker environment"
+    }
+  ],
+  "benchmarks": [
+    {
+      "id": "ucit",
+      "name": "UCIT",
+      "modality": "Image",
+      "type": "mcit",
+      "tasks": ["ImageNet-R", "ArxivQA", "VizWiz", "IconQA", "CLEVR-Math", "Flickr30k"],
+      "citation": "Guo et al., 2025a",
+      "paperUrl": "https://arxiv.org/abs/2503.12941",
+      "description": "6 sequential multimodal tasks spanning recognition, scientific charts, accessibility VQA, math, and captioning."
+    },
+    {
+      "id": "mllm_dcl",
+      "name": "MLLM-DCL",
+      "modality": "Image",
+      "type": "mcit",
+      "tasks": ["RS", "Med", "AD", "Sci", "Fin"],
+      "citation": "Zhao et al., 2025",
+      "paperUrl": "https://arxiv.org/abs/2506.05453",
+      "description": "5 domain-continual tasks across remote sensing, medical imaging, autonomous driving, science, and finance."
+    },
+    {
+      "id": "mllm_acl",
+      "name": "MLLM-ACL",
+      "modality": "Image",
+      "type": "mcit",
+      "tasks": ["OCR", "Math", "VP", "APP"],
+      "citation": "Zhao et al., 2025",
+      "paperUrl": "https://arxiv.org/abs/2506.05453",
+      "description": "4 ability-continual tasks targeting OCR, mathematical reasoning, visual perception, and app interaction."
+    },
+    {
+      "id": "cl_vista",
+      "name": "CL-VISTA",
+      "modality": "Video",
+      "type": "mcit",
+      "tasks": ["Counting", "Space", "Traffic", "Movie", "GUI", "Science", "Sports", "STAR"],
+      "citation": "Guo et al., 2026",
+      "paperUrl": "https://arxiv.org/abs/2604.00677",
+      "description": "8 sequential video continual instruction tuning domains evaluated with a local Qwen judge."
+    },
+    {
+      "id": "general",
+      "name": "General Image",
+      "modality": "Image",
+      "type": "general",
+      "tasks": ["POPE", "MME", "MMBench", "SEED-Bench"],
+      "citation": "General Image Suite",
+      "paperUrl": null,
+      "description": "4 zero-shot image capability benchmarks evaluated after continual instruction tuning to monitor general retention."
+    },
+    {
+      "id": "general_video",
+      "name": "General Video",
+      "modality": "Video",
+      "type": "general",
+      "tasks": ["MVBench", "NExT-QA", "LongVideoBench", "MMBench-Video", "MMVU"],
+      "citation": "General Video Suite",
+      "paperUrl": null,
+      "description": "5 zero-shot video understanding benchmarks evaluated after CL-VISTA continual tuning across short and long-form video QA."
+    }
+  ],
+  "methodCategories": [
+    "Direct & Replay",
+    "Gradient & Subspace",
+    "MoE & Routing",
+    "Prompt / Comp. / Merge"
+  ],
+  "methods": [
+    {
+      "id": "lora_ft",
+      "name": "LoRA-FT",
+      "category": "Direct & Replay",
+      "envProfile": "envs/llava.txt",
+      "citation": "Hu et al., 2022",
+      "venue": "ICLR 2022",
+      "paperUrl": "https://arxiv.org/abs/2106.09685",
+      "docLink": "/guide/public-start.html",
+      "provenance": "Apache-2.0 (PEFT)"
+    },
+    {
+      "id": "replay",
+      "name": "Experience Replay",
+      "category": "Direct & Replay",
+      "envProfile": "envs/llava.txt",
+      "citation": "Exemplar Buffer",
+      "venue": "Baseline",
+      "paperUrl": null,
+      "docLink": "/guide/public-start.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "olora",
+      "name": "O-LoRA",
+      "category": "Gradient & Subspace",
+      "envProfile": "envs/llava.txt",
+      "citation": "Wang et al., 2023",
+      "venue": "arXiv 2023",
+      "paperUrl": "https://arxiv.org/abs/2310.14152",
+      "docLink": "/guide/llava_implementation.html",
+      "provenance": "Apache-2.0"
+    },
+    {
+      "id": "sefe",
+      "name": "SEFE",
+      "category": "Gradient & Subspace",
+      "envProfile": "envs/llava-t437.txt",
+      "citation": "Chen et al., 2025",
+      "venue": "arXiv 2025",
+      "paperUrl": "https://arxiv.org/abs/2505.02486",
+      "docLink": "/guide/public-start.html",
+      "provenance": "MIT Upstream"
+    },
+    {
+      "id": "keeplora",
+      "name": "KeepLoRA",
+      "category": "Gradient & Subspace",
+      "envProfile": "envs/llava-t437.txt",
+      "citation": "Luo et al., 2026",
+      "venue": "ICLR 2026",
+      "paperUrl": null,
+      "docLink": "/guide/training_entry_repairs.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "dgg",
+      "name": "DGG",
+      "category": "Gradient & Subspace",
+      "envProfile": "envs/llava.txt",
+      "citation": "Li et al., 2025",
+      "venue": "arXiv 2025",
+      "paperUrl": "https://arxiv.org/abs/2511.15164",
+      "docLink": "/guide/dgg.html",
+      "provenance": "Apache-2.0"
+    },
+    {
+      "id": "octopus",
+      "name": "Octopus",
+      "category": "Gradient & Subspace",
+      "envProfile": "envs/llava.txt",
+      "citation": "Liu et al., 2026",
+      "venue": "arXiv 2026",
+      "paperUrl": "https://arxiv.org/abs/2605.14938",
+      "docLink": "/guide/octopus.html",
+      "provenance": "Apache-2.0"
+    },
+    {
+      "id": "moelora",
+      "name": "MoELoRA",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Chen et al., 2024a",
+      "venue": "NeurIPS 2024",
+      "paperUrl": "https://arxiv.org/abs/2403.08350",
+      "docLink": "/guide/public-start.html",
+      "provenance": "Apache-2.0 (CoIN)"
+    },
+    {
+      "id": "clmoe",
+      "name": "CL-MoE",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Huai et al., 2025",
+      "venue": "CVPR 2025",
+      "paperUrl": "https://arxiv.org/abs/2503.00413",
+      "docLink": "/guide/public-start.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "hide",
+      "name": "HiDe",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Guo et al., 2025a",
+      "venue": "arXiv 2025",
+      "paperUrl": "https://arxiv.org/abs/2503.12941",
+      "docLink": "/guide/llava_implementation.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "disco",
+      "name": "DISCO",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Guo et al., 2025b",
+      "venue": "arXiv 2025",
+      "paperUrl": "https://arxiv.org/abs/2503.12897",
+      "docLink": "/guide/llava_implementation.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "smolora",
+      "name": "SMoLoRA",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Wang et al., 2025",
+      "venue": "ICCV 2025",
+      "paperUrl": "https://arxiv.org/abs/2411.13949",
+      "docLink": "/guide/public-start.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "mrlora",
+      "name": "MR-LoRA",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Zhao et al., 2025",
+      "venue": "arXiv 2025",
+      "paperUrl": "https://arxiv.org/abs/2506.05453",
+      "docLink": "/guide/configuration.html#mr-lora-routed-image-evaluation",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "same",
+      "name": "SAME",
+      "category": "MoE & Routing",
+      "envProfile": "envs/llava.txt",
+      "citation": "Xie et al., 2026",
+      "venue": "arXiv 2026",
+      "paperUrl": "https://arxiv.org/abs/2602.01990",
+      "docLink": "/guide/same_sigma_provenance.html",
+      "provenance": "MIT (PRISM)"
+    },
+    {
+      "id": "modalprompt",
+      "name": "ModalPrompt",
+      "category": "Prompt / Comp. / Merge",
+      "envProfile": "envs/llava-modalprompt-ds126.txt",
+      "citation": "Zeng et al., 2025",
+      "venue": "EMNLP 2025",
+      "paperUrl": "https://arxiv.org/abs/2410.05849",
+      "docLink": "/guide/training_entry_repairs.html",
+      "provenance": "Apache-2.0 (Native)"
+    },
+    {
+      "id": "pclr",
+      "name": "PCLR",
+      "category": "Prompt / Comp. / Merge",
+      "envProfile": "envs/llava.txt",
+      "citation": "Meng et al., 2026",
+      "venue": "ICLR 2026",
+      "paperUrl": "https://proceedings.iclr.cc/paper_files/paper/2026/file/5a5acfd0876c940d81619c1dc60e7748-Paper-Conference.pdf",
+      "docLink": "/guide/pclr.html",
+      "provenance": "Apache-2.0 (From Scratch)"
+    },
+    {
+      "id": "sigma",
+      "name": "SiGMA",
+      "category": "Prompt / Comp. / Merge",
+      "envProfile": "envs/llava.txt",
+      "citation": "Park & Kim, 2026",
+      "venue": "arXiv 2026",
+      "paperUrl": "https://arxiv.org/abs/2607.20511",
+      "docLink": "/guide/same_sigma_provenance.html",
+      "provenance": "Apache-2.0 (From Scratch)"
+    }
+  ],
+  "libraryComparison": [
+    { "library": "Avalanche", "reference": "Carta et al., 2023", "modality": "Vision / RL", "mcitAlg": "—", "backbones": "—", "cli": true, "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "PyCIL", "reference": "Zhou et al., 2023", "modality": "Vision", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "PILOT", "reference": "Sun et al., 2025", "modality": "Vision (PTM)", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "ContinualLM", "reference": "Zheng et al., 2024", "modality": "Text (LLM)", "mcitAlg": "—", "backbones": "—", "cli": false, "envIsol": false, "license": "Apache-2.0", "ours": false },
+    { "library": "CoIN", "reference": "Chen et al., 2024a", "modality": "Image–Text", "mcitAlg": "4", "backbones": "1 (LLaVA)", "cli": false, "envIsol": false, "license": "Apache-2.0", "ours": false },
+    { "library": "PRISM", "reference": "Tang et al., 2026", "modality": "Image–Text", "mcitAlg": "13", "backbones": "2 (Img)", "cli": true, "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "MCITlib (Ours)", "reference": "This work", "modality": "Image & Video", "mcitAlg": "17", "backbones": "4 (Img+Vid)", "cli": true, "envIsol": true, "envDetail": "6 envs", "license": "Apache-2.0", "ours": true }
+  ]
+}

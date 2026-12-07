@@ -102,3 +102,11 @@ validation_runs/
 smoke_runs/
 /configs/video-node*.json
 !/configs/video-node.example.json
+
+# VitePress project site build & generated guide mirror
+!/site/docs/.vitepress/data/
+!/site/docs/.vitepress/data/*.json
+/site/node_modules/
+/site/docs/.vitepress/cache/
+/site/docs/.vitepress/dist/
+/site/docs/guide/

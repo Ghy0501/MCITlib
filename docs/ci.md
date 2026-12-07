@@ -11,6 +11,6 @@ python -m pytest -q tests/core tests/unit/test_config_templates.py \
 
 The [hosted workflow](../.github/workflows/ci.yml) runs two image integration jobs on fresh Ubuntu runners: `envs/llava.txt` (Transformers 4.31) and `envs/llava-t437.txt` (4.37). Both use CPU PyTorch and test the v4 implementation directly. Method-specific model tests run under the method's declared Transformers version; the test suite does not certify alternate versions. The FlashAttention stand-in is for CPU checks only, not CUDA kernel validation. There is no separate hosted GPU, video, or ModalPrompt/DeepSpeed 0.12.6 job.
 
-Lint, SPDX, and third-party checks run separately. `tools/check_third_party.py` verifies vendored files against their manifests without network access.
+Lint, SPDX, and third-party checks run separately. `tools/check_third_party.py` verifies vendored files against their manifests without network access. A separate [Pages workflow](../.github/workflows/deploy-pages.yml) syncs `docs/` and `DOCUMENTATION.md` into `site/`, validates the leaderboard schema, and deploys the VitePress project page and documentation portal to GitHub Pages.
 
 See [first image score](first-score-images.md) and [first video score](first-score-video.md) for actual GPU training and checkpoint reload checks. Before a full benchmark, run the complete doctor for that method and hardware.
