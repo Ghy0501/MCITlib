@@ -192,7 +192,7 @@ async function copyText(value: string, target: 'cli' | 'bib') {
         </table>
       </div>
       <p class="compare-footnote">
-        * CoIN provides scripts for 3 image MLLMs (LLaVA, MiniGPT-v2, Qwen-VL) with method-dependent coverage. <em>Env Isolation</em> denotes pinned per-method/backbone runtime environment profiles.
+        <em>Env Isolation</em> denotes pinned per-method/backbone runtime environment profiles.
       </p>
     </section>
 
