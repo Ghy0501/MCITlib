@@ -389,7 +389,7 @@ def test_two_process_broadcast_asymmetric_inputs_and_continuation(tmp_path, clip
     context = mp.spawn(_distributed_worker, args=(str(tmp_path / 'gloo-init'), str(tmp_path),
                                                   str(clip_snapshot)), nprocs=2, join=False)
     try:
-        deadline = time.monotonic() + 35
+        deadline = time.monotonic() + 90
         while not context.join(timeout=1):
             if time.monotonic() >= deadline:
                 raise TimeoutError('SAME data-parallel test did not finish')

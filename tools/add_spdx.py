@@ -40,7 +40,8 @@ def owned_files(root: Path) -> list[Path]:
     for directory in ("mcitlib", "tools", "tests", "preparations", "site/scripts"):
         base = root / directory
         if base.exists():
-            files.extend(p for p in base.rglob("*.py") if not (SKIP_PARTS & set(p.parts)))
+            for ext in ("*.py", "*.sh"):
+                files.extend(p for p in base.rglob(ext) if not (SKIP_PARTS & set(p.parts)))
     site_vp = root / "site" / "docs" / ".vitepress"
     if site_vp.exists():
         for ext in ("*.ts", "*.mts", "*.vue", "*.css"):
