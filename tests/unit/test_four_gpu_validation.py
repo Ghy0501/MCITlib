@@ -247,7 +247,7 @@ def test_doctor_profile_preserves_mrlora_discovery_failure(repo_root: Path, monk
     monkeypatch.setattr(doctor, "check_prerequisites", lambda *args: None)
     monkeypatch.setattr(doctor, "_keeplora_config_inputs", lambda report, commands: (commands, ()))
     report = doctor.run_doctor("mrlora", "mllm_dcl", None, repo_root, skip_gpu=True, skip_entrypoints=True,
-                               execution_profile="four_gpu_validation", gpus="0,1,2,3")
+                               validation_fixes=False, execution_profile="four_gpu_validation", gpus="0,1,2,3")
     assert any(check.name == "dataflow" and check.status == doctor.FAIL and "--discover" in check.detail
                for check in report.checks)
 

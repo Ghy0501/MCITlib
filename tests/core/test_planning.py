@@ -76,7 +76,8 @@ def test_cli_preview_uses_the_checkout(repo_root: Path, tmp_path: Path, working_
     executable = str(Path(sys.executable).parent / "mcitlib")
     cwd = repo_root if working_directory == "project" else tmp_path
     listing = subprocess.run([executable, "list"], cwd=cwd, env=env, check=True, capture_output=True, text=True)
-    assert "17 methods; 4 backbones; 3 benchmarks" in listing.stdout
+    assert "17 methods; 4 backbones; 4 continual benchmarks" in listing.stdout
+    assert "General evaluation suites: general, general_video" in listing.stdout
     preview = subprocess.run(
         [executable, "train", "--method", "lora_ft", "--benchmark", "ucit", "--task", "1", "--dry-run",
          "--paths", str(_profile(tmp_path)), "--gpus", "4,6", "--master-port", "29513"],

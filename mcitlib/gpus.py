@@ -226,8 +226,17 @@ def scale_commands_for_gpus(commands: list[Command], gpu_ids: list[str]) -> list
     return result
 
 
+_SINGLE_GPU_AUX_MARKERS = (
+    "mcitlib.methods._keeplora.extract_weights",
+    "mcitlib.methods._keeplora.extract_gradients",
+    "mcitlib.methods._sefe.key_elements",
+    "mcitlib.methods._sefe.merge_lora",
+    "mcitlib.methods._octopus.gpwc",
+)
+
+
 def apply_gpu_assignment(commands: list[Command], gpus: str | None, master_port: int | None) -> None:
-    """Mutate ``commands``: swap GPU ids/port, pin every evaluation chunk to one GPU."""
+    """Mutate ``commands``: swap GPU ids/port, pin every evaluation chunk and GPU aux step."""
     ids = parse_gpus(gpus)
     for command in commands:
         argv = command.argv
@@ -244,6 +253,20 @@ def apply_gpu_assignment(commands: list[Command], gpus: str | None, master_port:
                 argv[index] = f"{host}:{','.join(ids)}"
             if master_port is not None and "--master_port" in argv:
                 argv[argv.index("--master_port") + 1] = str(master_port)
+        elif ids is not None and not ("--chunk-idx" in argv and "--num-chunks" in argv):
+            if command.kind == "extra" or any(marker in argv for marker in _SINGLE_GPU_AUX_MARKERS):
+                recorded = command.env.get("CUDA_VISIBLE_DEVICES")
+                recorded_count = (
+                    len([item for item in recorded.split(",") if item.strip()])
+                    if recorded
+                    else 1
+                )
+                if recorded_count > 1:
+                    command.env["CUDA_VISIBLE_DEVICES"] = ",".join(ids[: min(recorded_count, len(ids))])
+                else:
+                    command.env["CUDA_VISIBLE_DEVICES"] = ids[0]
+            elif "CUDA_VISIBLE_DEVICES" in command.env:
+                command.env["CUDA_VISIBLE_DEVICES"] = ",".join(ids)
     _pin_evaluation_chunks(commands, ids)
 
 

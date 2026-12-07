@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2025-2026 MCITlib authors
-"""Print an editable CL-VISTA node binding without opening models or datasets."""
+"""Print an editable node binding for CL-VISTA and general video evaluation."""
 import argparse
 import json
 from pathlib import Path
@@ -22,6 +22,7 @@ def template(root: Path) -> dict:
     return {
         "benchmark": "cl_vista", "runtime_root": str(root), "checkpoints": str(root / "checkpoints"),
         "results": str(root / "results"), "media": str(root / "media"), "native_sources": str(root / "sources"),
+        "general_media_root": None, "general_video": {},
         "auxiliary_clip": str(models / "clip-vit-large-patch14-336"),
         "models": {name: {"model_view": str(models / (directory + "-7B")),
                           "conda_prefix": str(root / "envs" / name),

@@ -18,6 +18,57 @@ import json
 import hashlib
 import requests
 import validators
+from ._judge_config import (
+    APIBASES,
+    MATH_JUDGE_MODEL_MAP,  # noqa: F401
+    normalize_api_base,
+    resolve_math_judge_config,  # noqa: F401
+    sanitize_api_base,
+)
+
+
+def _scrub_secret(text: str, secret: str | None) -> str:
+    if not secret:
+        return text
+    return text.replace(secret, '[REDACTED]')
+
+
+def _safe_http_error_summary(response, *, secret: str | None = None) -> str:
+    """Summarize an HTTP error response without logging raw response bodies or credentials."""
+    status = getattr(response, 'status_code', None)
+    headers = getattr(response, 'headers', None) or {}
+    req_id = None
+    if hasattr(headers, 'get'):
+        for hdr in ('x-request-id', 'request-id', 'openai-request-id', 'X-Request-Id'):
+            val = headers.get(hdr)
+            if val:
+                req_id = _scrub_secret(str(val), secret)
+                break
+    err_type = None
+    err_code = None
+    raw_text = getattr(response, 'text', None)
+    if isinstance(raw_text, str) and raw_text.strip().startswith('{'):
+        try:
+            parsed = json.loads(raw_text)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and isinstance(parsed.get('error'), dict):
+            err_obj = parsed['error']
+            for field in ('type', 'code'):
+                val = err_obj.get(field)
+                if isinstance(val, str) and len(val) <= 64 and (not secret or secret not in val):
+                    if field == 'type':
+                        err_type = val
+                    else:
+                        err_code = val
+    parts = [f'status={status}' if status is not None else f'response={type(response).__name__}']
+    if err_type:
+        parts.append(f'error_type={err_type}')
+    if err_code:
+        parts.append(f'error_code={err_code}')
+    if req_id:
+        parts.append(f'request_id={req_id}')
+    return _scrub_secret(' '.join(parts), secret)
 # from api import LMUDataRoot, download_file
 def LMUDataRoot():
     if 'LMUData' in os.environ and osp.exists(os.environ['LMUData']):
@@ -332,16 +383,15 @@ class BaseAPI:
                         print(answer)
                     return answer
                 elif self.verbose:
-                    if not isinstance(log, str):
-                        try:
-                            log = log.text
-                        except Exception as e:
-                            self.logger.warning(f'Failed to parse {log} as an http response: {str(e)}. ')
-                    self.logger.info(f'RetCode: {ret_code}\nAnswer: {answer}\nLog: {log}')
+                    safe_log = (
+                        _scrub_secret(log, getattr(self, 'key', None))
+                        if isinstance(log, str)
+                        else _safe_http_error_summary(log, secret=getattr(self, 'key', None))
+                    )
+                    self.logger.info(f'RetCode: {ret_code}\nAnswer: {answer}\nLog: {safe_log}')
             except Exception as err:
                 if self.verbose:
-                    self.logger.error(f'An error occured during try {i}: ')
-                    self.logger.error(f'{type(err)}: {err}')
+                    self.logger.error(f'An error occured during try {i}: {type(err).__name__}')
             # delay before each retry
             T = rd.random() * self.wait * 2
             time.sleep(T)
@@ -402,16 +452,15 @@ class BaseAPI:
                         print(answer)
                     return answer
                 elif self.verbose:
-                    if not isinstance(log, str):
-                        try:
-                            log = log.text
-                        except Exception as e:
-                            self.logger.warning(f'Failed to parse {log} as an http response: {str(e)}. ')
-                    self.logger.info(f'RetCode: {ret_code}\nAnswer: {answer}\nLog: {log}')
+                    safe_log = (
+                        _scrub_secret(log, getattr(self, 'key', None))
+                        if isinstance(log, str)
+                        else _safe_http_error_summary(log, secret=getattr(self, 'key', None))
+                    )
+                    self.logger.info(f'RetCode: {ret_code}\nAnswer: {answer}\nLog: {safe_log}')
             except Exception as err:
                 if self.verbose:
-                    self.logger.error(f'An error occured during try {i}: ')
-                    self.logger.error(f'{type(err)}: {err}')
+                    self.logger.error(f'An error occured during try {i}: {type(err).__name__}')
             # delay before each retry
             T = rd.random() * self.wait * 2
             time.sleep(T)
@@ -438,11 +487,7 @@ class BaseAPI:
             image = [x['value'] for x in message if x['type'] == 'image'][0]
         return prompt, image
 
-APIBASES = {
-    # 'OFFICIAL': 'https://api.openai.com/v1/chat/completions',
-    'OFFICIAL': 'https://api.bianxie.ai/v1/chat/completions'
-    # 'OFFICIAL': 'https://api.chatanywhere.tech'
-}
+# APIBASES is imported from ._judge_config above.
 
 def encode_image_to_base64(img, target_size=-1, fmt='JPEG'):
     # if target_size == -1, will not do resizing
@@ -523,8 +568,8 @@ class OpenAIWrapper(BaseAPI):
                 if key is None:
                     key = env_key
                 assert isinstance(key, str) and key.startswith('sk-'), (
-                    f'Illegal openai_key {key}. '
-                    'Please set the environment variable OPENAI_API_KEY to your openai key. '
+                    'Illegal or missing OpenAI API key. '
+                    'Please set the environment variable OPENAI_API_KEY to your OpenAI key. '
                 )
 
         self.key = key
@@ -562,15 +607,13 @@ class OpenAIWrapper(BaseAPI):
 
             assert api_base is not None
 
-            if api_base in APIBASES:
-                self.api_base = APIBASES[api_base]
-            elif api_base.startswith('http'):
-                self.api_base = api_base
-            else:
+            try:
+                self.api_base = normalize_api_base(api_base)
+            except NotImplementedError:
                 self.logger.error('Unknown API Base. ')
-                raise NotImplementedError
+                raise
 
-        self.logger.info(f'Using API Base: {self.api_base}; API Key: {self.key}')
+        self.logger.info(f'Using API Base: {sanitize_api_base(self.api_base)}')
 
     # inputs can be a lvl-2 nested list: [content1, content2, content3, ...]
     # content can be a string or a list of image & text
@@ -644,15 +687,15 @@ class OpenAIWrapper(BaseAPI):
         ret_code = response.status_code
         ret_code = 0 if (200 <= int(ret_code) < 300) else ret_code
         answer = self.fail_msg
+        safe_summary = _safe_http_error_summary(response, secret=self.key)
         try:
             resp_struct = json.loads(response.text)
             answer = resp_struct['choices'][0]['message']['content'].strip()
         except Exception as err:
             if self.verbose:
-                self.logger.error(f'{type(err)}: {err}')
-                self.logger.error(response.text if hasattr(response, 'text') else response)
+                self.logger.error(f'API response parse failed ({type(err).__name__}): {safe_summary}')
 
-        return ret_code, answer, response
+        return ret_code, answer, safe_summary
 
     def get_image_token_len(self, img_path, detail='low'):
         import math

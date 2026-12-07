@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from importlib import import_module
+from types import SimpleNamespace
 from typing import Any
 
 _CLASSES = {
@@ -26,6 +27,45 @@ _CLASSES = {
     "keeplora": ("keeplora", "KeepLoRAMethod"),
 }
 
+# Pure-Python planning metadata for methods whose runtime plugin imports torch/peft.
+# Methods that customize ``select_train_data`` (dgg, mrlora, replay) are pure Python
+# and instantiated directly via ``create_method``.
+_PLANNING_SPECS: dict[str, tuple[str, str | None]] = {
+    "clmoe": ("moe", None),
+    "disco": ("moe", "disco"),
+    "hide": ("moe", "hide"),
+    "keeplora": ("standard", "keeplora"),
+    "lora_ft": ("standard", None),
+    "modalprompt": ("standard", "modalprompt"),
+    "moelora": ("moe", None),
+    "octopus": ("standard", "octopus"),
+    "olora": ("moe", None),
+    "pclr": ("standard", None),
+    "same": ("moe", None),
+    "sefe": ("standard", "sefe"),
+    "sigma": ("moe", None),
+    "smolora": ("moe", None),
+}
+
+
+def _default_select_train_data(task: Any):
+    if task.data is None:
+        raise ValueError("task has no data source")
+    return task.data
+
+
+def planning_method(method_id: str, cfg: dict[str, Any] | None = None):
+    """Return lightweight planning metadata without importing torch/peft/transformers."""
+    if method_id in _PLANNING_SPECS:
+        train_entry, model_override = _PLANNING_SPECS[method_id]
+        return SimpleNamespace(
+            id=method_id,
+            train_entry=train_entry,
+            model_override=model_override,
+            select_train_data=_default_select_train_data,
+        )
+    return create_method(method_id, cfg)
+
 
 def create_method(method_id: str, cfg: dict[str, Any] | None = None, ctx: Any = None):
     """Instantiate only the selected method, keeping optional imports isolated."""
@@ -37,4 +77,4 @@ def create_method(method_id: str, cfg: dict[str, Any] | None = None, ctx: Any = 
     return getattr(module, class_name)(cfg, ctx)
 
 
-__all__ = ["create_method"]
+__all__ = ["create_method", "planning_method"]

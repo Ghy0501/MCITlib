@@ -10,22 +10,34 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .registry import BACKBONES, BENCHMARKS, METHODS, VIDEO_BACKBONES, get_backbone, get_benchmark, matrix
+from .registry import (
+    BACKBONES,
+    BENCHMARKS,
+    CONTINUAL_BENCHMARKS,
+    GENERAL_SUITES,
+    METHODS,
+    VIDEO_BACKBONES,
+    get_backbone,
+    get_benchmark,
+    matrix,
+)
+
+_IMAGE_PLAN_HELP = "use repaired image plans (ModalPrompt, MR-LoRA, KeepLoRA; default on image benchmarks)"
 
 
 def _add_video_options(parser: argparse.ArgumentParser) -> None:
-    group = parser.add_argument_group("Video (CL-VISTA)")
-    group.add_argument("--video-node", type=Path, help="node-local JSON binding for CL-VISTA")
+    group = parser.add_argument_group("Video (cl_vista, general_video)")
+    group.add_argument("--video-node", type=Path, help="node-local JSON binding for video models and datasets")
     group.add_argument("--video-mode", choices=("sample", "full"), default="full", help=argparse.SUPPRESS)
-    group.add_argument("--video-run-id", default="local", help="run identifier for CL-VISTA outputs")
-    group.add_argument("--skip-score", action="store_true", help="skip CL-VISTA judge scoring steps for deferred batch scoring")
+    group.add_argument("--video-run-id", default="local", help="run identifier for video checkpoints and results")
+    group.add_argument("--skip-score", action="store_true", help="defer video judge scoring (general_video multiple-choice scoring still runs)")
 
 
 def _add_common(parser: argparse.ArgumentParser) -> None:
     model_group = parser.add_argument_group("Model & Benchmark")
     model_group.add_argument("--backbone", default="llava", help="backbone id (e.g. llava, internvl, videollava, videollama2)")
     model_group.add_argument("--method", required=True, help="continual-learning method id (see `mcitlib list`)")
-    model_group.add_argument("--benchmark", required=True, help="benchmark id (ucit, mllm_dcl, mllm_acl, general, cl_vista)")
+    model_group.add_argument("--benchmark", required=True, help="continual benchmark (ucit, mllm_dcl, mllm_acl, cl_vista) or evaluation suite (general, general_video)")
     model_group.add_argument("--sequence", choices=("train", "router"), default="train", help="sequence type (MR-LoRA uses router)")
 
     hw_group = parser.add_argument_group("Hardware & Execution")
@@ -35,10 +47,11 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     hw_group.add_argument("--master-port", type=int, help="DeepSpeed rendezvous port (default: 9001, or MCITLIB_MASTER_PORT)")
     hw_group.add_argument("--dry-run", action="store_true", help="print planned commands as JSON without running")
     hw_group.add_argument("--resume", action="store_true", help="skip steps with completed markers")
-    hw_group.add_argument("--validation-fixes", action="store_true", help="enable repaired multi-task/router evaluation plans")
+    hw_group.add_argument("--validation-fixes", dest="validation_fixes", action="store_true", default=None, help=_IMAGE_PLAN_HELP)
+    hw_group.add_argument("--no-validation-fixes", dest="validation_fixes", action="store_false", help=argparse.SUPPRESS)
 
     path_group = parser.add_argument_group("Paths & Outputs")
-    path_group.add_argument("--paths", type=Path, help="path configuration YAML (e.g. configs/paths.yaml)")
+    path_group.add_argument("--paths", type=Path, help="image path configuration YAML (e.g. configs/paths.yaml)")
     path_group.add_argument("--config-root", type=Path, default=None, help="override config directory (default: <project>/configs)")
     path_group.add_argument("--run-dir", type=Path, help="directory for logs and resume markers under logs_root")
 
@@ -66,7 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     evaluate = sub.add_parser("eval", help="build or run evaluation")
     _add_common(evaluate)
-    evaluate.add_argument("--after-task", type=int, help="evaluate checkpoints after task index (1-based)")
+    evaluate.add_argument("--after-task", type=int, help="evaluate after this task (1-based), or use 0 for base-model general_video evaluation")
     evaluate.add_argument(
         "--source-benchmark",
         default="mllm_dcl",
@@ -91,10 +104,11 @@ def build_parser() -> argparse.ArgumentParser:
     doc_hw.add_argument("--skip-gpu", action="store_true", help="skip CUDA checks (for CPU-only verification)")
     doc_hw.add_argument("--skip-entrypoints", action="store_true", help="skip launching subprocess import checks")
     doc_hw.add_argument("--dry-run", action="store_true")
-    doc_hw.add_argument("--validation-fixes", action="store_true", help=argparse.SUPPRESS)
+    doc_hw.add_argument("--validation-fixes", dest="validation_fixes", action="store_true", default=None, help=_IMAGE_PLAN_HELP)
+    doc_hw.add_argument("--no-validation-fixes", dest="validation_fixes", action="store_false", help=argparse.SUPPRESS)
 
     doc_paths = doctor.add_argument_group("Paths & Output")
-    doc_paths.add_argument("--paths", type=Path, help="path configuration YAML")
+    doc_paths.add_argument("--paths", type=Path, help="image path configuration YAML")
     doc_paths.add_argument("--json", action="store_true", help="emit machine-readable JSON report")
 
     _add_video_options(doctor)
@@ -153,17 +167,12 @@ def print_list() -> None:
     print("method\tbackbone\tbenchmark\tsupported\tenvironment\tnote")
     for row in matrix():
         print("\t".join(str(row[key]) for key in ("method", "backbone", "benchmark", "supported", "environment", "note")))
-    print(f"\n{len(METHODS)} methods; {len(BACKBONES)} backbones; {len(BENCHMARKS)} benchmarks")
+    print(f"\n{len(METHODS)} methods; {len(BACKBONES)} backbones; {len(CONTINUAL_BENCHMARKS)} continual benchmarks")
+    print("General evaluation suites: " + ", ".join(suite.id for suite in GENERAL_SUITES))
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command in ("doctor", "train", "metrics"):
-        from .validation.paired_queue import forward_decision
-        project = Path(__file__).resolve().parents[1]
-        decision = forward_decision(args, project)
-        if decision is not None:
-            return decision
     if args.command == "config":
         from .config.cli import run as run_config
 
@@ -424,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
             gpus=args.gpus or os.environ.get("MCITLIB_GPUS"),
             master_port=args.master_port or (int(os.environ["MCITLIB_MASTER_PORT"]) if os.environ.get("MCITLIB_MASTER_PORT") else None),
             execution_profile=args.execution_profile,
-            validation_fixes=args.validation_fixes,
+            validation_fixes=True if args.validation_fixes is None else args.validation_fixes,
             expected_eval_samples=args.expected_eval_samples,
             expected_eval_hashes=args.expected_eval_hashes,
             source_benchmark=getattr(args, "source_benchmark", "mllm_dcl"),

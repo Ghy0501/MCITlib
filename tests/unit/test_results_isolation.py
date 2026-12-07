@@ -58,9 +58,9 @@ def test_results_root_is_configurable_and_defaults_to_project(repo_root: Path, t
 
 def test_router_extraction_reads_the_methods_own_results(repo_root: Path, tmp_path: Path) -> None:
     paths = _paths(tmp_path)
+    # MLLM-ACL expert plan writes strictly under mrlora's isolated ACL directory and omits disabled acl.py
     commands = build_sequence_commands(repo_root / "configs", "llava", "mrlora", "mllm_acl", paths=paths)
-    extract = [c for c in commands if any("router_results" in value for value in c.argv)]
-    assert extract and all(c.env["MCITLIB_RESULTS_ROOT"] == str(paths.method_results_dir("mrlora")) for c in extract)
+    assert not any("router_results" in value for c in commands for value in c.argv)
     expected = str(paths.method_results_dir("mrlora") / "ACL" / "each_dataset")
     written = set()
     for command in commands:
@@ -70,4 +70,20 @@ def test_router_extraction_reads_the_methods_own_results(repo_root: Path, tmp_pa
                 if "each_dataset" in target:
                     base = Path(target).parents[1] if flag == "--output-dir" else Path(target).parents[2]
                     written.add(str(base))
-    assert written == {expected}, "ACL evaluation must write where the router extraction reads (AR-8)"
+    assert written == {expected}, "ACL evaluation must stay isolated under mrlora results root"
+
+    # UCIT and MLLM-DCL router extraction steps stay scoped to mrlora's own results root
+    mrlora_root = str(paths.method_results_dir("mrlora"))
+    for bench in ("ucit", "mllm_dcl"):
+        router_cmds = build_sequence_commands(
+            repo_root / "configs", "llava", "mrlora", bench, paths=paths, sequence="router",
+        )
+        extract = [c for c in router_cmds if any("router_results" in value for value in c.argv)]
+        assert extract
+        for cmd in extract:
+            assert all(
+                token.startswith(mrlora_root)
+                for flag in ("--output", "--result-file")
+                if flag in cmd.argv
+                for token in (cmd.argv[cmd.argv.index(flag) + 1],)
+            )

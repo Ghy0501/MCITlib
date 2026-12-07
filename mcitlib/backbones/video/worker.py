@@ -509,6 +509,21 @@ def generate(args):
             )
         extensions = (".mp4", ".webm", ".avi", ".mov", ".mkv")
     model.eval()
+    if not is_base and args.method == "smolora" and args.method_options:
+        gen_options = json.loads(args.method_options)
+        if "ins_type" in gen_options:
+            target_ins_type = int(gen_options["ins_type"])
+            from mcitlib.tuners.mcit_separable_expert_lora import MCITSeparableExpertLoraLinear
+
+            updated = 0
+            for module in model.modules():
+                if isinstance(module, MCITSeparableExpertLoraLinear):
+                    module.ins_type = target_ins_type
+                    module._eval_fast_cache = None
+                    updated += 1
+            if not updated:
+                raise RuntimeError("SMoLoRA video inference expected separable expert LoRA layers")
+            report({"event": "smolora_eval_ins_type", "ins_type": target_ins_type, "layers": updated})
     if not is_base and args.method == "octopus":
         method_bridge("octopus")
         from mcitlib.methods._octopus.runtime import attach_validated_history

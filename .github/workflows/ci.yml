@@ -18,6 +18,30 @@ jobs:
           python-version: '3.10'
       - run: python -m pip install '.[dev]'
       - run: ruff check mcitlib tools tests
+      - run: ruff check --select F,E9 preparations
+      - run: python -m pytest -q preparations/other_backbones/tests/test_offline.py tests/test_octopus_aux_root.py
+      - name: Verify CPU-only lightweight planning across all 17 methods
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from mcitlib.registry import METHODS
+          from mcitlib.runner import build_sequence_commands
+          cfg = Path("configs")
+          total = 0
+          for bb in ("llava", "internvl"):
+              for bench in ("ucit", "mllm_dcl", "mllm_acl"):
+                  for spec in METHODS:
+                      cmds = build_sequence_commands(cfg, bb, spec.id, bench)
+                      assert cmds, f"empty plan for {bb}/{bench}/{spec.id}"
+                      if spec.id == "mrlora" and bench == "mllm_acl":
+                          assert not any(
+                              "router_results/acl.py" in tok or "ACL_extract_router_result.py" in tok
+                              for cmd in cmds for tok in cmd.argv
+                          ), f"disabled ACL router extractor present in {bb}/{bench}/{spec.id}"
+                      total += 1
+          assert total == 102
+          print(f"CPU-only planning verified: {total}/102 combinations")
+          PY
 
   test-llava:
     runs-on: ubuntu-latest
@@ -30,10 +54,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      - run: python -m pip install 'setuptools>=68,<81' wheel packaging ninja psutil 'numpy==1.23.5'
       - run: python -m pip install torch==2.0.1 --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -r envs/llava.txt --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -e '.[dev]'
-      - run: python -m pytest -q tests/core tests/unit tests/integration -m 'not env'
+      - run: python -m pip install --no-build-isolation -r envs/llava.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --no-build-isolation -e '.[dev]'
+      - run: python -m pytest -q tests/core tests/unit tests/integration tests/test_octopus_aux_root.py -m 'not env'
 
   test-llava-t437:
     runs-on: ubuntu-latest
@@ -46,10 +71,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      - run: python -m pip install 'setuptools>=68,<81' wheel packaging ninja psutil 'numpy==1.23.5'
       - run: python -m pip install torch==2.0.1 --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -r envs/llava-t437.txt --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -e '.[dev]'
-      - run: python -m pytest -q tests/unit/test_environment.py tests/unit/test_sefe_generation_save.py tests/unit/test_sefe_vision_entry.py tests/unit/test_eval_runner_delegates.py tests/integration
+      - run: python -m pip install --no-build-isolation -r envs/llava-t437.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install --no-build-isolation -e '.[dev]'
+      - run: python -m pytest -q tests/unit/test_environment.py tests/unit/test_sefe_generation_save.py tests/unit/test_sefe_vision_entry.py tests/unit/test_eval_runner_delegates.py tests/unit/test_release_hardening.py tests/integration
 
   spdx:
     runs-on: ubuntu-latest

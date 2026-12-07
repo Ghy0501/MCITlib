@@ -7,7 +7,6 @@ import argparse
 import gc
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -16,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from ...methods._mrlora.prompts import parse_single_router_label
 from ...registry import CL_VISTA
 from .protocol import ROUTER_LABELS
 from .worker import (
@@ -33,8 +33,6 @@ _DOMAIN_TO_TASK_ID: dict[str, int] = {
 CL_VISTA_LABEL_TO_TASK_ID: dict[str, int] = {
     label: _DOMAIN_TO_TASK_ID[domain] for label, domain in ROUTER_LABELS.items()
 }
-_VALID_LETTERS = "".join(sorted(CL_VISTA_LABEL_TO_TASK_ID))
-_LEADING_LETTER_RE = re.compile(r"^\(?([A-H])\)?(?:\s|[).,;:!?]|$)")
 
 
 def select_video_general_expert(
@@ -47,21 +45,10 @@ def select_video_general_expert(
         raise ValueError("available_task_ids must be non-empty")
     fallback_tid = available[-1]
 
-    text = (raw_text or "").strip().upper()
-    if not text:
+    if not (raw_text or "").strip():
         return fallback_tid, None, "empty_output"
 
-    matched_label: str | None = None
-    if sum(ch not in _VALID_LETTERS for ch in text) <= 1:
-        for label in _VALID_LETTERS:
-            if label in text:
-                matched_label = label
-                break
-    if matched_label is None:
-        match = _LEADING_LETTER_RE.match(text)
-        if match and match.group(1) in CL_VISTA_LABEL_TO_TASK_ID:
-            matched_label = match.group(1)
-
+    matched_label = parse_single_router_label(raw_text, CL_VISTA_LABEL_TO_TASK_ID)
     if matched_label is None:
         return fallback_tid, None, "unparsed_router_output"
 
@@ -256,6 +243,11 @@ def _infer_router_one(
     router_max_new_tokens: int,
 ) -> str:
     if backbone == "videollava":
+        if int(router_max_new_tokens) != 16:
+            raise ValueError(
+                f"videollava native router helper fixes max_new_tokens=16; "
+                f"unsupported --router-max-new-tokens={router_max_new_tokens}"
+            )
         from videollava.eval.run_inference_video_qa_router import get_model_output
 
         router_args = SimpleNamespace(device="cuda:0")
@@ -420,6 +412,11 @@ def generate_routed(args: argparse.Namespace) -> None:
         raise ValueError(f"--log-every must be >= 1, got {args.log_every}")
     if args.max_new_tokens < 1 or args.router_max_new_tokens < 1:
         raise ValueError("--max-new-tokens and --router-max-new-tokens must be >= 1")
+    if args.backbone == "videollava" and int(args.router_max_new_tokens) != 16:
+        raise ValueError(
+            f"videollava native router helper fixes max_new_tokens=16; "
+            f"unsupported --router-max-new-tokens={args.router_max_new_tokens}"
+        )
 
     raw_experts = json.loads(args.expert_paths)
     if not isinstance(raw_experts, dict) or not raw_experts:

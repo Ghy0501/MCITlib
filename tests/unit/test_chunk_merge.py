@@ -90,10 +90,13 @@ def test_every_scorer_is_preceded_by_a_complete_merge(repo_root: Path) -> None:
                 assert merged[key] < position, where
                 scorers += 1
     assert scorers >= 400 and merges >= 400
-    # The only scorers whose chunks are not written by their own sequence: v3's MR-LoRA MLLM-DCL
-    # evaluation scripts have the inference commented out (see docs/migration/drift.md, G10).
-    assert {item.split("/task")[0] for item in discovered} == {"mrlora/mllm_dcl"}
-    assert len(discovered) == 25
+    # Default v4 plans enable validation_fixes, closing all v3 --discover chunk gaps.
+    assert discovered == []
+    # Explicit legacy mode (validation_fixes=False) retains v3's 25 MR-LoRA MLLM-DCL --discover gaps.
+    legacy = build_sequence_commands(
+        repo_root / "configs", "llava", "mrlora", "mllm_dcl", validation_fixes=False,
+    )
+    assert sum(1 for cmd in legacy if cmd.metadata.get("merge_chunks") and "--discover" in cmd.argv) == 25
 
 
 def test_discover_mode_requires_exactly_one_complete_chunk_set(tmp_path: Path) -> None:

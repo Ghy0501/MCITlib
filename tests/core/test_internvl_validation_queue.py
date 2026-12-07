@@ -15,7 +15,7 @@ import yaml
 from mcitlib.config.schema import Command, PathSet
 from mcitlib.paths import PathResolver
 from mcitlib.validation.batch import Queue, make_plan
-from mcitlib.validation.internvl_retention import FreshMergedRetention, _identity, build_plan
+from mcitlib.validation.internvl_retention import FreshMergedRetention, build_plan
 from mcitlib.validation.internvl_validation import (
     acquire_gpu_leases,
     audit_commands,
@@ -251,7 +251,7 @@ def test_sefe_removes_only_obsolete_merged_model_after_durable_consumers(tmp_pat
     events = []
     for index in range(first["last_consumer"] + 1):
         command = manager.plan["commands"][index]
-        ident = _identity(command)
+        ident = manager.plan["ids"][index]
         event = {"index": index, "id": ident, "command": command, "status": "completed", "return_code": 0}
         events.append(event)
         (markers / (ident + "-attempt.json")).write_text(json.dumps({**event, "validation_error": None}))

@@ -231,9 +231,11 @@ def test_explicit_repairs_cover_mr_and_keep_plans_and_dependencies(repo_root: Pa
         standalone = build_sequence_commands(config, "llava", "mrlora", "mllm_dcl", only_eval=True,
                                              sequence="router", task_id=task, **args)
         assert [item.as_dict() for item in standalone] == [item.as_dict() for item in router if item.task_id == task and item.kind != "train"]
-    old = build_sequence_commands(config, "llava", "mrlora", "mllm_dcl", only_eval=True)
+    old = build_sequence_commands(config, "llava", "mrlora", "mllm_dcl", only_eval=True, validation_fixes=False)
     assert sum("--discover" in item.argv for item in old) == 25
-    old_keep = build_sequence_commands(config, "llava", "keeplora", "mllm_dcl", task_id=2, only_eval=True)
+    old_keep = build_sequence_commands(
+        config, "llava", "keeplora", "mllm_dcl", task_id=2, only_eval=True, validation_fixes=False,
+    )
     assert not any("/Med/KeepLoRA-task2/" in token for item in old_keep for token in item.argv)
 
 

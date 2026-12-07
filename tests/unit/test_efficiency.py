@@ -275,7 +275,16 @@ logs_root: {tmp_path}/logs
     res_dir = tmp_path / "results/llava/lora_ft/DCL"
     res_dir.mkdir(parents=True)
     (res_dir / "matrix.json").write_text(
-        json.dumps({"tasks": ["RS", "Med"], "matrix": [[80.0], [75.0, 70.0]]}),
+        json.dumps({
+            "tasks": ["RS", "Med", "AD", "Sci", "Fin"],
+            "matrix": [
+                [80.0],
+                [75.0, 70.0],
+                [74.0, 69.0, 68.0],
+                [73.0, 68.0, 67.0, 66.0],
+                [72.0, 67.0, 66.0, 65.0, 64.0],
+            ],
+        }),
         encoding="utf-8",
     )
     steps_dir = tmp_path / "logs/mllm_dcl/llava/lora_ft/.mcitlib/steps"

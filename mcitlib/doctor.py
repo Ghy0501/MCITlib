@@ -114,7 +114,8 @@ def check_environment(report: Report, env_name: str, repo_root: Path) -> None:
     if missing or mismatches:
         report.add(FAIL, f"packages for environment `{env_name}`", "; ".join(
             ([f"missing: {', '.join(missing)}"] if missing else []) + mismatches),
-            f"pip install -r envs/{env_name}.txt  (this method requires the `{env_name}` environment)")
+            "install the matching CUDA build of torch and torchvision first, then run "
+            f"python -m pip install --no-build-isolation -r envs/{env_name}.txt (see README Installation)")
     else:
         report.add(OK, f"packages for environment `{env_name}`", "all pinned versions match")
     if env_name == "llava-modalprompt-ds126":
@@ -631,14 +632,13 @@ def check_prerequisites(report: Report, method_id: str, benchmark_id: str, comma
         report.add(OK if table.is_file() else FAIL, MATHVISTA_TABLE,
                    str(table) if table.is_file() else "not found in the repository root",
                    f"copy {MATHVISTA_TABLE} (the MathVista answer table used by v3) into {repo_root}")
-        key = os.environ.get("OPENAI_API_KEY", "")
-        if os.environ.get("LOCAL_LLM") or key.startswith("sk-"):
-            report.add(OK, "Math judge", "LOCAL_LLM set" if os.environ.get("LOCAL_LLM") else "OPENAI_API_KEY set")
+        from .backbones.llava.eval_runners.coin._judge_config import resolve_math_judge_config
+
+        judge_cfg = resolve_math_judge_config()
+        if judge_cfg["ready"]:
+            report.add(OK, "Math judge", f"{judge_cfg['effective_model']} via {judge_cfg['sanitized_api_base']}")
         else:
-            report.add(FAIL, "Math judge (MLLM-ACL)",
-                       "neither OPENAI_API_KEY (sk-...) nor LOCAL_LLM is set",
-                       "export OPENAI_API_KEY=sk-... (the scorer asks GPT-4o-mini), or LOCAL_LLM=<model served via an "
-                       "OpenAI-compatible endpoint>; without it the MLLM-ACL sequence stops after task 2")
+            report.add(FAIL, "Math judge (MLLM-ACL)", judge_cfg["error"], judge_cfg["fix"])
     if method_id == "smolora":
         assets = repo_root / "assets" / "smolora"
         names = [f"ins_emb_multi_{name}.pkl" for name in ("ucit", "dcl", "acl")]
@@ -701,7 +701,7 @@ def check_internvl_model(report: Report, model_root: Path, repo_root: Path | Non
 def run_doctor(
     method_id: str, benchmark_id: str, paths_file: Path | None, repo_root: Path,
     skip_gpu: bool = False, skip_entrypoints: bool = False, sequence: str = "train",
-    validation_fixes: bool = False,
+    validation_fixes: bool = True,
     execution_profile: str | None = None, gpus: str | None = None, master_port: int | None = None,
     expected_eval_samples: int | None = None,
     expected_eval_hashes: dict[str, str] | None = None,
@@ -828,7 +828,7 @@ def main_doctor(args) -> int:
     report = run_doctor(
         args.method, args.benchmark, args.paths, repo_root(), skip_gpu=args.skip_gpu,
         skip_entrypoints=args.skip_entrypoints, sequence=args.sequence,
-        validation_fixes=getattr(args, "validation_fixes", False),
+        validation_fixes=True if getattr(args, "validation_fixes", None) is None else args.validation_fixes,
         execution_profile=profile, gpus=gpu_spec, master_port=port,
         expected_eval_samples=getattr(args, "expected_eval_samples", None),
         expected_eval_hashes=getattr(args, "expected_eval_hashes", None),

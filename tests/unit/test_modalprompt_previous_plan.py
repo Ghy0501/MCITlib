@@ -26,9 +26,9 @@ def test_opt_in_previous_checkpoints_are_produced_in_order(
     common = {"paths": paths, "execution_profile": profile}
     if profile:
         common["gpus"] = "0,1,2,3"
-    legacy = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", benchmark, **common)
-    fixed = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", benchmark,
-                                    validation_fixes=True, **common)
+    legacy = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", benchmark,
+                                     validation_fixes=False, **common)
+    fixed = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", benchmark, **common)
     legacy_train = [command for command in legacy if command.kind == "train"]
     fixed_train = [command for command in fixed if command.kind == "train"]
     assert len(legacy_train) == len(fixed_train) == tasks

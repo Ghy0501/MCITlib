@@ -14,6 +14,7 @@ never saw them; this module restores the step as an explicit, testable command.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -32,11 +33,13 @@ def merge_chunks(output: str | Path, inputs: list[str | Path]) -> int:
     if missing:
         raise FileNotFoundError("chunk output missing (inference failed or was skipped): " + ", ".join(missing))
     written = 0
-    with output.open("wb") as handle:
+    tmp = output.with_name(f".{output.name}.partial.{os.getpid()}")
+    with tmp.open("wb") as handle:
         for path in inputs:
             data = Path(path).read_bytes()
             handle.write(data)
             written += len(data)
+    os.replace(tmp, output)
     return written
 
 
@@ -85,6 +88,7 @@ def insert_merge_steps(commands: list[Command]) -> list[Command]:
     result: list[Command] = []
     group: list[tuple[str, Command]] = []
     merged: set[tuple[int | None, str]] = set()
+    merged_sources: dict[tuple[int | None, str], tuple[str, str | None]] = {}
 
     def new_merge(template: Command, directory: str, order: float, *tail: str) -> Command:
         merged.add((template.task_id, directory))
@@ -110,6 +114,9 @@ def insert_merge_steps(commands: list[Command]) -> list[Command]:
         if sorted(by_index) != list(range(count)):
             raise ValueError(f"{directory}: expected chunks 0..{count - 1}, found {sorted(by_index)}")
         last = max(command.metadata.get("order", -1) for _, command in group)
+        merge_output = str(Path(directory) / "merge.jsonl")
+        question_file = _option(group[0][1].argv, "--question-file")
+        merged_sources[(group[-1][1].task_id, directory)] = (merge_output, question_file)
         result.append(new_merge(
             group[-1][1], directory, last + 0.5, "--inputs", *[by_index[index] for index in range(count)],
         ))
@@ -132,6 +139,19 @@ def insert_merge_steps(commands: list[Command]) -> list[Command]:
                     result.append(new_merge(
                         command, directory, command.metadata.get("order", -1) - 0.5, "--discover", directory,
                     ))
+            elif (
+                result_file
+                and Path(result_file).name == "result.xlsx"
+                and any("eval_math" in token for token in command.argv)
+            ):
+                directory = str(Path(result_file).parent)
+                source_info = merged_sources.get((command.task_id, directory))
+                if source_info is not None:
+                    merge_output, question_file = source_info
+                    if "--predictions-file" not in command.argv:
+                        command.argv.extend(["--predictions-file", merge_output])
+                    if question_file and "--question-file" not in command.argv:
+                        command.argv.extend(["--question-file", question_file])
         result.append(command)
     flush()
     return result

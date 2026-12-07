@@ -91,7 +91,9 @@ def build_plan(commands: list[Any], ckpt_root: str | Path, benchmark: str, metho
     if method not in {"sefe", "keeplora"} or benchmark not in TASKS or root.parts[-2:] != (method, benchmark):
         raise ValueError("expected a new SEFE or KeepLoRA checkpoint root")
     rows = [_command(c) for c in commands]
-    ids = [_identity(c) for c in rows]
+    from ..runner import plan_step_ids
+
+    ids = plan_step_ids(rows)
     if not rows or len(set(ids)) != len(ids):
         raise ValueError("empty plan or ambiguous repeated command identities")
     if any(not _known_entry(row["argv"], method) for row in rows):

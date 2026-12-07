@@ -246,13 +246,14 @@ def build_cl_vista_plan(
                         source, node, backbone, method, current, train_data, current_ckpt, reference, master_port,
                         previous=prior,
                     ))
-        for held_out in TASKS[:current]:
+        for eval_idx, held_out in enumerate(TASKS[:current]):
             eval_data = node["tasks"][held_out][mode]
             predicted = result_root / f"task{current}" / held_out / "predictions.jsonl"
+            gen_options = {"ins_type": eval_idx} if method == "smolora" else None
             generation = video_command(source, backbone, "generate", {
                 "base": base, "checkpoint": current_ckpt, "media": node["media"],
                 "questions": eval_data["test_q_path"], "answers": eval_data["test_a_path"], "predictions": predicted,
-            }, task=current, method=method)
+            }, task=current, method=method, method_options=gen_options)
             generation.metadata["eval_domain"] = held_out
             if method in {"sefe", "keeplora"}:
                 generation.argv.append("--merged")

@@ -105,20 +105,20 @@ def _load_caption_coco(annotation_file):
 
 
 def eval_single(output_file, annotation_file, total):
+    from mcitlib.backbones.llava.eval_runners.coin.eval_caption import _evaluate_caption_metrics
+
     coco = _load_caption_coco(annotation_file)  # Ground truth JSON file
     coco_res = coco.loadRes(output_file)  # Prediction JSON file
 
-    coco_eval = COCOEvalCap(coco, coco_res)
-
-    coco_eval.evaluate()
+    eval_scores = _evaluate_caption_metrics(coco, coco_res)
 
     metrics_to_print = ["Bleu_1", "Bleu_2", "Bleu_3", "Bleu_4", "METEOR", "ROUGE_L", "CIDEr"]
     results = []
-    for metric, score in coco_eval.eval.items():
-        if metric in metrics_to_print:
-            score_percentage = score * 100.
-            print(f"{metric}: {score_percentage:.2f}")
-            results.append(score_percentage)
+    for metric in metrics_to_print:
+        score = eval_scores[metric]
+        score_percentage = score * 100
+        print(f"{metric}: {score_percentage:.2f}")
+        results.append(score_percentage)
         
 
     print('Samples: {}\nAverage: {:.2f}%\n'.format(total, sum(results) / len(results)))

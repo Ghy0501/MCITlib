@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -17,17 +19,56 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", str(text).strip().lower())
 
 
+def _norm_option_text(text: str) -> str:
+    cleaned = _norm(text)
+    cleaned = re.sub(r"^(?:the\s+)?(?:correct\s+)?(?:answer|option|choice)\s*(?:is|:)\s*", "", cleaned)
+    cleaned = cleaned.strip(" \t\r\n.\"'`!?;:")
+    return cleaned
+
+
+def _strip_option_label(text: str) -> str:
+    return re.sub(r"^\(?[a-e]\)\s*|^[a-e][.):]\s*", "", _norm_option_text(text))
+
+
 def extract_choice_letter(pred: str, options: list[str] | None = None) -> str | None:
-    """Extract option letter (A-E) from model output, falling back to option text match."""
+    """Extract option letter (A-E) from model output, prioritizing exact option text over articles."""
     if not pred:
         return None
     raw = str(pred).strip()
     valid = {chr(ord("A") + i) for i in range(len(options))} if options else set("ABCDE")
 
-    # 1. Explicit leading / formatted letter, e.g. "(B)", "B.", "B:", "Answer: C"
+    # 1. Standalone single option letter, e.g. "B", "(B)", "B.", "B)"
+    standalone = re.fullmatch(r"\s*\(?([A-Ea-e])\)?[.)\s:;!?]*", raw)
+    if standalone:
+        letter = standalone.group(1).upper()
+        if letter in valid:
+            return letter
+
+    # 2. Unique exact full-option text match BEFORE bare leading-letter parsing
+    #    (prevents English articles like "A man is dancing" from colliding with option A).
+    if options:
+        norm_raw = _norm(raw)
+        norm_clean = _norm_option_text(raw)
+        exact_matches: list[str] = []
+        for idx, opt in enumerate(options):
+            letter = chr(ord("A") + idx)
+            opt_norm = _norm(opt)
+            opt_clean = _norm_option_text(opt)
+            opt_stripped = _strip_option_label(opt)
+            if (
+                (opt_norm and opt_norm == norm_raw)
+                or (opt_clean and opt_clean == norm_clean)
+                or (opt_stripped and opt_stripped == norm_clean)
+            ):
+                exact_matches.append(letter)
+        if len(exact_matches) == 1:
+            return exact_matches[0]
+
+    # 3. Explicitly formatted option label or answer cue (requires punctuation or cue, not bare "A <word>")
     for pattern in (
-        r"^\s*\(?([A-Ea-e])\)?(?:\s|[).,;:!?]|$)",
-        r"(?:answer|option|choice)\s*(?:is|:)?\s*\(?([A-Ea-e])\)?(?:\b|[).,:;!?]|$)",
+        r"^\s*\(([A-Ea-e])\)(?:\s|[).,;:!?]|$)",
+        r"^\s*([A-Ea-e])\s*[.):]\s*",
+        r"(?:^|\b)(?:answer|option|choice)\s*(?:is|:)\s*\(?([A-Ea-e])\)?(?:\s*[).,:;!?]|\s*$)",
         r"\b([A-Ea-e])\s*\)",
     ):
         match = re.search(pattern, raw, re.I)
@@ -36,18 +77,17 @@ def extract_choice_letter(pred: str, options: list[str] | None = None) -> str | 
             if letter in valid:
                 return letter
 
-    # 2. Fallback to exact/substring option text match
+    # 4. Fallback to unique substring option text match
     if options:
         norm_pred = _norm(raw)
+        sub_matches: list[str] = []
         for idx, opt in enumerate(options):
             letter = chr(ord("A") + idx)
-            if _norm(opt) == norm_pred:
-                return letter
-        for idx, opt in enumerate(options):
-            letter = chr(ord("A") + idx)
-            norm_opt = _norm(opt)
-            if norm_opt and norm_opt in norm_pred:
-                return letter
+            opt_stripped = _strip_option_label(opt)
+            if opt_stripped and opt_stripped in norm_pred:
+                sub_matches.append(letter)
+        if len(sub_matches) == 1:
+            return sub_matches[0]
     return None
 
 
@@ -151,28 +191,79 @@ def score_mixed(
 
     mc_res = score_mcqa_rows(mc_questions, answers, preds)
     oe_pred_path = predictions_path.parent / "oe" / "predictions.jsonl"
+    oe_sha256: str | None = None
+    oe_expected_ids: list[str] = []
+    oe_present_ids: list[str] = []
     if oe_questions:
         oe_pred_path.parent.mkdir(parents=True, exist_ok=True)
-        with oe_pred_path.open("w", encoding="utf-8") as handle:
-            for q in oe_questions:
-                qid = str(q["question_id"])
-                if qid in preds:
-                    handle.write(json.dumps(preds[qid], ensure_ascii=False) + "\n")
+        lines: list[str] = []
+        for q in oe_questions:
+            qid = str(q["question_id"])
+            oe_expected_ids.append(qid)
+            if qid in preds:
+                oe_present_ids.append(qid)
+                lines.append(json.dumps(preds[qid], ensure_ascii=False) + "\n")
+        payload = "".join(lines).encode("utf-8")
+        oe_sha256 = hashlib.sha256(payload).hexdigest()
+        oe_pred_path.write_bytes(payload)
 
-    oe_score_txt = oe_pred_path.parent / "native-score" / "results.txt"
-    if oe_questions and not skip_oe_judge and judge_directory is not None and not oe_score_txt.is_file():
-        score_client = Path(__file__).resolve().with_name("score_client.py")
-        subprocess.run([sys.executable, str(score_client), str(judge_directory), str(oe_pred_path)], check=True)
+    oe_complete_preds = len(oe_present_ids) == len(oe_expected_ids)
+    oe_score_dir = oe_pred_path.parent / "native-score"
+    oe_score_txt = oe_score_dir / "results.txt"
+    oe_meta_path = oe_score_dir / "source_meta.json"
 
-    oe_parsed = _read_judge_results(oe_score_txt)
+    def _oe_score_verified() -> bool:
+        if not (oe_complete_preds and oe_score_txt.is_file() and oe_meta_path.is_file()):
+            return False
+        try:
+            meta = json.loads(oe_meta_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        if not isinstance(meta, dict):
+            return False
+        if meta.get("predictions_sha256") != oe_sha256 or meta.get("expected_count") != len(oe_expected_ids):
+            return False
+        recorded_ids = meta.get("question_ids")
+        if recorded_ids is not None and [str(x) for x in recorded_ids] != oe_expected_ids:
+            return False
+        parsed = _read_judge_results(oe_score_txt)
+        return parsed is not None and parsed[1] == len(oe_expected_ids)
+
+    if oe_questions and not skip_oe_judge and judge_directory is not None:
+        if oe_score_dir.is_dir() and not _oe_score_verified():
+            shutil.rmtree(oe_score_dir)
+        if oe_complete_preds and not _oe_score_verified():
+            score_client = Path(__file__).resolve().with_name("score_client.py")
+            subprocess.run([sys.executable, str(score_client), str(judge_directory), str(oe_pred_path)], check=True)
+            if oe_score_dir.is_dir() and not oe_meta_path.is_file():
+                oe_meta_path.write_text(
+                    json.dumps({
+                        "schema_version": 1,
+                        "predictions_sha256": oe_sha256,
+                        "expected_count": len(oe_expected_ids),
+                        "question_ids": oe_expected_ids,
+                    }, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+
+    oe_parsed = _read_judge_results(oe_score_txt) if _oe_score_verified() else None
     if oe_parsed is not None:
         oe_acc, oe_count = oe_parsed
         total_n = mc_res["samples"] + oe_count
-        overall_acc = (mc_res["correct"] * 100.0 + oe_acc * oe_count) / total_n if total_n else 0.0
+        overall_acc: float | None = (mc_res["correct"] * 100.0 + oe_acc * oe_count) / total_n if total_n else 0.0
         oe_section: dict[str, Any] = {"samples": oe_count, "accuracy": oe_acc, "pending": False, "predictions": str(oe_pred_path)}
-    else:
+    elif not oe_questions:
         overall_acc = mc_res["accuracy"]
-        oe_section = {"samples": len(oe_questions), "accuracy": None, "pending": bool(oe_questions), "predictions": str(oe_pred_path)}
+        oe_section = {"samples": 0, "accuracy": None, "pending": False, "predictions": str(oe_pred_path)}
+    else:
+        overall_acc = None
+        oe_section = {
+            "samples": len(oe_questions),
+            "present_predictions": len(oe_present_ids),
+            "accuracy": None,
+            "pending": True,
+            "predictions": str(oe_pred_path),
+        }
 
     result = {
         "eval_type": "mixed",

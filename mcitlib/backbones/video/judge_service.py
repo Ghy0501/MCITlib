@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -27,13 +28,28 @@ class Judge(socketserver.StreamRequestHandler):
                     or not predictions.is_file()):
                 raise ValueError("Expected a predictions.jsonl under the configured results root")
             rows = read_predictions(predictions)
+            pred_sha256 = hashlib.sha256(predictions.read_bytes()).hexdigest()
+            question_ids = list(rows.keys())
             output = predictions.parent / "native-score"
             output.mkdir(mode=0o700)
             result_file = output / "results.txt"
+            meta_file = output / "source_meta.json"
             try:
                 count = score_rows(rows, *self.server.judge, output_dir=output / "qwen",
                                    output_json=output / "scores.json", result_path=result_file,
                                    batch_size=self.server.batch_size)
+                tmp_meta = output / f".source_meta.json.partial.{os.getpid()}"
+                tmp_meta.write_text(
+                    json.dumps({
+                        "schema_version": 1,
+                        "predictions_file": str(predictions),
+                        "predictions_sha256": pred_sha256,
+                        "expected_count": len(rows),
+                        "question_ids": question_ids,
+                    }, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                os.replace(tmp_meta, meta_file)
             except Exception:
                 # Only remove the fresh output owned by this request. A retry starts clean.
                 shutil.rmtree(output)

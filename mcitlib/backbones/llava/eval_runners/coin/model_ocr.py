@@ -25,12 +25,23 @@ import random
 
 
 def split_list(lst, n):
-    """Split a list into n (roughly) equal-sized chunks"""
-    chunk_size = math.ceil(len(lst) / n)  # integer division
-    return [lst[i:i+chunk_size] for i in range(0, len(lst), chunk_size)]
+    """Split a list into n balanced chunks, allowing empty trailing chunks when len(lst) < n."""
+    if n <= 0:
+        raise ValueError(f"num_chunks must be positive, got {n}")
+    total = len(lst)
+    base, rem = divmod(total, n)
+    chunks = []
+    start = 0
+    for idx in range(n):
+        size = base + (1 if idx < rem else 0)
+        chunks.append(lst[start:start + size])
+        start += size
+    return chunks
 
 
 def get_chunk(lst, n, k):
+    if not (0 <= k < n):
+        raise IndexError(f"chunk_idx {k} out of range for num_chunks={n}")
     chunks = split_list(lst, n)
     return chunks[k]
 
@@ -109,7 +120,9 @@ def eval_model(cli_args, hooks: RunnerHooks | None = None, *, loader=None):
     random.shuffle(questions)
     questions = get_chunk(questions, args.num_chunks, args.chunk_idx)
     answers_file = os.path.expanduser(args.answers_file)
-    os.makedirs(os.path.dirname(answers_file), exist_ok=True)
+    parent = os.path.dirname(answers_file)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     ans_file = open(answers_file, "w")
 
     if 'plain' in model_name and 'finetune' not in model_name.lower() and 'mmtag' not in args.conv_mode:

@@ -485,10 +485,7 @@ overrides:
         eval_matrix:
           start_order: 33
         extra_commands: []
-        other_commands:
-        - template: other_acl_extract_router_result_1
-          kind: other
-          order: 50
+        other_commands: []
 router:
   sequence: router
   benchmarks:
@@ -1416,37 +1413,7 @@ router:
               --image_folder: '@{task.data_config.router_folder}'
             kind: train
             order: 2
-          eval_commands:
-          - template: eval_model_math_1
-            set:
-              --model-path: ${ckpt_root}/MCITlib/@{benchmark.v3_name}/LLaVA/@{method.v3_dir}/Task2_llava_lora
-              --question-file: '@{task.data_config.test_path}'
-              --image-folder: '@{task.data_config.test_folder}'
-              --answers-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/2_1.jsonl'
-              --chunk-idx: '1'
-              --output_xlsx: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
-            kind: eval
-            order: 5
-            env:
-              CUDA_VISIBLE_DEVICES: '1'
-          - template: eval_model_math_1
-            set:
-              --model-path: ${ckpt_root}/MCITlib/@{benchmark.v3_name}/LLaVA/@{method.v3_dir}/Task2_llava_lora
-              --question-file: '@{task.data_config.test_path}'
-              --image-folder: '@{task.data_config.test_folder}'
-              --answers-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/2_0.jsonl'
-              --output_xlsx: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
-            kind: eval
-            order: 6
-            env:
-              CUDA_VISIBLE_DEVICES: '0'
-          - template: eval_eval_math_1
-            set:
-              --result-file: '@{task.eval_config.result_path}/Math/@{method.v3_dir}-task2/result.xlsx'
-            kind: eval
-            order: 7
-            env:
-              CUDA_VISIBLE_DEVICES: 0,1
+          eval_commands: []
           extra_commands: []
           other_commands: []
         task_3:
@@ -1454,8 +1421,8 @@ router:
             previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task2_llava_lora
             output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task3_llava_lora
           eval_config:
-            stage: MR-LoRA-task3
-            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task3_llava_lora
+            stage: MR-LoRA-router-task3
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task3_llava_lora
           train_command:
             template: train_train_mem_3
             set:
@@ -1463,25 +1430,7 @@ router:
               --image_folder: '@{task.data_config.router_folder}'
             kind: train
             order: 8
-          eval_commands:
-          - template: eval_model_math_1
-            set:
-              --answers-file: '@{task.eval_config.result_path}/Math/@{task.eval_config.stage}/2_1.jsonl'
-              --chunk-idx: '1'
-            kind: eval
-            order: 11
-            env:
-              CUDA_VISIBLE_DEVICES: '1'
-          - template: eval_model_math_1
-            kind: eval
-            order: 12
-            env:
-              CUDA_VISIBLE_DEVICES: '0'
-          - template: eval_eval_math_1
-            kind: eval
-            order: 13
-            env:
-              CUDA_VISIBLE_DEVICES: 0,1
+          eval_commands: []
           extra_commands: []
           other_commands: []
         task_4:
@@ -1489,8 +1438,8 @@ router:
             previous_model: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task3_llava_lora
             output_dir: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task4_llava_lora
           eval_config:
-            stage: MR-LoRA-task4
-            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Task4_llava_lora
+            stage: MR-LoRA-router-task4
+            model_path: ${ckpt_root}/MCITlib/MLLM-ACL/LLaVA/MR-LoRA/Router_task4_llava_lora
           train_command:
             template: train_train_mem_3
             set:
@@ -1498,44 +1447,6 @@ router:
               --image_folder: '@{task.data_config.router_folder}'
             kind: train
             order: 15
-          eval_commands:
-          - template: eval_model_math_1
-            kind: eval
-            order: 18
-            env:
-              CUDA_VISIBLE_DEVICES: '0'
-          - template: eval_model_math_1
-            set:
-              --answers-file: '@{task.eval_config.result_path}/Math/@{task.eval_config.stage}/2_1.jsonl'
-              --chunk-idx: '1'
-            kind: eval
-            order: 19
-            env:
-              CUDA_VISIBLE_DEVICES: '1'
-          - template: eval_eval_math_1
-            kind: eval
-            order: 20
-            env:
-              CUDA_VISIBLE_DEVICES: 0,1
-          - template: eval_model_ai2d_1
-            set:
-              --answers-file: '@{task.eval_config.result_path}/APP/@{task.eval_config.stage}/2_1.jsonl'
-              --chunk-idx: '1'
-            kind: eval
-            order: 23
-            env:
-              CUDA_VISIBLE_DEVICES: '1'
-          - template: eval_model_ai2d_1
-            set:
-              --answers-file: '@{task.eval_config.result_path}/APP/@{task.eval_config.stage}/2_0.jsonl'
-            kind: eval
-            order: 24
-            env:
-              CUDA_VISIBLE_DEVICES: '0'
-          - template: eval_convert_result_to_submission_1
-            kind: eval
-            order: 25
-            env:
-              CUDA_VISIBLE_DEVICES: 0,1
+          eval_commands: []
           extra_commands: []
           other_commands: []

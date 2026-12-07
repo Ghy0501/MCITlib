@@ -249,7 +249,9 @@ def test_modalprompt_interleaves_inference_and_repairs_only_task2(repo_root: Pat
         argv = group[0].argv
         assert argv[argv.index("--num_train_epochs") + 1] == "1"
         assert argv[argv.index("--output_dir") + 1].endswith(f"Task{task}_llava")
-    historical = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", "ucit", task_id=2)
+    historical = build_sequence_commands(
+        repo_root / "configs", "llava", "modalprompt", "ucit", task_id=2, validation_fixes=False,
+    )
     train = next(command for command in historical if command.kind == "train")
     assert train.argv[train.argv.index("--output_dir") + 1].endswith("Task1_llava")
 

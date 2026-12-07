@@ -43,7 +43,7 @@ from .gpus import (
 from .gpus import (
     execution_profile as resolve_execution_profile,
 )
-from .methods import create_method
+from .methods import planning_method
 from .paths import managed_path, process_env, vendored_pythonpath
 from .registry import compatibility, get_backbone, get_benchmark, get_method
 
@@ -410,7 +410,7 @@ def build_sequence_commands(
     num_chunks: int | None = None,
     gpus: str | None = None,
     master_port: int | None = None,
-    validation_fixes: bool = False,
+    validation_fixes: bool = True,
     execution_profile: str | None = None,
     expected_eval_samples: int | None = None,
     expected_eval_hashes: dict[str, str] | None = None,
@@ -489,12 +489,19 @@ def build_sequence_commands(
         raise ValueError(f"unknown sequence: {sequence}")
     if sequence == "router" and method.id != "mrlora":
         raise ValueError(f"method {method.id} has no router sequence")
+    if method.id == "mrlora" and benchmark.id == "mllm_acl" and sequence == "router" and only_eval:
+        raise ValueError(
+            "MR-LoRA MLLM-ACL router evaluation is not supported yet; "
+            "use ucit, mllm_dcl, cl_vista, or general/general_video for routed MR-LoRA evaluation."
+        )
     if backbone_id not in {"llava", "internvl"}:
         raise ValueError(f"unsupported backbone: {backbone_id}")
+    if task_id is not None and not (1 <= task_id <= len(benchmark.tasks)):
+        raise ValueError(f"task index must be in 1..{len(benchmark.tasks)} for {benchmark.id}, got {task_id}")
     from .backbones.llava.adapter import LlavaAdapter
     adapter = LlavaAdapter()
     commands: list[Command] = []
-    if not only_eval and task_id in (None, 0, 1):
+    if not only_eval and task_id in (None, 1):
         base_values = load_layered_config(config_root, backbone_id, benchmark.id, method.id)
         benchmark_values = base_values.get("overrides", {}).get(backbone_id, {}).get(benchmark.id, {})
         commands.extend(_command_from_record(item, 0, item.get("kind", "extra"), sequence)
@@ -511,7 +518,7 @@ def build_sequence_commands(
         task = _task(benchmark, current_id, task_name, values, router=sequence == "router")
         if not only_eval:
             run_cfg = RunConfig(backbone_id, method.id, benchmark.id, task=task, values=values, paths=paths)
-            plugin = create_method(method.id, values)
+            plugin = planning_method(method.id, values)
             train = adapter.build_command(run_cfg, plugin, task)
             if validation_fixes and backbone.id == "llava" and method.id == "modalprompt" and benchmark.id == "ucit" and current_id == 2:
                 # The recorded task-2 command points at task 1, while its inference and
@@ -674,9 +681,97 @@ def build_sequence_commands(
     return commands
 
 
-def _step_identity(command: Command) -> str:
-    payload = json.dumps(command.as_dict(), sort_keys=True, ensure_ascii=False).encode("utf-8")
+def _step_identity_from_dict(cmd_dict: dict[str, Any], upstream_digest: str | None = None) -> str:
+    payload = json.dumps(cmd_dict, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    if upstream_digest:
+        payload = upstream_digest.encode("ascii") + b"\0" + payload
     return hashlib.sha256(payload).hexdigest()[:20]
+
+
+def _step_identity(command: Command, upstream_digest: str | None = None) -> str:
+    return _step_identity_from_dict(command.as_dict(), upstream_digest=upstream_digest)
+
+
+def _parallel_batches_generic(commands: list[Any]) -> list[list[tuple[int, Any]]]:
+    batches: list[list[tuple[int, Any]]] = []
+    for index, command in enumerate(commands):
+        meta = command.metadata if hasattr(command, "metadata") else command.get("metadata", {})
+        group = meta.get("parallel_group") if isinstance(meta, dict) else None
+        if group and batches:
+            prev = batches[-1][0][1]
+            prev_meta = prev.metadata if hasattr(prev, "metadata") else prev.get("metadata", {})
+            prev_group = prev_meta.get("parallel_group") if isinstance(prev_meta, dict) else None
+            if prev_group == group:
+                batches[-1].append((index, command))
+                continue
+        batches.append([(index, command)])
+    return batches
+
+
+def plan_step_ids(commands: list[Command | dict[str, Any]]) -> list[str]:
+    """Compute the canonical upstream-chained step IDs for an ordered command sequence."""
+    ids = [""] * len(commands)
+    upstream_digest = ""
+    for batch in _parallel_batches_generic(commands):
+        batch_ids: list[str] = []
+        for index, command in batch:
+            cmd_dict = command.as_dict() if hasattr(command, "as_dict") else command
+            ident = _step_identity_from_dict(cmd_dict, upstream_digest=upstream_digest or None)
+            ids[index] = ident
+            batch_ids.append(ident)
+        upstream_digest = hashlib.sha256(
+            f"{upstream_digest}|{'|'.join(sorted(batch_ids))}".encode("ascii")
+        ).hexdigest()[:20]
+    return ids
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.partial.{os.getpid()}.{uuid.uuid4().hex[:8]}")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _command_output_paths(command: Command, repo_root: Path) -> list[Path]:
+    from .dataflow import produced_paths
+
+    cwd = Path(command.cwd)
+    cwd = cwd if cwd.is_absolute() else repo_root / cwd
+    raw_paths = set(produced_paths([command]))
+    argv = command.argv
+    if command.kind == "generate" and "--predictions" in argv:
+        idx = argv.index("--predictions") + 1
+        if idx < len(argv) and not argv[idx].startswith("-"):
+            raw_paths.add(argv[idx])
+    for pos, token in enumerate(argv):
+        if token.endswith("score_client.py") and pos + 2 < len(argv):
+            pred = Path(argv[pos + 2])
+            if not pred.is_absolute():
+                pred = cwd / pred
+            raw_paths.add(str(pred.parent / "native-score" / "results.txt"))
+    resolved: list[Path] = []
+    for raw in sorted(raw_paths):
+        path = Path(raw)
+        if not path.is_absolute():
+            path = cwd / path
+        resolved.append(path)
+    return resolved
+
+
+def _outputs_exist_and_owned(
+    command: Command,
+    identity: str,
+    repo_root: Path,
+    output_owners: dict[str, str],
+) -> bool:
+    for path in _command_output_paths(command, repo_root):
+        if not path.exists():
+            return False
+        key = str(path.resolve()) if path.exists() else str(path)
+        owner = output_owners.get(key) or output_owners.get(str(path))
+        if owner is not None and owner != identity:
+            return False
+    return True
 
 
 def _write_marker(path: Path, payload: dict[str, Any]) -> None:
@@ -829,16 +924,21 @@ def _refresh_efficiency_artifacts(
     efficiency_context: dict[str, Any] | None,
     persist_step_records: bool,
     expected_steps: int,
+    expected_step_ids: list[str] | None = None,
 ) -> None:
     steps_file = efficiency_output.with_suffix(".steps.json") if (persist_step_records and efficiency_output) else None
     extra_files = [steps_file] if steps_file and steps_file.is_file() else []
     markers = load_markers_from_run_dirs([run_dir], extra_steps_files=extra_files)
+    if expected_step_ids is not None:
+        allowed = set(expected_step_ids)
+        markers = [m for m in markers if str(m.get("id") or "") in allowed]
     if not markers:
         return
     summary = efficiency_from_run_dirs(
         [run_dir],
         context=efficiency_context,
         expected_steps=expected_steps,
+        expected_step_ids=expected_step_ids,
         extra_steps_files=extra_files,
     )
     write_efficiency_summary(run_dir / ".mcitlib" / "efficiency_summary.json", summary)
@@ -878,18 +978,52 @@ def execute_commands(
     hardware = detect_hardware()
     results: list[dict[str, Any]] = []
 
+    planned_ids = plan_step_ids(commands)
+    plan_file = run_dir / ".mcitlib" / "plan.json"
+    outputs_file = run_dir / ".mcitlib" / "outputs.json"
+    prev_plan_ids: list[str] | None = None
+    if plan_file.is_file():
+        try:
+            saved_plan = json.loads(plan_file.read_text(encoding="utf-8"))
+            if isinstance(saved_plan, dict) and isinstance(saved_plan.get("step_ids"), list):
+                prev_plan_ids = [str(item) for item in saved_plan["step_ids"]]
+        except (OSError, ValueError):
+            prev_plan_ids = []
+    output_owners: dict[str, str] = {}
+    if outputs_file.is_file():
+        try:
+            saved_owners = json.loads(outputs_file.read_text(encoding="utf-8"))
+            if isinstance(saved_owners, dict):
+                output_owners = {str(k): str(v) for k, v in saved_owners.items()}
+        except (OSError, ValueError):
+            output_owners = {}
+    _atomic_write_json(plan_file, {"schema_version": 1, "step_ids": planned_ids})
+
     def emit(status: str, index: int, command: Command, identity: str, **details: Any) -> None:
         if on_event:
             on_event({"status": status, "index": index, "id": identity, "task": command.task_id,
                       "kind": command.kind, "sequence": command.sequence, "command": command.as_dict(), **details})
 
+    upstream_reran = False
     for batch in _parallel_batches(commands):
         pending: list[_Step] = []
         for index, command in batch:
-            identity = _step_identity(command)
+            identity = planned_ids[index]
             prior_markers = [markers / f"{identity}.json", *markers.glob(f"{identity}-*.json")]
-            if resume and any(marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("status")
-                              == "completed" for marker in prior_markers):
+            active_plan_match = (
+                prev_plan_ids is None
+                or (index < len(prev_plan_ids) and prev_plan_ids[index] == identity)
+            )
+            if (
+                resume
+                and not upstream_reran
+                and active_plan_match
+                and _outputs_exist_and_owned(command, identity, repo_root, output_owners)
+                and any(
+                    marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("status") == "completed"
+                    for marker in prior_markers
+                )
+            ):
                 results.append({"index": index, "id": identity, "status": "skipped"})
                 emit("skipped", index, command, identity)
                 continue
@@ -900,6 +1034,7 @@ def execute_commands(
             emit("started", index, command, identity, log=str(step.log), executed_argv=step.executed_argv)
         if not pending:
             continue
+        upstream_reran = True
         if len(pending) == 1:
             codes = [pending[0].pump()]
         else:
@@ -922,6 +1057,14 @@ def execute_commands(
                 markers / f"{step.identity}-{step.attempt}.json",
                 _enrich_marker_payload(step, status, code, validation_error, hardware),
             )
+            for out_path in _command_output_paths(step.command, repo_root):
+                key = str(out_path.resolve()) if out_path.exists() else str(out_path)
+                if status == "completed":
+                    output_owners[key] = step.identity
+                else:
+                    output_owners.pop(key, None)
+                    output_owners.pop(str(out_path), None)
+            _atomic_write_json(outputs_file, output_owners)
             results.append({"index": step.index, "id": step.identity, "status": status, "return_code": code})
             if status == "failed":
                 failed.append((step, validation_error or f"exit {code}"))
@@ -931,6 +1074,7 @@ def execute_commands(
             efficiency_context=efficiency_context,
             persist_step_records=persist_step_records,
             expected_steps=len(commands),
+            expected_step_ids=planned_ids,
         )
         if failed:
             first, reason = failed[0]
@@ -944,6 +1088,7 @@ def execute_commands(
         efficiency_context=efficiency_context,
         persist_step_records=persist_step_records,
         expected_steps=len(commands),
+        expected_step_ids=planned_ids,
     )
     return results
 

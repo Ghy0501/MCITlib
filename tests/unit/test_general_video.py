@@ -3,6 +3,7 @@
 """Unified general video benchmark planning, CLI routing, and deterministic MC/mixed scoring tests."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -69,15 +70,30 @@ def test_score_mcqa_and_mixed(tmp_path: Path) -> None:
     # Mixed pending OE judge
     mixed_pending = score_mixed(q_path, a_path, p_path, out_path, skip_oe_judge=True)
     assert mixed_pending["oe_pending"] is True
+    assert mixed_pending["overall_accuracy"] is None
     assert mixed_pending["mc"]["correct"] == 1
     oe_file = p_path.parent / "oe" / "predictions.jsonl"
     assert oe_file.is_file() and len(oe_file.read_text().splitlines()) == 1
 
-    # Simulate completed native-score/results.txt for OE and re-aggregate
+    # Simulate completed native-score/results.txt WITHOUT source_meta.json -> must stay pending (unverified)
     res_dir = oe_file.parent / "native-score"
     res_dir.mkdir(parents=True, exist_ok=True)
     (res_dir / "results.txt").write_text(
         "Original Average Score (0-5): 4.0000\nNormalized Average Score (0-100): 80.0000\nNumber of samples: 1\n",
+        encoding="utf-8",
+    )
+    mixed_unverified = score_mixed(q_path, a_path, p_path, out_path, skip_oe_judge=True)
+    assert mixed_unverified["oe_pending"] is True
+    assert mixed_unverified["overall_accuracy"] is None
+
+    # With matching source_meta.json (as written by judge_service.py), aggregate verified OE score
+    (res_dir / "source_meta.json").write_text(
+        json.dumps({
+            "schema_version": 1,
+            "predictions_sha256": hashlib.sha256(oe_file.read_bytes()).hexdigest(),
+            "expected_count": 1,
+            "question_ids": ["q3"],
+        }),
         encoding="utf-8",
     )
     mixed_done = score_mixed(q_path, a_path, p_path, out_path, skip_oe_judge=True)
@@ -167,8 +183,11 @@ def test_select_video_general_expert_mapping_and_fallbacks() -> None:
     assert select_video_general_expert("A: movie expert", all_tasks) == (4, "A", None)
     # Unavailable expert (task 8) falls back to latest available (3)
     assert select_video_general_expert("B", [1, 2, 3]) == (3, "B", "unavailable_expert")
-    # Empty and unparsed outputs fall back to latest available
+    # Empty, ambiguous, and unparsed outputs fall back to latest available
     assert select_video_general_expert("   ", [1, 2, 3]) == (3, None, "empty_output")
+    assert select_video_general_expert("BAD", all_tasks) == (8, None, "unparsed_router_output")
+    assert select_video_general_expert("B/A", all_tasks) == (8, None, "unparsed_router_output")
+    assert select_video_general_expert("A or B", all_tasks) == (8, None, "unparsed_router_output")
     assert select_video_general_expert("I think it is sports", [1, 2, 3]) == (3, None, "unparsed_router_output")
 
 

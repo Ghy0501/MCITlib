@@ -114,6 +114,9 @@ GENERAL_VIDEO_BENCHMARK = BenchmarkSpec(
     ("MVBench", "NExT-QA", "LongVideoBench", "MMBench-Video", "MMVU"),
 )
 
+CONTINUAL_BENCHMARKS = (*BENCHMARKS, CL_VISTA)
+GENERAL_SUITES = (GENERAL_BENCHMARK, GENERAL_VIDEO_BENCHMARK)
+
 
 def _key(value: str) -> str:
     return value.strip().lower().replace("-", "_")
@@ -140,13 +143,9 @@ def get_benchmark(value: str) -> BenchmarkSpec:
     key = _key(value)
     aliases = {"dcl": "mllm_dcl", "acl": "mllm_acl", "cvu": "cl_vista"}
     key = aliases.get(key, key)
-    for spec in (*BENCHMARKS, CL_VISTA):
+    for spec in (*CONTINUAL_BENCHMARKS, *GENERAL_SUITES):
         if key in {_key(spec.id), _key(spec.v3_name)}:
             return spec
-    if key in {_key(GENERAL_BENCHMARK.id), _key(GENERAL_BENCHMARK.v3_name)}:
-        return GENERAL_BENCHMARK
-    if key in {_key(GENERAL_VIDEO_BENCHMARK.id), _key(GENERAL_VIDEO_BENCHMARK.v3_name)}:
-        return GENERAL_VIDEO_BENCHMARK
     raise KeyError(f"unknown benchmark: {value}")
 
 

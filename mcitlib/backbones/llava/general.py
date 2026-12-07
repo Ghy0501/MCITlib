@@ -70,7 +70,13 @@ def build_general_commands(
     source = get_benchmark(source_benchmark)
     if source.id not in {"ucit", "mllm_dcl", "mllm_acl"}:
         raise ValueError("general evaluation source benchmark must be one of: ucit, mllm_dcl, mllm_acl")
-    after_task = after_task or len(source.tasks)
+    if after_task is None:
+        after_task = len(source.tasks)
+    elif isinstance(after_task, bool) or not isinstance(after_task, int) or not (1 <= after_task <= len(source.tasks)):
+        raise ValueError(
+            f"image general evaluation --after-task must be in 1..{len(source.tasks)} for {source.id} "
+            f"(got {after_task!r}; --after-task 0 base-model mode is only supported for general_video)"
+        )
     method = get_method(method_id)
     values = load_layered_config(config_root, backbone_id, source.id, method.id, task_id=after_task)
     eval_config = values.get("eval_config", {})

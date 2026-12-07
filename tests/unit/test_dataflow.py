@@ -36,19 +36,34 @@ def paths(tmp_path_factory) -> PathResolver:
     return PathResolver.from_file(config, repo_root=Path(__file__).resolve().parents[2])
 
 
-def _gaps(repo_root: Path, paths: PathResolver, method: str, benchmark: str, sequence: str):
+def _gaps(
+    repo_root: Path,
+    paths: PathResolver,
+    method: str,
+    benchmark: str,
+    sequence: str,
+    *,
+    validation_fixes: bool = True,
+):
     roots = (str(paths.paths.model_root), str(paths.paths.data_root))
-    commands = build_sequence_commands(repo_root / "configs", "llava", method, benchmark, paths=paths, sequence=sequence)
+    commands = build_sequence_commands(
+        repo_root / "configs", "llava", method, benchmark,
+        paths=paths, sequence=sequence, validation_fixes=validation_fixes,
+    )
     if get_method(method).separate_train_and_infer:
         # ModalPrompt: `mcitlib train` only trains; `mcitlib eval` runs afterwards on its output.
         spec = get_benchmark(benchmark)
         for task_id in range(1, len(spec.tasks) + 1):
             commands += build_sequence_commands(
-                repo_root / "configs", "llava", method, benchmark, paths=paths, task_id=task_id, only_eval=True,
+                repo_root / "configs", "llava", method, benchmark,
+                paths=paths, task_id=task_id, only_eval=True, validation_fixes=validation_fixes,
             )
     before: tuple[str, ...] = ()
     if sequence == "router":
-        ordinary = build_sequence_commands(repo_root / "configs", "llava", method, benchmark, paths=paths)
+        ordinary = build_sequence_commands(
+            repo_root / "configs", "llava", method, benchmark,
+            paths=paths, validation_fixes=validation_fixes,
+        )
         before = tuple(produced_paths(ordinary))
     return find_gaps(commands, roots, before)
 
@@ -66,29 +81,40 @@ def _all(repo_root: Path):
 
 
 def test_only_the_documented_v3_gaps_exist(repo_root: Path, paths: PathResolver) -> None:
-    found: dict[tuple[str, str, str], dict[str, int]] = {}
+    found_default: dict[tuple[str, str, str], dict[str, int]] = {}
+    found_legacy: dict[tuple[str, str, str], dict[str, int]] = {}
     for method, benchmark, sequence in _all(repo_root):
-        gaps = _gaps(repo_root, paths, method, benchmark, sequence)
-        if gaps:
-            counts: dict[str, int] = {}
-            for gap in gaps:
-                counts[gap.flag] = counts.get(gap.flag, 0) + 1
-            found[(method, benchmark, sequence)] = counts
-    assert found == KNOWN_V3_GAPS, "\n".join(f"{key}: {value}" for key, value in sorted(found.items()))
+        for target, vf in ((found_default, True), (found_legacy, False)):
+            gaps = _gaps(repo_root, paths, method, benchmark, sequence, validation_fixes=vf)
+            if gaps:
+                counts: dict[str, int] = {}
+                for gap in gaps:
+                    counts[gap.flag] = counts.get(gap.flag, 0) + 1
+                target[(method, benchmark, sequence)] = counts
+    assert found_default == {}, "\n".join(f"{key}: {value}" for key, value in sorted(found_default.items()))
+    assert found_legacy == KNOWN_V3_GAPS, "\n".join(f"{key}: {value}" for key, value in sorted(found_legacy.items()))
 
 
 def test_ar5_gap_disappears_when_the_task2_output_dir_is_corrected(repo_root: Path, paths: PathResolver) -> None:
-    """Documents what AR-5 fixes: with Task2_llava written, ModalPrompt x UCIT closes."""
-    commands = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", "ucit", paths=paths)
+    """Documents what AR-5 fixes: default v4 writes Task2_llava; legacy mode retains Task1_llava."""
+    roots = (str(paths.paths.model_root), str(paths.paths.data_root))
+    default_cmds = build_sequence_commands(repo_root / "configs", "llava", "modalprompt", "ucit", paths=paths)
+    default_train2 = next(c for c in default_cmds if c.kind == "train" and c.task_id == 2)
+    assert default_train2.argv[default_train2.argv.index("--output_dir") + 1].endswith("Task2_llava")
+    assert find_gaps(default_cmds, roots) == []
+
+    commands = build_sequence_commands(
+        repo_root / "configs", "llava", "modalprompt", "ucit", paths=paths, validation_fixes=False,
+    )
     if get_method("modalprompt").separate_train_and_infer:
         for task_id in range(1, len(get_benchmark("ucit").tasks) + 1):
             commands += build_sequence_commands(
-                repo_root / "configs", "llava", "modalprompt", "ucit", paths=paths, task_id=task_id, only_eval=True,
+                repo_root / "configs", "llava", "modalprompt", "ucit",
+                paths=paths, task_id=task_id, only_eval=True, validation_fixes=False,
             )
     for command in commands:
         if command.kind == "train" and command.task_id == 2:
             index = command.argv.index("--output_dir") + 1
             assert command.argv[index].endswith("Task1_llava"), "v3 value changed; update AR-5 note"
             command.argv[index] = command.argv[index][: -len("Task1_llava")] + "Task2_llava"
-    roots = (str(paths.paths.model_root), str(paths.paths.data_root))
     assert find_gaps(commands, roots) == []

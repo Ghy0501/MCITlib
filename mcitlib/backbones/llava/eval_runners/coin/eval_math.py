@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2025-2026 MCITlib authors
+import ast
+import hashlib
 import os
 import argparse
 import json
+from pathlib import Path
 import re
 import pickle
 import numpy as np
@@ -15,14 +18,52 @@ import os.path as osp
 import time
 from typing import Callable, Iterable
 
+def _safe_parse_list(value, *, strict=False):
+    """Parse a serialized Python/JSON list safely without eval()."""
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    if isinstance(value, str):
+        text = value.strip()
+        for parser in (json.loads, ast.literal_eval):
+            try:
+                parsed = parser(text)
+            except (ValueError, SyntaxError, TypeError):
+                continue
+            if isinstance(parsed, (list, tuple)):
+                return list(parsed)
+            if strict:
+                raise ValueError(f'Expected list literal, got {type(parsed).__name__}')
+            return [parsed]
+        if strict:
+            raise ValueError(f'Invalid list literal: {value!r}')
+        return [value]
+    if strict:
+        raise ValueError(f'Expected list or string, got {type(value).__name__}')
+    return [value]
+
+
+def _normalize_freeform(value, answer_type=None):
+    if value is None:
+        return None
+    if isinstance(value, float) and np.isnan(value):
+        return None
+    if answer_type == 'list':
+        try:
+            parsed = _safe_parse_list(value, strict=True)
+            return [str(item).strip() for item in parsed]
+        except ValueError:
+            return str(value).strip()
+    return str(value).strip()
+
+
 def MathVista_auxeval(model, line):
     prompt = build_mathvista_gpt4_prompt(line)
     # import pdb; pdb.set_trace()
     log = ''
     retry = 5
-    if post_check(line, prefetch=True):
-        res = post_check(line, prefetch=True)
-        return dict(log='Prefetch succeed', res=res)
+    prefetched = post_check(line, prefetch=True)
+    if prefetched is not False:
+        return dict(log='Prefetch succeed', res=prefetched)
     for i in range(retry):
         prediction = line['prediction']
         res = model.generate(prompt, temperature=i * 0.5)
@@ -34,34 +75,38 @@ def MathVista_auxeval(model, line):
             return dict(log=log, res=res)
     log += 'All 5 retries failed.\n'
     return dict(log=log, res='')
+
+
 def post_check(line, prefetch=False):
     res = None
     ans = line['answer']
     response = line['prediction'] if prefetch else line['res']
+    if response is None or (isinstance(response, float) and np.isnan(response)):
+        return False
     try:
         if line['question_type'] == 'multi_choice':
             ans = line['answer_option']
-            choices = list_to_dict(eval(line['choices']))
+            choices = list_to_dict(_safe_parse_list(line['choices'], strict=True))
             res = can_infer(response, choices)
             if prefetch:
-                return res
+                return res if res is not False and res is not None else False
         else:
-            if line['answer_type'] == 'integer':
+            answer_type = line.get('answer_type') if hasattr(line, 'get') else line['answer_type']
+            if answer_type == 'integer':
                 res = int(response)
                 ans = int(line['answer'])
-            elif line['answer_type'] == 'float':
+            elif answer_type == 'float':
                 res = float(response)
                 ans = float(line['answer'])
             else:
-                res = str(res)
-                ans = str(ans)
-    except ValueError:
-        pass
-
-    if res == ans:
-        return res if prefetch else True
-    else:
+                res = _normalize_freeform(response, answer_type=answer_type)
+                ans = _normalize_freeform(ans, answer_type=answer_type)
+    except (ValueError, TypeError):
         return False
+
+    if res is not None and res == ans:
+        return res if prefetch else True
+    return False
 
 import logging
 logging.basicConfig(
@@ -253,10 +298,7 @@ def MathVista_acc(result_file):
         item = data.iloc[i]
         cate = item['task']
         tot['Overall'] += 1
-        try:
-            skills = eval(item['skills'])
-        except SyntaxError:
-            skills = [item['skills']]
+        skills = _safe_parse_list(item['skills'], strict=False)
         for skill in skills:
             if skill not in skill_list:
                 skill_list.append(skill)
@@ -345,31 +387,21 @@ def load_env():
 def get_args():
     parser = argparse.ArgumentParser()
     parser.add_argument('--result-file', type=str, default='results/llava_v1.5_7b_MathVista_MINI-new.xlsx')
+    parser.add_argument('--predictions-file', type=str, default=None)
+    parser.add_argument('--question-file', type=str, default=None)
+    parser.add_argument('--template-xlsx', type=str, default='llava_v1.5_7b_MathVista_MINI.xlsx')
     # parser.add_argument('--output-dir', type=str, default='./LLaVA/results/CoIN_slim_new_0.8/OCRVQA/Finetune')
     return parser.parse_args()
 
 def build_judge(**kwargs):
+    from ._judge_config import MATH_JUDGE_MODEL_MAP
     from .api import OpenAIWrapper
     model = kwargs.pop('model', None)
     kwargs.pop('nproc', None)
     load_env()
-    LOCAL_LLM = os.environ.get('LOCAL_LLM', None)
-    if LOCAL_LLM is None:
-        model_map = {
-            'gpt-4-turbo': 'gpt-4-1106-preview',
-            'gpt-4-0613': 'gpt-4-0613',
-            'gpt-4-0125': 'gpt-4-0125-preview',
-            'gpt-4-0409': 'gpt-4-turbo-2024-04-09',
-            'chatgpt-1106': 'gpt-3.5-turbo-1106',
-            'chatgpt-0125': 'gpt-3.5-turbo-0125',
-            'gpt-4o': 'gpt-4o-2024-05-13',
-            'gpt-4o-0806': 'gpt-4o-2024-08-06',
-            'gpt-4o-mini': 'gpt-4o-mini-2024-07-18',
-            'qwen-7b': 'Qwen/Qwen2.5-7B-Instruct',
-            'qwen-72b': 'Qwen/Qwen2.5-72B-Instruct',
-            'deepseek': 'deepseek-ai/DeepSeek-V2.5',
-        }
-        model_version = model_map[model]
+    LOCAL_LLM = (os.environ.get('LOCAL_LLM') or '').strip()
+    if not LOCAL_LLM:
+        model_version = MATH_JUDGE_MODEL_MAP[model]
     else:
         model_version = LOCAL_LLM
         
@@ -437,18 +469,238 @@ def track_progress_rich(
         dump(res, save)
     return results
 
-def evaluate(eval_file, **judge_kwargs):
+MATHVISTA_SCORER_VERSION = 'mathvista_v2'
 
-        model = judge_kwargs['model']
+
+def _parse_mathvista_row_index(question_id) -> int:
+    raw = str(question_id).strip()
+    if not raw:
+        raise ValueError('Empty MathVista question_id')
+    stripped = raw.removeprefix('testmini_')
+    try:
+        return int(stripped)
+    except ValueError as err:
+        raise ValueError(f'Invalid MathVista question_id: {question_id!r}') from err
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f'.{path.name}.partial.{os.getpid()}')
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    os.replace(tmp, path)
+
+
+def assemble_mathvista_dataframe(template_df, rows, *, expected_question_ids=None):
+    """Fill a clean copy of the MathVista template with zero stale template predictions."""
+    excel = template_df.copy(deep=True)
+    excel['prediction'] = pd.NA
+
+    seen_qids: set[str] = set()
+    filled_rows: dict[int, str] = {}
+    ordered_row_indices: list[int] = []
+    for row in rows:
+        if not isinstance(row, dict) or 'question_id' not in row or 'text' not in row:
+            raise ValueError(f'Invalid MathVista prediction record: {row!r}')
+        qid = str(row['question_id'])
+        if qid in seen_qids:
+            raise ValueError(f'Duplicate MathVista question_id: {qid}')
+        seen_qids.add(qid)
+        row_idx = _parse_mathvista_row_index(qid)
+        if row_idx not in excel.index:
+            raise KeyError(f'MathVista question_id {qid!r} maps to row {row_idx}, outside template index')
+        if row_idx in filled_rows:
+            raise ValueError(
+                f'Multiple MathVista question_ids ({filled_rows[row_idx]!r}, {qid!r}) map to template row {row_idx}'
+            )
+        filled_rows[row_idx] = qid
+        ordered_row_indices.append(row_idx)
+        excel.at[row_idx, 'prediction'] = row['text']
+
+    if expected_question_ids is not None:
+        expected_list = [str(qid) for qid in expected_question_ids]
+        if not expected_list:
+            raise ValueError('Expected MathVista question_id list is empty')
+        expected_set = set(expected_list)
+        if len(expected_set) != len(expected_list):
+            raise ValueError('Expected MathVista question_id list contains duplicates')
+        missing = sorted(expected_set - seen_qids)
+        extra = sorted(seen_qids - expected_set)
+        if missing or extra:
+            raise ValueError(
+                f'MathVista prediction question_id mismatch: missing={len(missing)} '
+                f'(e.g. {missing[:3]}), unexpected={len(extra)} (e.g. {extra[:3]})'
+            )
+        expected_indices = [_parse_mathvista_row_index(qid) for qid in expected_list]
+        if len(set(expected_indices)) != len(expected_indices):
+            raise ValueError('Expected MathVista question_ids map to duplicate template rows')
+        return excel.loc[expected_indices].reset_index(drop=True)
+
+    if len(filled_rows) != len(excel):
+        missing_count = len(excel) - len(filled_rows)
+        raise ValueError(
+            f'Incomplete MathVista predictions: filled {len(filled_rows)} of {len(excel)} template rows '
+            f'({missing_count} missing); refusing to score with stale template predictions'
+        )
+    return excel
+
+
+def _load_expected_question_ids(question_file) -> list[str] | None:
+    if question_file is None:
+        return None
+    qpath = Path(question_file)
+    questions = json.loads(qpath.read_text(encoding='utf-8'))
+    if not isinstance(questions, list):
+        raise ValueError(f'Expected JSON list in question file: {qpath}')
+    return [str(item['question_id']) for item in questions]
+
+
+def _read_jsonl_rows(path: Path) -> list[dict]:
+    rows = []
+    with path.open('r', encoding='utf-8') as handle:
+        for line in handle:
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+
+def rebuild_mathvista_excel_from_jsonl(
+    eval_file,
+    predictions_file,
+    template_xlsx='llava_v1.5_7b_MathVista_MINI.xlsx',
+    *,
+    question_file=None,
+    expected_question_ids=None,
+):
+    """Assemble an explicit merged JSONL prediction file cleanly into result.xlsx."""
+    pred_path = Path(predictions_file)
+    if not pred_path.is_file():
+        raise FileNotFoundError(f'MathVista predictions JSONL not found: {pred_path}')
+    template_path = Path(template_xlsx)
+    if not template_path.is_file():
+        raise FileNotFoundError(f'MathVista template workbook not found: {template_path}')
+    if expected_question_ids is None and question_file is not None:
+        expected_question_ids = _load_expected_question_ids(question_file)
+    template_df = pd.read_excel(template_path)
+    rows = _read_jsonl_rows(pred_path)
+    excel = assemble_mathvista_dataframe(template_df, rows, expected_question_ids=expected_question_ids)
+    target = Path(eval_file)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = target.with_name(f'.{target.stem}.partial.{os.getpid()}{target.suffix}')
+    excel.to_excel(tmp_out, index=False)
+    os.replace(tmp_out, target)
+    return True
+
+
+def rebuild_mathvista_excel_from_chunks(
+    eval_file,
+    chunk_files,
+    template_xlsx='llava_v1.5_7b_MathVista_MINI.xlsx',
+    *,
+    question_file=None,
+    expected_question_ids=None,
+):
+    """Assemble an explicit list of chunk JSONL files into result.xlsx without directory guessing."""
+    paths = [Path(item) for item in chunk_files]
+    if not paths:
+        raise ValueError('chunk_files must be a non-empty explicit list of chunk JSONL paths')
+    missing = [str(p) for p in paths if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(f'Missing MathVista chunk files: {", ".join(missing)}')
+    template_path = Path(template_xlsx)
+    if not template_path.is_file():
+        raise FileNotFoundError(f'MathVista template workbook not found: {template_path}')
+    if expected_question_ids is None and question_file is not None:
+        expected_question_ids = _load_expected_question_ids(question_file)
+    rows = []
+    for path in paths:
+        rows.extend(_read_jsonl_rows(path))
+    template_df = pd.read_excel(template_path)
+    excel = assemble_mathvista_dataframe(template_df, rows, expected_question_ids=expected_question_ids)
+    target = Path(eval_file)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_out = target.with_name(f'.{target.stem}.partial.{os.getpid()}{target.suffix}')
+    excel.to_excel(tmp_out, index=False)
+    os.replace(tmp_out, target)
+    return True
+
+
+def _cell_for_hash(value) -> str:
+    if value is None:
+        return '<NULL>'
+    if isinstance(value, float) and np.isnan(value):
+        return '<NULL>'
+    return str(value)
+
+
+def _eval_input_fingerprint(data, judge_model, *, endpoint=''):
+    hasher = hashlib.sha256()
+    hasher.update(f'{MATHVISTA_SCORER_VERSION}\0{judge_model}\0{endpoint}\0'.encode('utf-8'))
+    fields = ('index', 'prediction', 'answer', 'question', 'choices', 'answer_type', 'question_type', 'task', 'skills')
+    present = [col for col in fields if col in data.columns]
+    hasher.update((','.join(present) + '\n').encode('utf-8'))
+    for idx in range(len(data)):
+        row = data.iloc[idx]
+        values = [_cell_for_hash(row[col]) for col in present]
+        hasher.update((json.dumps(values, ensure_ascii=False) + '\n').encode('utf-8'))
+    return hasher.hexdigest()
+
+
+def evaluate(
+    eval_file,
+    *,
+    predictions_file=None,
+    question_file=None,
+    template_xlsx='llava_v1.5_7b_MathVista_MINI.xlsx',
+    **judge_kwargs,
+):
+        if predictions_file is not None:
+            rebuild_mathvista_excel_from_jsonl(
+                eval_file,
+                predictions_file,
+                template_xlsx=template_xlsx,
+                question_file=question_file,
+            )
+        from ._judge_config import resolve_math_judge_config
+
+        load_env()
+        model_name = judge_kwargs['model']
+        judge_cfg = resolve_math_judge_config(model=model_name, api_base=judge_kwargs.get('api_base'))
+        effective_model = judge_cfg['effective_model']
+        sanitized_endpoint = judge_cfg['sanitized_api_base']
+
         suffix = eval_file.split('.')[-1]
-        storage = eval_file.replace(f'.{suffix}', f'_{model}.xlsx')
-        tmp_file = eval_file.replace(f'.{suffix}', f'_{model}.pkl')
+        storage = eval_file.replace(f'.{suffix}', f'_{model_name}.xlsx')
+        tmp_file = eval_file.replace(f'.{suffix}', f'_{model_name}.pkl')
+        meta_file = eval_file.replace(f'.{suffix}', f'_{model_name}.meta.json')
         nproc = judge_kwargs.pop('nproc', 50)
         # nproc = 1
 
+        data = load(eval_file)
+        if 'prediction' not in data.columns:
+            raise ValueError(f'MathVista workbook missing prediction column: {eval_file}')
+        fingerprint = _eval_input_fingerprint(data, effective_model, endpoint=sanitized_endpoint)
+        meta_payload = {
+            'scorer_version': MATHVISTA_SCORER_VERSION,
+            'fingerprint': fingerprint,
+            'judge_model': model_name,
+            'effective_model': effective_model,
+            'endpoint': sanitized_endpoint,
+            'samples': len(data),
+        }
+        cache_valid = False
+        if osp.exists(meta_file):
+            try:
+                saved = json.loads(Path(meta_file).read_text(encoding='utf-8'))
+                cache_valid = saved.get('fingerprint') == fingerprint
+            except (OSError, ValueError):
+                cache_valid = False
+        if not cache_valid:
+            for stale in (storage, tmp_file):
+                if osp.exists(stale):
+                    os.remove(stale)
+            _atomic_write_json(Path(meta_file), meta_payload)
+
         if not osp.exists(storage):
-            data = load(eval_file)
-            # import pdb; pdb.set_trace()
             model = build_judge(max_tokens=128, **judge_kwargs)
             # assert model.working(), ('MathVista evaluation requires a working OPENAI API\n' + DEBUG_MESSAGE)
             lt = len(data)
@@ -479,6 +731,7 @@ def evaluate(eval_file, **judge_kwargs):
             data['res'] = [ans[idx]['res'] for idx in data['index']]
             data['log'] = [ans[idx]['log'] for idx in data['index']]
             dump(data, storage)
+            _atomic_write_json(Path(meta_file), meta_payload)
 
         score = MathVista_acc(storage)
         score_pth = storage.replace('.xlsx', '_score.csv')
@@ -580,4 +833,10 @@ if __name__ == "__main__":
 
     if args.result_file is not None:
         kwargs={'verbose': True, 'retry': 3, 'model': 'gpt-4o-mini'}
-        evaluate(args.result_file, **kwargs)
+        evaluate(
+            args.result_file,
+            predictions_file=args.predictions_file,
+            question_file=args.question_file,
+            template_xlsx=args.template_xlsx,
+            **kwargs,
+        )

@@ -70,13 +70,65 @@ ROUTER_LABEL_TO_TASK_ID: dict[str, dict[str, int]] = {
     "mllm_acl": {"A": 1, "B": 3, "C": 2, "D": 4},
 }
 
-_LEADING_LETTER_RE = re.compile(r"^\(?([A-F])\)?(?:\s|[).,;:!?]|$)")
-
 
 def build_router_user_message(benchmark: str, raw_question: str) -> str:
     """Wrap a question exactly as the corresponding v3 router script does."""
     question = (raw_question or "").strip()
     return f"{ROUTING_PROMPTS[benchmark]}{question}\n{PROMPT_AFTER_QUESTION}"
+
+
+_EXACT_LETTER_RE = re.compile(r"^[\s(\[\"'`]*([A-H])[\s)\].:,;!?\"'`]*$")
+_LABELED_LETTER_RE = re.compile(r"^\(?([A-H])\)?(?:\s*[:.)\-]\s*)(.*)$", re.DOTALL)
+_INLINE_OPTION_RE = re.compile(r"(?:^|[\s,;/|(\-])\(?([A-H])\)?\s*[:.)](?:\s|$)")
+_CONJUNCTION_OPTION_RE = re.compile(r"(?:^|\s)(?:OR|AND|VS\.?|/|\\|-)\s*\(?([A-H])\)?(?:\b|$)")
+
+
+def parse_single_router_label(raw_text: str, valid_labels: set[str] | frozenset[str] | dict[str, int]) -> str | None:
+    """Parse an unambiguous single router choice label (allows explanation, rejects multi-candidate replies)."""
+    text = (raw_text or "").strip().upper()
+    if not text:
+        return None
+    allowed = {str(lbl).upper() for lbl in valid_labels}
+
+    exact = _EXACT_LETTER_RE.fullmatch(text)
+    if exact:
+        return exact.group(1) if exact.group(1) in allowed else None
+
+    labeled = _LABELED_LETTER_RE.match(text)
+    if not labeled:
+        return None
+    first = labeled.group(1)
+    if first not in allowed:
+        return None
+    rest = labeled.group(2).strip()
+    if not rest:
+        return first
+
+    # Reject if remainder is itself another valid candidate label (e.g. "A - B", "A: B")
+    rest_exact = _EXACT_LETTER_RE.fullmatch(rest)
+    if rest_exact and rest_exact.group(1) in allowed:
+        return None
+
+    # Reject if any subsequent line introduces another valid option (e.g. "A) movie\nB) sports")
+    for line in text.splitlines()[1:]:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        m_exact = _EXACT_LETTER_RE.fullmatch(stripped)
+        if m_exact and m_exact.group(1) in allowed and m_exact.group(1) != first:
+            return None
+        m_lbl = _LABELED_LETTER_RE.match(stripped)
+        if m_lbl and m_lbl.group(1) in allowed and m_lbl.group(1) != first:
+            return None
+
+    # Reject inline secondary candidate options (e.g. "A) movie, B) sports" or "A: either A or B")
+    for pattern in (_INLINE_OPTION_RE, _CONJUNCTION_OPTION_RE):
+        for match in pattern.finditer(rest):
+            other = match.group(1)
+            if other in allowed and other != first:
+                return None
+
+    return first
 
 
 def select_general_expert(
@@ -92,23 +144,11 @@ def select_general_expert(
         raise ValueError("available_task_ids must be non-empty")
     fallback_tid = available[-1]
     mapping = ROUTER_LABEL_TO_TASK_ID[source_benchmark]
-    valid_letters = "".join(mapping.keys())
 
-    text = (raw_text or "").strip().upper()
-    if not text:
+    if not (raw_text or "").strip():
         return fallback_tid, None, "empty_output"
 
-    matched_label: str | None = None
-    if sum(ch not in valid_letters for ch in text) <= 1:
-        for label in valid_letters:
-            if label in text:
-                matched_label = label
-                break
-    if matched_label is None:
-        match = _LEADING_LETTER_RE.match(text)
-        if match and match.group(1) in mapping:
-            matched_label = match.group(1)
-
+    matched_label = parse_single_router_label(raw_text, mapping)
     if matched_label is None:
         return fallback_tid, None, "unparsed_router_output"
 

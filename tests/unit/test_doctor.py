@@ -82,7 +82,10 @@ def test_ucit_does_not_ask_for_the_judge(repo_root: Path, tmp_path: Path) -> Non
 
 
 def test_known_v3_gap_is_reported_as_a_dataflow_failure(repo_root: Path, tmp_path: Path) -> None:
-    report = run_doctor("mrlora", "mllm_dcl", _server(tmp_path), repo_root, skip_gpu=True, skip_entrypoints=True)
+    report = run_doctor(
+        "mrlora", "mllm_dcl", _server(tmp_path), repo_root,
+        skip_gpu=True, skip_entrypoints=True, validation_fixes=False,
+    )
     dataflow = [check for check in report.checks if check.name == "dataflow"]
     assert dataflow and dataflow[0].status == FAIL and "--discover" in dataflow[0].detail
 

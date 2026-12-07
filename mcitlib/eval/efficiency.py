@@ -573,16 +573,20 @@ def summarize_step_markers(
     *,
     context: dict[str, Any] | None = None,
     expected_steps: int | None = None,
+    expected_step_ids: Sequence[str] | None = None,
     gpu_model_override: str | None = None,
 ) -> dict[str, Any]:
     """Deduplicate step markers and compute wall-clock, GPU-hour, and throughput metrics."""
+    expected_id_set = {str(item) for item in expected_step_ids} if expected_step_ids is not None else None
     failed_excluded = 0
     completed_by_id: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for marker in markers:
+        step_id = str(marker.get("id") or f"idx-{marker.get('index')}-{len(completed_by_id)}")
+        if expected_id_set is not None and step_id not in expected_id_set:
+            continue
         if marker.get("status") != "completed":
             failed_excluded += 1
             continue
-        step_id = str(marker.get("id") or f"idx-{marker.get('index')}-{len(completed_by_id)}")
         completed_by_id[step_id].append(marker)
 
     deduped: list[dict[str, Any]] = []
@@ -632,7 +636,12 @@ def summarize_step_markers(
         final_stage_eval = None
 
     completed_count = len(deduped)
-    complete = (completed_count >= expected_steps) if expected_steps is not None else None
+    if expected_id_set is not None:
+        effective_expected: int | None = len(expected_id_set)
+        complete: bool | None = set(completed_by_id.keys()) == expected_id_set
+    else:
+        effective_expected = expected_steps
+        complete = (completed_count >= expected_steps) if expected_steps is not None else None
     return {
         "schema_version": 1,
         "context": dict(context or {}),
@@ -645,7 +654,7 @@ def summarize_step_markers(
         },
         "completeness": {
             "completed_steps": completed_count,
-            "expected_steps": expected_steps,
+            "expected_steps": effective_expected,
             "complete": complete,
             "failed_attempts_excluded": failed_excluded,
             "duplicate_completed_excluded": duplicate_excluded,
@@ -716,11 +725,31 @@ def load_markers_from_run_dirs(
     return markers
 
 
+def _active_plan_step_ids(run_dirs: Sequence[Path]) -> list[str] | None:
+    if not run_dirs:
+        return None
+    collected: list[str] = []
+    for raw_dir in run_dirs:
+        plan_path = raw_dir / ".mcitlib" / "plan.json"
+        if not plan_path.is_file():
+            return None
+        try:
+            payload = json.loads(plan_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        step_ids = payload.get("step_ids") if isinstance(payload, dict) else None
+        if not isinstance(step_ids, list):
+            return None
+        collected.extend(str(item) for item in step_ids)
+    return collected
+
+
 def efficiency_from_run_dirs(
     run_dirs: Sequence[str | Path],
     *,
     context: dict[str, Any] | None = None,
     expected_steps: int | None = None,
+    expected_step_ids: Sequence[str] | None = None,
     gpu_model_override: str | None = None,
     extra_steps_files: Sequence[str | Path] = (),
 ) -> dict[str, Any]:
@@ -729,12 +758,18 @@ def efficiency_from_run_dirs(
     markers = load_markers_from_run_dirs(dirs, extra_steps_files=extra_steps_files)
     if not markers:
         raise FileNotFoundError(f"no step markers found under: {', '.join(str(d) for d in dirs)}")
+    resolved_step_ids = (
+        list(expected_step_ids)
+        if expected_step_ids is not None
+        else _active_plan_step_ids(dirs)
+    )
     merged_ctx = dict(context or {})
     merged_ctx.setdefault("run_dirs", [str(d) for d in dirs])
     return summarize_step_markers(
         markers,
         context=merged_ctx,
         expected_steps=expected_steps,
+        expected_step_ids=resolved_step_ids,
         gpu_model_override=gpu_model_override,
     )
 

@@ -67,6 +67,21 @@ def _parse_result_text(path: Path) -> float:
     raise ValueError(f"no supported accuracy value in {path}")
 
 
+def _validate_expected_tasks(
+    matrix: list[list[float]],
+    loaded_tasks: list[str],
+    expected_tasks: Sequence[str] | None,
+) -> list[str]:
+    if expected_tasks is None:
+        return loaded_tasks
+    expected = list(expected_tasks)
+    if len(matrix) != len(expected):
+        raise ValueError(f"expected {len(expected)} tasks ({expected}) but matrix has {len(matrix)} stages")
+    if loaded_tasks and loaded_tasks != expected:
+        raise ValueError(f"matrix tasks {loaded_tasks} do not match expected benchmark tasks {expected}")
+    return expected
+
+
 def matrix_from_results(root: str | Path, tasks: Sequence[str] | None = None) -> tuple[list[list[float]], list[str]]:
     """Recover A[i][j] from CoIN result directories, requiring every j <= i."""
     root = Path(root)
@@ -74,8 +89,9 @@ def matrix_from_results(root: str | Path, tasks: Sequence[str] | None = None) ->
         candidate = root / filename
         if candidate.is_file():
             payload = json.loads(candidate.read_text(encoding="utf-8"))
-            matrix = payload["matrix"] if isinstance(payload, dict) else payload
-            return _validate_matrix(matrix), list(payload.get("tasks", [])) if isinstance(payload, dict) else []
+            matrix = _validate_matrix(payload["matrix"] if isinstance(payload, dict) else payload)
+            loaded_tasks = list(payload.get("tasks", [])) if isinstance(payload, dict) else []
+            return matrix, _validate_expected_tasks(matrix, loaded_tasks, tasks)
     search_root = root / "each_dataset" if (root / "each_dataset").is_dir() else root
     cells: dict[tuple[int, int], float] = {}
     task_names = list(tasks or [])
@@ -130,9 +146,9 @@ def metrics_from_path(path: str | Path, tasks: Sequence[str] | None = None) -> d
     path = Path(path)
     if path.is_file():
         payload = json.loads(path.read_text(encoding="utf-8"))
-        matrix = payload["matrix"] if isinstance(payload, dict) else payload
-        task_names = list(payload.get("tasks", tasks or [])) if isinstance(payload, dict) else list(tasks or [])
-        matrix = _validate_matrix(matrix)
+        matrix = _validate_matrix(payload["matrix"] if isinstance(payload, dict) else payload)
+        loaded_tasks = list(payload.get("tasks", [])) if isinstance(payload, dict) else []
+        task_names = _validate_expected_tasks(matrix, loaded_tasks, tasks)
     elif path.is_dir():
         if tasks is None:
             from ..registry import BENCHMARKS

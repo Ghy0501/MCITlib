@@ -24,12 +24,23 @@ import math
 import copy
 
 def split_list(lst, n):
-    """Split a list into n (roughly) equal-sized chunks"""
-    chunk_size = math.ceil(len(lst) / n)  # integer division
-    return [lst[i:i+chunk_size] for i in range(0, len(lst), chunk_size)]
+    """Split a list into n balanced chunks, allowing empty trailing chunks when len(lst) < n."""
+    if n <= 0:
+        raise ValueError(f"num_chunks must be positive, got {n}")
+    total = len(lst)
+    base, rem = divmod(total, n)
+    chunks = []
+    start = 0
+    for idx in range(n):
+        size = base + (1 if idx < rem else 0)
+        chunks.append(lst[start:start + size])
+        start += size
+    return chunks
 
 
 def get_chunk(lst, n, k):
+    if not (0 <= k < n):
+        raise IndexError(f"chunk_idx {k} out of range for num_chunks={n}")
     chunks = split_list(lst, n)
     return chunks[k]
 
@@ -98,7 +109,9 @@ def eval_model(cli_args, hooks: RunnerHooks | None = None, *, loader=None):
         questions = json.load(f)
     questions = get_chunk(questions, args.num_chunks, args.chunk_idx)
     answers_file = os.path.expanduser(args.answers_file)
-    os.makedirs(os.path.dirname(answers_file), exist_ok=True)
+    parent = os.path.dirname(answers_file)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     ans_file = open(answers_file, "w")
 
     if 'plain' in model_name and 'finetune' not in model_name.lower() and 'mmtag' not in args.conv_mode:
@@ -106,14 +119,11 @@ def eval_model(cli_args, hooks: RunnerHooks | None = None, *, loader=None):
         print(f'It seems that this is a plain model, but it is not using a mmtag prompt, auto switching to {args.conv_mode}.')
 
     data_loader = create_data_loader(questions, args.image_folder, tokenizer, image_processor, model.config, conv_mode=args.conv_mode)
-    # read results/llava_v1.5_7b_MathVista_MINI.xlsx
-    import pandas
-    excel_ori = pandas.read_excel('llava_v1.5_7b_MathVista_MINI.xlsx') #  a DataFrame
-    excel = copy.deepcopy(excel_ori)
+    write_single_excel = int(args.num_chunks) == 1
+    records = []
     for (input_ids, image_tensor), line in tqdm(zip(data_loader, questions), total=len(questions)):
         idx = line["question_id"]
         cur_prompt = line["text"]
-        id_excel = int(idx.replace("testmini_",""))
         
         input_ids = input_ids.to(device='cuda', non_blocking=True)
         conv = conv_templates[args.conv_mode].copy()
@@ -137,20 +147,37 @@ def eval_model(cli_args, hooks: RunnerHooks | None = None, *, loader=None):
 
         outputs = decode_outputs(tokenizer, input_ids, output_ids, hooks=hooks)
 
-        excel.at[id_excel, 'prediction'] = outputs
         ans_id = shortuuid.uuid()
-        ans_file.write(json.dumps({"question_id": idx,
-                                   "prompt": cur_prompt,
-                                   "text": outputs,
-                                   "answer_id": ans_id,
-                                   "model_id": model_name,
-                                   "metadata": {}}) + "\n")
+        record = {
+            "question_id": idx,
+            "prompt": cur_prompt,
+            "text": outputs,
+            "answer_id": ans_id,
+            "model_id": model_name,
+            "metadata": {},
+        }
+        records.append(record)
+        ans_file.write(json.dumps(record) + "\n")
         # ans_file.flush()
         
     ans_file.close()
 
-    excel.to_excel(args.output_xlsx, index=False)
-    print('Excel saved!')
+    if write_single_excel:
+        import pandas
+        from pathlib import Path
+        from .eval_math import assemble_mathvista_dataframe
+
+        excel_ori = pandas.read_excel('llava_v1.5_7b_MathVista_MINI.xlsx')
+        expected_ids = [str(line["question_id"]) for line in questions]
+        excel = assemble_mathvista_dataframe(excel_ori, records, expected_question_ids=expected_ids)
+        target_xlsx = Path(os.path.expanduser(args.output_xlsx))
+        target_xlsx.parent.mkdir(parents=True, exist_ok=True)
+        tmp_xlsx = target_xlsx.with_name(f".{target_xlsx.stem}.partial.{os.getpid()}{target_xlsx.suffix}")
+        excel.to_excel(tmp_xlsx, index=False)
+        os.replace(tmp_xlsx, target_xlsx)
+        print('Excel saved!')
+    else:
+        print(f'Chunk {args.chunk_idx}/{args.num_chunks} JSONL saved to {answers_file}; Excel will be assembled by eval_math.')
 
 def build_parser(hooks: RunnerHooks | None = None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
