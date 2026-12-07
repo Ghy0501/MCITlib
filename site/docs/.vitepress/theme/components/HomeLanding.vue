@@ -250,7 +250,7 @@ async function copyText(value: string, target: 'cli' | 'bib') {
         </div>
         <pre class="bib-pre"><code>{{ catalog.paper.bibtex }}</code></pre>
         <p class="license-note">
-          Released under the <strong>Apache License 2.0</strong>. Native source files carry SPDX headers, vendored upstream snapshots and source recipes are verified offline via SHA-256 manifests (Apache-2.0 for LLaVA, Video-LLaVA, VideoLLaMA2, PEFT, CoIN, O-LoRA, DGG, and Octopus; MIT for InternVL, SEFE, and PRISM/SAME), and clean-room implementations follow documented upstream provenance (<a :href="withBase('/guide/same_sigma_provenance.html')">provenance notes</a>).
+          Released under the <strong>Apache License 2.0</strong> (<a href="https://github.com/Ghy0501/MCITlib/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">THIRD_PARTY_NOTICES.md</a>). All MCITlib-authored source files carry SPDX headers; bundled third-party components retain original licenses (Apache-2.0 for LLaVA, PEFT, and CoIN, plus Video-LLaVA and VideoLLaMA2 source recipes; MIT for InternVL/InternViT, SEFE, and PRISM/SAME), while O-LoRA (upstream MIT), DGG, Octopus, PCLR, and SiGMA are implemented within MCITlib without redistributing upstream source files (<a :href="withBase('/guide/same_sigma_provenance.html')">provenance notes</a>).
         </p>
       </div>
     </section>

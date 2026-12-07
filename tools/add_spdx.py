@@ -18,6 +18,10 @@ VUE_HEADER = (
     "<!-- SPDX-License-Identifier: Apache-2.0 -->\n"
     "<!-- Copyright (c) 2025-2026 MCITlib authors -->\n"
 )
+CSS_HEADER = (
+    "/* SPDX-License-Identifier: Apache-2.0 */\n"
+    "/* Copyright (c) 2025-2026 MCITlib authors */\n"
+)
 SKIP_PARTS = frozenset({"__pycache__", "node_modules", "dist", "cache"})
 
 
@@ -26,6 +30,8 @@ def _header_for(path: Path) -> str:
         return TS_HEADER
     if path.suffix == ".vue":
         return VUE_HEADER
+    if path.suffix == ".css":
+        return CSS_HEADER
     return PY_HEADER
 
 
@@ -37,7 +43,7 @@ def owned_files(root: Path) -> list[Path]:
             files.extend(p for p in base.rglob("*.py") if not (SKIP_PARTS & set(p.parts)))
     site_vp = root / "site" / "docs" / ".vitepress"
     if site_vp.exists():
-        for ext in ("*.ts", "*.mts", "*.vue"):
+        for ext in ("*.ts", "*.mts", "*.vue", "*.css"):
             files.extend(p for p in site_vp.rglob(ext) if not (SKIP_PARTS & set(p.parts)))
     return sorted(files)
 

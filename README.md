@@ -328,7 +328,7 @@ See [`docs/ci.md`](docs/ci.md) for the full CI matrix.
 
 ## Citation & License
 
-MCITlib accompanies [**Multimodal Continual Instruction Tuning Library and Benchmark**](https://arxiv.org/abs/2508.07307) (`arXiv:2508.07307`) and is released under the [Apache-2.0 License](LICENSE).
+MCITlib accompanies [**Multimodal Continual Instruction Tuning Library and Benchmark**](https://arxiv.org/abs/2508.07307) (`arXiv:2508.07307`) and is released under the [Apache-2.0 License](LICENSE). Third-party upstream licenses, source acquisition recipes, and method provenance are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 <details>
 <summary>BibTeX (MCITlib &amp; CL-VISTA)</summary>
