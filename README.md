@@ -7,7 +7,13 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2508.07307-b31b1b.svg)](https://arxiv.org/abs/2508.07307)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10-3776AB.svg)](pyproject.toml)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-EE4C2C.svg)](envs/image-common.txt)
+[![Runtime Profiles](https://img.shields.io/badge/Runtimes-6%20Pinned%20Profiles-EE4C2C.svg)](envs/)
+
+[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-MLLM--CL-FFD21E.svg?logo=huggingface&logoColor=000)](https://huggingface.co/MLLM-CL)
+[![ModelScope](https://img.shields.io/badge/ModelScope-MLLM--CL-624aff.svg)](https://www.modelscope.cn/organization/MLLM-CL)
+[![WeChat@机器之心](https://img.shields.io/badge/-WeChat@机器之心-000000?logo=wechat&logoColor=07C160)](https://mp.weixin.qq.com/s/FBZw95e_0WibVbV075OyCA)
+[![WeChat@PaperWeekly](https://img.shields.io/badge/-WeChat@PaperWeekly-000000?logo=wechat&logoColor=07C160)](https://mp.weixin.qq.com/s/8xK7exmEAyDfBzFvvxugig)
+[![知乎](https://img.shields.io/badge/-知乎-000000?logo=zhihu&logoColor=0084FF)](https://zhuanlan.zhihu.com/p/1947312085248746812)
 
 </div>
 
@@ -15,13 +21,15 @@
   <img src="resources/MCITlib.png" alt="MCITlib logo" width="90%">
 </p>
 
-**MCITlib** is a unified library for **Multimodal Continual Instruction Tuning (MCIT)**. It supports 17 methods on 4 multimodal backbones, with **4 continual learning benchmarks** and **2 general evaluation suites**. Use the CLI to plan training, evaluate checkpoints, and compute `MFT`, `MFN`, `MAA`, and `BWT` from a lower-triangular accuracy matrix.
+**MCITlib v4** (`4.0.0`) is a unified library for **Multimodal Continual Instruction Tuning (MCIT)**. Expanding on the initial paper, v4 supports **17 methods** on **4 multimodal backbones**, with **4 continual learning benchmarks** and **2 general evaluation suites**. Use the CLI to plan training, evaluate checkpoints, and compute `MFT`, `MFN`, `MAA`, and `BWT` from a lower-triangular accuracy matrix.
+
+[Project Page](https://ghy0501.github.io/MCITlib/) · [Online Docs](https://ghy0501.github.io/MCITlib/guide/) · [Paper](https://arxiv.org/abs/2508.07307) · [CPU Quick Start](#cpu-quick-start-no-gpu-required) · [First Image Score](docs/first-score-images.md) · [First Video Score](docs/first-score-video.md) · [Benchmark Data](docs/benchmark-inputs.md)
 
 ---
 
 ## Highlights
 
-- **Continual evaluation.** `mcitlib metrics` can scan complete CoIN `Result.text` matrices for `ucit`, `mllm_dcl`, and `mllm_acl`. For MLLM-ACL, include the Math score and the externally scored APP submission before reporting a full matrix. For `cl_vista`, assemble the 36 normalized native judge scores and pass `--run-dir matrix.json`. [CL-VISTA metrics instructions](docs/video-runtime.md#compute-cl-vista-continual-metrics)
+- **Continual evaluation.** `mcitlib metrics` can scan complete CoIN `Result.text` matrices for `ucit` and `mllm_dcl`. For `mllm_acl`, collect the 10 same-scale scores in task order `OCR, Math, VP, APP` (combining CoIN `Result.text`, the Math score CSV, and the externally scored APP submission TSV) into four rows of lengths `1, 2, 3, 4` and run `mcitlib metrics --benchmark mllm_acl --run-dir matrix.json` ([MLLM-ACL score matrices](docs/configuration.md#mllm-acl-score-matrices)). For `cl_vista`, assemble the 36 normalized native judge scores and pass `--run-dir matrix.json` ([CL-VISTA metrics instructions](docs/video-runtime.md#compute-cl-vista-continual-metrics)).
 - **Multi-GPU training.** Select devices with `--gpus`. The GPU count must divide the effective global batch size. The planner adjusts the per-device batch size and gradient accumulation to preserve that batch.
 - **Full-data training defaults.** The main learning rate is `2e-4`. Trainable projector parameters use `--mm_projector_lr 2e-5`. On image backbones, SAME and Octopus freeze the projector during adapter training. PCLR freezes the base projector weights and trains low-rank updates on its linear layers. PCLR's post-compression integration uses a main learning rate of `5e-5`. The usual image task schedules are `1/3/1/2/1` on MLLM-DCL and `3/1/1/3` on MLLM-ACL. Inspect the method's plan for stage-specific epochs.
 - **Pre-flight checks.** The image `doctor` checks the selected environment, GPUs, input files, and planned data dependencies. The video `doctor` checks worker imports, loads the local tokenizer and processor, and decodes a clip.
@@ -61,7 +69,7 @@
 | LoRA-FT | `lora_ft` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 | Replay | `replay` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 | MoELoRA | `moelora` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
-| MR-LoRA | `mrlora` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
+| MR-LoRA\* | `mrlora` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl`\* | `ucit`, `mllm_dcl`, `mllm_acl`\* | Yes\* |
 | OLoRA | `olora` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 | CL-MoE | `clmoe` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 | DISCO | `disco` | `envs/llava.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
@@ -76,6 +84,8 @@
 | KeepLoRA | `keeplora` | `envs/llava-t437.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 | ModalPrompt | `modalprompt` | `envs/llava-modalprompt-ds126.txt` | `ucit`, `mllm_dcl`, `mllm_acl` | `ucit`, `mllm_dcl`, `mllm_acl` | Yes |
 
+\* **MR-LoRA evaluation scope:** On `mllm_acl`, MCITlib supports expert training, router training, and routed evaluation on the `general` image suite from those checkpoints; an in-domain 4-task routed score matrix is not implemented ([image evaluation protocol](docs/configuration.md#mr-lora-routed-image-evaluation)). On `ucit`, `mllm_dcl`, and `cl_vista`, routed evaluation draws from the full trained expert pool (early stages can select later-stage experts), so report those routed numbers as **retrospective routing** ([video protocol](docs/video-runtime.md#compute-cl-vista-continual-metrics)).
+
 ---
 
 ## Installation
@@ -86,6 +96,21 @@ Clone from source with Python 3.10 on Linux (`x86_64`) with NVIDIA GPUs (Compute
 git clone --branch v4 https://github.com/Ghy0501/MCITlib.git
 cd MCITlib
 ```
+
+### CPU Quick Start (No GPU Required)
+
+Verify the checkout, inspect the full compatibility matrix, and preview an execution plan on CPU (installs only `PyYAML`):
+
+```bash
+python3.10 -m venv .venv-control
+source .venv-control/bin/activate
+python -m pip install -e .
+mcitlib list
+mcitlib config validate --json
+mcitlib train --method lora_ft --benchmark mllm_dcl --task 1 --dry-run
+```
+
+See the [public quick start](docs/public-start.md#1-verify-the-checkout-cpu-only) for the full CPU verification workflow before installing a GPU runtime below.
 
 ### Image Backbones (`llava`, `internvl`)
 
@@ -182,7 +207,7 @@ mcitlib eval --backbone internvl --method lora_ft --benchmark general --source-b
 
 On image benchmarks, `--validation-fixes` is enabled by default so ModalPrompt continuation, MR-LoRA UCIT/DCL routing, and KeepLoRA DCL stage-2 evaluation use the repaired plans (pass `--no-validation-fixes` to reproduce the historical v3 plans). Use the same selection for `doctor`, `train`, and `eval`. Both video benchmarks use `--video-node` and reject `--paths` and `--validation-fixes`. [Video training and general evaluation](docs/video-runtime.md)
 
-For image MR-LoRA on MLLM-DCL, prepare the expert and router inputs, then run the expert sequence before the router sequence. The routed scores use the full expert pool. [MR-LoRA evaluation protocol](docs/configuration.md#mr-lora-routed-image-evaluation)
+For image MR-LoRA on MLLM-DCL, prepare the expert and router inputs, then run the expert sequence before the router sequence. The public MLLM-DCL release contains an empty stage-1 router annotation file (`router_DCL/task1.json` is `[]`). Before running `--sequence router`, provide the intended non-empty annotations at `RS/router.json`. The expert sequence can be run independently, and routed scores use retrospective routing over the full expert pool. [MR-LoRA evaluation protocol](docs/configuration.md#mr-lora-routed-image-evaluation)
 
 ```bash
 # Run from the checkout root with Bash.
@@ -251,3 +276,24 @@ See [`docs/ci.md`](docs/ci.md) for the full CI matrix.
 ## Citation & License
 
 MCITlib accompanies [**Multimodal Continual Instruction Tuning Library and Benchmark**](https://arxiv.org/abs/2508.07307) (`arXiv:2508.07307`) and is released under the [Apache-2.0 License](LICENSE).
+
+<details>
+<summary>BibTeX (MCITlib &amp; CL-VISTA)</summary>
+
+```bibtex
+@article{guo2025mcitlib,
+  title={MCITlib: Multimodal Continual Instruction Tuning Library and Benchmark},
+  author={Guo, Haiyang and Zhu, Fei and Zhao, Hongbo and Zeng, Fanhu and Liu, Wenzhuo and Ma, Shijie and Wang, Da-Han and Zhang, Xu-Yao},
+  journal={arXiv preprint arXiv:2508.07307},
+  year={2025}
+}
+
+@article{guo2026clvista,
+  title={CL-VISTA: Benchmarking Continual Learning in Video Large Language Models},
+  author={Guo, Haiyang and Shi, Yichen and Zhu, Fei and Liu, Wenzhuo and Zhao, Hongbo and Zeng, Fanhu and Ma, Shijie and Wang, Da-Han and Zhang, Xu-Yao},
+  journal={arXiv preprint arXiv:2604.00677},
+  year={2026}
+}
+```
+
+</details>
