@@ -580,6 +580,68 @@ async function copyCommand(methodId: string) {
       </div>
     </section>
 
+    <!-- Unified Experimental Protocol Banner -->
+    <section class="protocol-section">
+      <details class="protocol-card">
+        <summary class="protocol-summary">
+          <div class="protocol-summary-main">
+            <span class="mcit-pill mcit-pill--amber">Unified Protocol</span>
+            <span class="protocol-headline">
+              All 17 methods are benchmarked under a <strong>standardized shared protocol</strong> (not individually hyperparameter-tuned per method) to ensure fair out-of-the-box comparability.
+            </span>
+          </div>
+          <span class="protocol-toggle-hint">View full protocol &amp; hyperparameters ▾</span>
+        </summary>
+
+        <div class="protocol-body">
+          <p class="protocol-disclaimer">
+            <strong>Fairness Note:</strong> Results below reflect unified MCITlib v4.0.0 defaults rather than per-method hyperparameter sweeps. Individual algorithms may achieve stronger scores with dedicated per-method tuning. Inspect the exact expanded CLI flags for any method and task via <code class="mcit-code-inline">mcitlib config expand --method &lt;id&gt; --benchmark &lt;bench&gt; --task 1</code>.
+          </p>
+
+          <div class="protocol-grid">
+            <div class="protocol-item">
+              <div class="protocol-item-title">Shared Optimization (Image Tracks)</div>
+              <ul>
+                <li>Effective global batch size: <strong>64</strong> (invariant across <code class="mcit-code-inline">--gpus</code> counts via automatic microbatch / grad-accum scaling)</li>
+                <li>Learning rate: <strong>2e-4</strong> (<code class="mcit-code-inline">mm_projector_lr = 2e-5</code>), <strong>cosine</strong> schedule, warmup <strong>0.03</strong>, weight decay <strong>0.0</strong></li>
+                <li>Precision &amp; context: <strong>bf16</strong> + TF32, <code class="mcit-code-inline">model_max_length = 2048</code>, <code class="mcit-code-inline">image_aspect_ratio = pad</code></li>
+                <li>DeepSpeed <strong>ZeRO-2</strong> (ZeRO-3 offload for ModalPrompt)</li>
+              </ul>
+            </div>
+
+            <div class="protocol-item">
+              <div class="protocol-item-title">Unified Task Schedules</div>
+              <ul>
+                <li><strong>UCIT (6 tasks):</strong> <strong>1 epoch</strong> per task across all 6 tasks</li>
+                <li><strong>MLLM-DCL (5 tasks):</strong> <strong>1 / 3 / 1 / 2 / 1</strong> epochs (<code class="mcit-code-inline">RS / Med / AD / Sci / Fin</code>)</li>
+                <li><strong>MLLM-ACL (4 tasks):</strong> <strong>3 / 1 / 1 / 3</strong> epochs (<code class="mcit-code-inline">OCR / Math / VP / APP</code>)</li>
+                <li><strong>MR-LoRA router stage:</strong> 30 epochs on top of trained domain experts</li>
+              </ul>
+            </div>
+
+            <div class="protocol-item">
+              <div class="protocol-item-title">Adapter &amp; Prompt Defaults</div>
+              <ul>
+                <li><strong>Standard LoRA / subspace:</strong> rank <strong>r = 32</strong> (typically <code class="mcit-code-inline">alpha = 64</code>; KeepLoRA uses <code class="mcit-code-inline">alpha = 8</code> on UCIT, <code class="mcit-code-inline">64</code> on DCL/ACL; PCLR compresses to <code class="mcit-code-inline">r = 16/32</code>)</li>
+                <li><strong>MoE &amp; orthogonal families:</strong> MoE methods split total rank across experts (<code class="mcit-code-inline">r = 32–36</code>); O-LoRA, HiDe, and DISCO use cumulative capacity (<code class="mcit-code-inline">r = 128/160/192</code>)</li>
+                <li><strong>ModalPrompt:</strong> dual-modality prompts with <code class="mcit-code-inline">prefix_len = 10</code></li>
+              </ul>
+            </div>
+
+            <div class="protocol-item">
+              <div class="protocol-item-title">Deterministic Evaluation &amp; Caveats</div>
+              <ul>
+                <li>Greedy decoding (<code class="mcit-code-inline">temperature = 0</code>, <code class="mcit-code-inline">num_beams = 1</code>, <code class="mcit-code-inline">max_new_tokens = 128</code>) with padded image aspect ratio on both LLaVA-1.5-7B and InternVL-Chat-7B</li>
+                <li><code class="mcit-code-inline">--validation-fixes</code> enabled by default (<a :href="withBase('/guide/configuration.html')">Configuration Guide</a>)</li>
+                <li><strong>MR-LoRA*</strong> uses retrospective routing over the full expert pool; <strong>SMoLoRA</strong> retains upstream hard Top-1 routing</li>
+                <li>Hardware / GPU-hour efficiency metrics are intentionally omitted here until strictly GPU-count- and checkpointing-aligned runs are collected</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
     <!-- Table -->
     <section class="mcit-section">
       <div class="mcit-table-wrap">
@@ -1138,6 +1200,98 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   margin-left: 0.35rem;
   font-family: var(--vp-font-family-mono);
   color: var(--vp-c-text-1);
+}
+
+.protocol-section {
+  margin-top: 1.05rem;
+}
+
+.protocol-card {
+  background: var(--mcit-surface-alt);
+  border: 1px solid var(--mcit-border);
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  padding: 0.8rem 1.1rem;
+}
+
+.protocol-summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.protocol-summary::-webkit-details-marker {
+  display: none;
+}
+
+.protocol-summary-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 520px;
+}
+
+.protocol-headline {
+  font-size: 0.85rem;
+  color: var(--vp-c-text-1);
+  line-height: 1.48;
+}
+
+.protocol-toggle-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--vp-c-brand-1);
+  white-space: nowrap;
+}
+
+.protocol-body {
+  margin-top: 0.85rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--mcit-border);
+}
+
+.protocol-disclaimer {
+  margin: 0 0 0.85rem;
+  font-size: 0.82rem;
+  color: var(--mcit-text-muted);
+  line-height: 1.55;
+}
+
+.protocol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 0.75rem;
+}
+
+.protocol-item {
+  background: var(--mcit-surface);
+  border: 1px solid var(--mcit-border);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+}
+
+.protocol-item-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mcit-navy);
+  margin-bottom: 0.4rem;
+}
+
+.protocol-item ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+  line-height: 1.52;
+  color: var(--mcit-text-muted);
+}
+
+.protocol-item li + li {
+  margin-top: 0.25rem;
 }
 
 .sortable {

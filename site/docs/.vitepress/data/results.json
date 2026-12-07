@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "mcitlib_version": "v4.0.0",
   "updated_at": "2026-12-07T03:35:27Z",
-  "notes": "Verified MCITlib v4.0.0 full-data image continual learning results (68/68 runs across UCIT and MLLM-DCL on LLaVA-1.5-7B and InternVL-Chat-7B). MLLM-ACL, CL-VISTA, General Image/Video suites, and per-task lower-triangular matrices will be synced once remaining runs complete.",
+  "notes": "Verified MCITlib v4.0.0 full-data image continual learning results (68/68 runs across UCIT and MLLM-DCL on LLaVA-1.5-7B and InternVL-Chat-7B), evaluated under a standardized unified protocol without per-method hyperparameter tuning. MLLM-ACL, CL-VISTA, General suites, and per-task matrices will sync as runs finish.",
   "entries": {
     "llava": {
       "ucit": {
