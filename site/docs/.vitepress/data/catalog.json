@@ -182,7 +182,7 @@
       "category": "Gradient & Subspace",
       "envProfile": "envs/llava.txt",
       "citation": "Wang et al., 2023",
-      "venue": "arXiv 2023",
+      "venue": "EMNLP 2023 (Findings)",
       "paperUrl": "https://arxiv.org/abs/2310.14152",
       "docLink": "/guide/llava_implementation.html",
       "provenance": "Apache-2.0 (Upstream: MIT)"
@@ -193,7 +193,7 @@
       "category": "Gradient & Subspace",
       "envProfile": "envs/llava-t437.txt",
       "citation": "Chen et al., 2025",
-      "venue": "arXiv 2025",
+      "venue": "ICML 2025",
       "paperUrl": "https://arxiv.org/abs/2505.02486",
       "docLink": "/guide/public-start.html",
       "provenance": "MIT Upstream"
@@ -205,7 +205,7 @@
       "envProfile": "envs/llava-t437.txt",
       "citation": "Luo et al., 2026",
       "venue": "ICLR 2026",
-      "paperUrl": null,
+      "paperUrl": "https://arxiv.org/abs/2601.19659",
       "docLink": "/guide/training_entry_repairs.html",
       "provenance": "Apache-2.0 (Native)"
     },
@@ -214,8 +214,8 @@
       "name": "DGG",
       "category": "Gradient & Subspace",
       "envProfile": "envs/llava.txt",
-      "citation": "Li et al., 2025",
-      "venue": "arXiv 2025",
+      "citation": "Li et al., 2026",
+      "venue": "CVPR 2026",
       "paperUrl": "https://arxiv.org/abs/2511.15164",
       "docLink": "/guide/dgg.html",
       "provenance": "Apache-2.0"
@@ -226,7 +226,7 @@
       "category": "Gradient & Subspace",
       "envProfile": "envs/llava.txt",
       "citation": "Liu et al., 2026",
-      "venue": "arXiv 2026",
+      "venue": "CVPR 2026",
       "paperUrl": "https://arxiv.org/abs/2605.14938",
       "docLink": "/guide/octopus.html",
       "provenance": "Apache-2.0"
@@ -259,7 +259,7 @@
       "category": "MoE & Routing",
       "envProfile": "envs/llava.txt",
       "citation": "Guo et al., 2025a",
-      "venue": "arXiv 2025",
+      "venue": "ACL 2025",
       "paperUrl": "https://arxiv.org/abs/2503.12941",
       "docLink": "/guide/llava_implementation.html",
       "provenance": "Apache-2.0 (Native)"
@@ -270,7 +270,7 @@
       "category": "MoE & Routing",
       "envProfile": "envs/llava.txt",
       "citation": "Guo et al., 2025b",
-      "venue": "arXiv 2025",
+      "venue": "ICCV 2025",
       "paperUrl": "https://arxiv.org/abs/2503.12897",
       "docLink": "/guide/llava_implementation.html",
       "provenance": "Apache-2.0 (Native)"
@@ -303,7 +303,7 @@
       "category": "MoE & Routing",
       "envProfile": "envs/llava.txt",
       "citation": "Xie et al., 2026",
-      "venue": "arXiv 2026",
+      "venue": "ICML 2026",
       "paperUrl": "https://arxiv.org/abs/2602.01990",
       "docLink": "/guide/same_sigma_provenance.html",
       "provenance": "MIT (PRISM)"
@@ -336,14 +336,14 @@
       "category": "Prompt / Comp. / Merge",
       "envProfile": "envs/llava.txt",
       "citation": "Park & Kim, 2026",
-      "venue": "arXiv 2026",
+      "venue": "ECCV 2026",
       "paperUrl": "https://arxiv.org/abs/2607.20511",
       "docLink": "/guide/same_sigma_provenance.html",
       "provenance": "Apache-2.0 (Independent)"
     }
   ],
   "libraryComparison": [
-    { "library": "Avalanche", "reference": "Carta et al., 2023", "modality": "Vision / RL", "mcitAlg": "—", "backbones": "—", "interface": "Python API", "envIsol": false, "license": "MIT", "ours": false },
+    { "library": "Avalanche", "reference": "Carta et al., 2023", "modality": "Vision", "mcitAlg": "—", "backbones": "—", "interface": "Python API", "envIsol": false, "license": "MIT", "ours": false },
     { "library": "PyCIL", "reference": "Zhou et al., 2023", "modality": "Vision", "mcitAlg": "—", "backbones": "—", "interface": "Config script", "envIsol": false, "license": "MIT", "ours": false },
     { "library": "PILOT", "reference": "Sun et al., 2025", "modality": "Vision (PTM)", "mcitAlg": "—", "backbones": "—", "interface": "Config script", "envIsol": false, "license": "MIT", "ours": false },
     { "library": "ContinualLM", "reference": "Ke et al., 2023", "modality": "Text (LLM)", "mcitAlg": "—", "backbones": "—", "interface": "Shell scripts", "envIsol": false, "license": "Unspecified", "ours": false },
