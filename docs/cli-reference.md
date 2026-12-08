@@ -236,5 +236,5 @@ mcitlib report --run-dir logs/dcl_lora_ft --output-dir reports/dcl_lora_ft
 
 Methods implement `ContinualMethod` and backbones implement `BackboneAdapter`; both are registered in
 `mcitlib/registry.py` and become visible to every command above, including `mcitlib list`. See the
-[porting guide](backbone-baseline-porting.md) for the full procedure and
-[`CONTRIBUTING.md`](../CONTRIBUTING.md) for the review checklist.
+[porting guide](backbone-baseline-porting.md) for the full procedure and the
+[contribution guide](../CONTRIBUTING.md) for the review checklist.
