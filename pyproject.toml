@@ -8,13 +8,14 @@ version = "4.0.0"
 description = "MCITlib continual multimodal instruction tuning library"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
+license = "Apache-2.0 AND MIT AND BSD-3-Clause"
 license-files = [
   "LICENSE",
   "THIRD_PARTY_NOTICES.md",
   "licenses/*.txt",
   "docs/SAME-UPSTREAM-LICENSE.txt",
   "mcitlib/backbones/internvl/intern_vit/LICENSE",
+  "mcitlib/backbones/internvl/intern_vit/LICENSE-BSD-3-CLAUSE",
   "mcitlib/backbones/llava/snapshots/dcda07fb/LICENSE",
   "mcitlib/backbones/llava/snapshots/dcda07fb/NOTICE",
   "mcitlib/backbones/llava/eval_runners/coin/LICENSE",
@@ -43,7 +44,7 @@ package-dir = {"" = "."}
 include = ["mcitlib", "mcitlib.*"]
 
 [tool.setuptools.package-data]
-"mcitlib.backbones.internvl.intern_vit" = ["LICENSE"]
+"mcitlib.backbones.internvl.intern_vit" = ["LICENSE", "LICENSE-BSD-3-CLAUSE"]
 "mcitlib.backbones.llava.eval_runners.coin" = ["LICENSE"]
 "mcitlib.backbones.llava.snapshots.dcda07fb" = ["LICENSE", "NOTICE"]
 "mcitlib.methods._clmoe.eval_runners" = ["LICENSE"]

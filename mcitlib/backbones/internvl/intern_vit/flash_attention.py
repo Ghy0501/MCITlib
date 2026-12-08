@@ -1,5 +1,9 @@
-# SPDX-License-Identifier: MIT
-# Copyright (c) 2023 OpenGVLab
+# Adapted from https://github.com/Dao-AILab/flash-attention/blob/v0.2.8/flash_attn/flash_attention.py
+# Copyright (c) 2022, the respective contributors, as shown by the AUTHORS file (Dao-AILab/flash-attention).
+# Licensed under the BSD 3-Clause License (see LICENSE-BSD-3-CLAUSE in this directory).
+#
+# Integrated via OpenGVLab/InternVL (Copyright (c) 2023 OpenGVLab, MIT License; see LICENSE in this directory).
+# SPDX-License-Identifier: BSD-3-Clause AND MIT
 import torch
 import torch.nn as nn
 from einops import rearrange

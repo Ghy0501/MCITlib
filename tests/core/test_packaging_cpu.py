@@ -55,6 +55,10 @@ def test_copied_checkout_and_wheel_do_not_pick_up_other_packages(repo_root: Path
 def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
     repo_root: Path, tmp_path: Path
 ) -> None:
+    # Ensure the unused AGPLv3-derived xformers patch and entry script are excluded from third_party/LLaVA.
+    assert not (repo_root / "third_party/LLaVA/llava/train/llama_xformers_attn_monkey_patch.py").exists()
+    assert not (repo_root / "third_party/LLaVA/llava/train/train_xformers.py").exists()
+
     copy = tmp_path / "clean-src"
     _copy_build_tree(repo_root, copy)
     wheel_dir = tmp_path / "dist"
@@ -76,6 +80,9 @@ def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
         assert len(dist_info_prefixes) == 1
         dist_info = next(iter(dist_info_prefixes))
 
+        metadata = archive.read(f"{dist_info}/METADATA").decode("utf-8")
+        assert "License-Expression: Apache-2.0 AND MIT AND BSD-3-Clause" in metadata
+
         expected_dist_licenses = {
             f"{dist_info}/licenses/LICENSE": ("Apache License", "Version 2.0"),
             f"{dist_info}/licenses/THIRD_PARTY_NOTICES.md": (
@@ -85,11 +92,25 @@ def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
                 "OpenGVLab",
                 "Jinpeng Chen",
                 "LAMDA-CL",
+                "Dao-AILab",
+                "Facebook, Inc.",
+                "Apache-2.0 AND MIT AND BSD-3-Clause",
             ),
             f"{dist_info}/licenses/licenses/MICROSOFT-LORA-MIT.txt": (
                 "MIT License",
                 "Microsoft Corporation",
                 "Permission is hereby granted, free of charge",
+            ),
+            f"{dist_info}/licenses/licenses/DAO-AILAB-FLASH-ATTENTION-BSD-3-CLAUSE.txt": (
+                "BSD 3-Clause License",
+                "Copyright (c) 2022, the respective contributors",
+                "Redistribution and use in source and binary forms",
+            ),
+            f"{dist_info}/licenses/licenses/FACEBOOK-MMF-PYTHIA-BSD-3-CLAUSE.txt": (
+                "BSD License",
+                "For Pythia software",
+                "Copyright (c) Facebook, Inc. and its affiliates.",
+                "Redistribution and use in source and binary forms",
             ),
             f"{dist_info}/licenses/docs/SAME-UPSTREAM-LICENSE.txt": (
                 "MIT License",
@@ -99,6 +120,11 @@ def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
             f"{dist_info}/licenses/mcitlib/backbones/internvl/intern_vit/LICENSE": (
                 "MIT License",
                 "OpenGVLab",
+            ),
+            f"{dist_info}/licenses/mcitlib/backbones/internvl/intern_vit/LICENSE-BSD-3-CLAUSE": (
+                "BSD 3-Clause License",
+                "Copyright (c) 2022, the respective contributors",
+                "Redistribution and use in source and binary forms",
             ),
             f"{dist_info}/licenses/mcitlib/methods/_sefe/LICENSE": (
                 "MIT License",
@@ -151,6 +177,7 @@ def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
 
         expected_pkg_files = [
             "mcitlib/backbones/internvl/intern_vit/LICENSE",
+            "mcitlib/backbones/internvl/intern_vit/LICENSE-BSD-3-CLAUSE",
             "mcitlib/backbones/llava/snapshots/dcda07fb/LICENSE",
             "mcitlib/backbones/llava/snapshots/dcda07fb/NOTICE",
             "mcitlib/backbones/llava/eval_runners/coin/LICENSE",
@@ -181,6 +208,14 @@ def test_wheel_bundles_license_texts_third_party_notices_and_attributions(
             assert "MCITlib authors" in header
             if extra_holder is not None:
                 assert extra_holder in header
+
+        # Verify InternViT flash_attention.py preserves Dao-AILab v0.2.8 BSD-3-Clause attribution.
+        fa_member = "mcitlib/backbones/internvl/intern_vit/flash_attention.py"
+        assert fa_member in names
+        fa_header = "\n".join(archive.read(fa_member).decode("utf-8").splitlines()[:15])
+        assert "Dao-AILab/flash-attention" in fa_header and "v0.2.8" in fa_header
+        assert "BSD 3-Clause" in fa_header and "BSD-3-Clause AND MIT" in fa_header
+        assert "OpenGVLab" in fa_header
 
     # Verify the wheel works when unpacked into a clean site directory without the source repo on sys.path.
     unpacked = tmp_path / "unpacked"

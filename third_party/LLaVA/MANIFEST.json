@@ -84,11 +84,9 @@
     "llava/serve/register_worker.py": "ebd9ba00aa2b511d3bed8145bf6713fb93e884f2032ede37c361a9b46f8f9ed4",
     "llava/serve/test_message.py": "ba1ca43e31211053d0e3f7cb966189c81b106278a93b45bd2c030b10e58b21e8",
     "llava/train/llama_flash_attn_monkey_patch.py": "06ce5f55f3c1b2fdb4d0678ee7dfb8022cc627287d05f800287cd75fc0ad2cf6",
-    "llava/train/llama_xformers_attn_monkey_patch.py": "9fa5e222e76722fd3325ef0dd77d5e47378f6b6b6084b5c0f41eab90829d6fe9",
     "llava/train/llava_trainer.py": "33424ae5e186a5e4e65bb43511a5337af5d55085134dcaab0d895ede3aec219b",
     "llava/train/train.py": "7147239428b57c0816f37e67ca05a3491866a96b490c112821ec103fbb859ce1",
     "llava/train/train_mem.py": "b648df4899d694e4658916948ecd734199865740deef6586207fb95e452b204f",
-    "llava/train/train_xformers.py": "92c93c66cddc4aa5c39e7f1064bc3c3901d69346bf89bee3f16380532daeae47",
     "llava/utils.py": "b51a3ef996597b7d8b7a54e280529985a7154992bd863209bdbc761b8b397102"
   },
   "schema_version": 1,
