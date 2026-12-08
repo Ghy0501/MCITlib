@@ -117,39 +117,48 @@ def _mme_prompt_key(text: Any) -> str:
 def score_mme(question_file: str | Path, result_file: str | Path, annotation_dir: str | Path) -> dict[str, Any]:
     questions = read_jsonl(question_file)
     by_id_prompt: dict[tuple[str, str], list[tuple[int, str]]] = defaultdict(list)
-    by_id: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    by_id_unprompted: dict[str, list[tuple[int, str]]] = defaultdict(list)
     for row_index, row in enumerate(read_jsonl(result_file)):
         qid = str(row["question_id"])
         pred = _mme_prediction(row["text"])
-        by_id[qid].append((row_index, pred))
         prompt = row.get("prompt")
         if prompt is None:
             prompt = row.get("question")
         if prompt is not None:
             by_id_prompt[(qid, _mme_prompt_key(prompt))].append((row_index, pred))
+        else:
+            by_id_unprompted[qid].append((row_index, pred))
     used_rows: set[int] = set()
+    matched_preds: list[str | None] = [None] * len(questions)
+    # Pass 1: assign all exact (question_id, prompt) matches before any fallback.
+    for q_idx, question in enumerate(questions):
+        question_id = str(question["question_id"])
+        prompt_key = (question_id, _mme_prompt_key(question.get("text", "")))
+        for row_index, candidate in by_id_prompt.get(prompt_key, ()):
+            if row_index not in used_rows:
+                used_rows.add(row_index)
+                matched_preds[q_idx] = candidate
+                break
+    # Pass 2: match remaining questions only against predictions without an explicit prompt.
+    for q_idx, question in enumerate(questions):
+        if matched_preds[q_idx] is not None:
+            continue
+        question_id = str(question["question_id"])
+        for row_index, candidate in by_id_unprompted.get(question_id, ()):
+            if row_index not in used_rows:
+                used_rows.add(row_index)
+                matched_preds[q_idx] = candidate
+                break
     ground_truth = _mme_ground_truth(Path(annotation_dir))
     groups: dict[str, dict[str, list[tuple[str, str]]]] = defaultdict(lambda: defaultdict(list))
-    for question in questions:
+    for q_idx, question in enumerate(questions):
         question_id = str(question["question_id"])
         category = question_id.split("/")[0]
         file = question_id.split("/")[-1].split(".")[0] + ".txt"
         answer = _mme_answer(question, ground_truth, category, file)
         if answer not in {"yes", "no"}:
             raise ValueError(f"MME ground truth is not yes/no: {answer}")
-        prediction = "other"
-        prompt_key = (question_id, _mme_prompt_key(question.get("text", "")))
-        for row_index, candidate in by_id_prompt.get(prompt_key, ()):
-            if row_index not in used_rows:
-                used_rows.add(row_index)
-                prediction = candidate
-                break
-        else:
-            for row_index, candidate in by_id.get(question_id, ()):
-                if row_index not in used_rows:
-                    used_rows.add(row_index)
-                    prediction = candidate
-                    break
+        prediction = matched_preds[q_idx] if matched_preds[q_idx] is not None else "other"
         groups[category][file].append((answer, prediction))
     task_scores = {}
     for category, images in groups.items():
@@ -167,16 +176,54 @@ def score_mme(question_file: str | Path, result_file: str | Path, annotation_dir
     return output
 
 
+def _match_mmbench_option_text(candidate: str, options: list[str]) -> str | None:
+    norm = candidate.strip().casefold()
+    norm_no_punct = norm.rstrip(".,;:!?").strip()
+    if not norm:
+        return None
+    for index, option in enumerate(options):
+        opt = str(option).strip().casefold()
+        if not opt:
+            continue
+        if norm == opt or norm_no_punct == opt.rstrip(".,;:!?").strip():
+            return chr(ord("A") + index)
+    return None
+
+
 def _extract_mmbench_choice(text: str, options: list[str]) -> str | None:
     stripped = text.strip()
-    match = re.match(r"^\(?([A-Da-d])\)?(?:\s|[).,;:!?]|$)", stripped)
+    if not stripped:
+        return None
+    # 1. Exact standalone letter or punctuated option prefix, e.g. "B", "(B)", "A. cat", "B)".
+    match = re.match(r"^(?:\(([A-Da-d])\)(?:\s|[).,;:!?]|$)|([A-Da-d])(?:[).,;:!?]|$))", stripped)
+    if match:
+        return (match.group(1) or match.group(2)).upper()
+    # 2. Exact full option text match before checking space-separated leading letters (avoids article "A").
+    by_text = _match_mmbench_option_text(stripped, options)
+    if by_text is not None:
+        return by_text
+    # 3. Explicit answer/option/choice phrase (prefer option text match over bare leading article).
+    phrase = re.search(r"(?:answer|option|choice)\s*(?:is|:)\s*(.+)$", stripped, re.I)
+    if phrase:
+        tail = phrase.group(1).strip()
+        tail_by_text = _match_mmbench_option_text(tail, options)
+        if tail_by_text is not None:
+            return tail_by_text
+        tail_letter = re.match(r"^\(?([A-Da-d])\)?(?:\s|[).,;:!?]|$)", tail)
+        if tail_letter:
+            return tail_letter.group(1).upper()
+    match = re.search(r"(?:answer|option|choice)\s+\(?([A-Da-d])\)?\b", stripped, re.I)
     if match:
         return match.group(1).upper()
-    for index, option in enumerate(options):
-        if stripped.casefold() == str(option).strip().casefold():
-            return chr(ord("A") + index)
-    match = re.search(r"(?:answer|option|choice)\s*(?:is|:)?\s*\(?([A-Da-d])\)?\b", stripped, re.I)
-    return match.group(1).upper() if match else None
+    # 4. Space-separated leading letter: allow B/C/D, or "A <rest>" only when <rest> matches option A.
+    space_match = re.match(r"^([A-Da-d])\s+(.+)$", stripped)
+    if space_match:
+        letter = space_match.group(1).upper()
+        if letter != "A":
+            return letter
+        if options and _match_mmbench_option_text(space_match.group(2), [options[0]]) == "A":
+            return "A"
+    return None
 
 
 def score_mmbench(annotation_file: str | Path, result_file: str | Path) -> dict[str, Any]:

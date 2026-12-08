@@ -40,17 +40,27 @@ from mcitlib.methods._mrlora.prompts import (
 
 
 def split_list(lst: Any, n: int) -> list[Any]:
-    """Split a list or DataFrame into n roughly equal-sized chunks."""
-    if len(lst) == 0:
-        return [[] if not isinstance(lst, pd.DataFrame) else lst.iloc[0:0] for _ in range(n)]
-    chunk_size = math.ceil(len(lst) / n)
-    return [lst[i : i + chunk_size] for i in range(0, len(lst), chunk_size)]
+    """Split a list or DataFrame into n balanced chunks, allowing empty trailing chunks."""
+    if n <= 0:
+        raise ValueError(f"num_chunks must be positive, got {n}")
+    total = len(lst)
+    base, rem = divmod(total, n)
+    chunks: list[Any] = []
+    start = 0
+    for idx in range(n):
+        size = base + (1 if idx < rem else 0)
+        if isinstance(lst, pd.DataFrame):
+            chunks.append(lst.iloc[start : start + size])
+        else:
+            chunks.append(lst[start : start + size])
+        start += size
+    return chunks
 
 
 def get_chunk(lst: Any, n: int, k: int) -> Any:
+    if not (0 <= k < n):
+        raise IndexError(f"chunk_idx {k} out of range for num_chunks={n}")
     chunks = split_list(lst, n)
-    if k >= len(chunks):
-        return lst.iloc[0:0] if isinstance(lst, pd.DataFrame) else []
     return chunks[k]
 
 

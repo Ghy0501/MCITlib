@@ -143,16 +143,38 @@ def matrix_from_results(root: str | Path, tasks: Sequence[str] | None = None) ->
 
 
 def _infer_benchmark_tasks(path: Path) -> tuple[str, ...]:
-    from ..registry import BENCHMARKS
+    from ..registry import CONTINUAL_BENCHMARKS
 
-    path_text = str(path).lower()
-    benchmark = next(
-        (item for item in BENCHMARKS if item.id in path_text or item.v3_name.lower() in path_text),
-        None,
-    )
-    if benchmark is None:
-        raise ValueError("cannot infer task order; pass --benchmark or use matrix.json with tasks")
-    return benchmark.tasks
+    aliases_by_id: dict[str, tuple[str, ...]] = {
+        "ucit": ("ucit",),
+        "mllm_dcl": ("mllm_dcl", "mllm-dcl", "dcl"),
+        "mllm_acl": ("mllm_acl", "mllm-acl", "acl"),
+        "cl_vista": ("cl_vista", "cl-vista", "clvista"),
+    }
+    by_id = {item.id: item for item in CONTINUAL_BENCHMARKS}
+
+    def _match_component(component: str) -> tuple[str, ...] | None:
+        norm = component.strip().lower()
+        if not norm:
+            return None
+        base = re.sub(r"[_-]router$", "", norm)
+        for bench_id, aliases in aliases_by_id.items():
+            if norm in aliases or base in aliases:
+                return by_id[bench_id].tasks
+        tokens = set(re.split(r"[^a-z0-9]+", base))
+        for bench_id, aliases in aliases_by_id.items():
+            for alias in aliases:
+                if ("_" in alias or "-" in alias) and alias in base:
+                    return by_id[bench_id].tasks
+                if alias in tokens:
+                    return by_id[bench_id].tasks
+        return None
+
+    for part in reversed(path.parts):
+        matched = _match_component(part)
+        if matched is not None:
+            return matched
+    raise ValueError("cannot infer task order; pass --benchmark or use matrix.json with tasks")
 
 
 def metrics_from_path(path: str | Path, tasks: Sequence[str] | None = None) -> dict[str, Any]:

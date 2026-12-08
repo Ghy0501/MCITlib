@@ -111,6 +111,23 @@ def test_metrics_directory_with_self_describing_matrix_json(tmp_path: Path, caps
     assert printed["metrics"]["mfn"] == 75
 
 
+def test_metrics_infers_default_dcl_acl_and_prefers_innermost_directory(tmp_path: Path, capsys) -> None:
+    from mcitlib.cli import main
+    from mcitlib.registry import get_benchmark
+
+    dcl_tasks = get_benchmark("mllm_dcl").tasks
+    for root in (tmp_path / "DCL", tmp_path / "ucit_archive" / "MLLM-DCL"):
+        for stage in range(1, len(dcl_tasks) + 1):
+            for task in dcl_tasks[:stage]:
+                cell = root / "each_dataset" / task / f"LoRA-FT-task{stage}"
+                cell.mkdir(parents=True, exist_ok=True)
+                (cell / "Result.text").write_text("Accuracy: 75%\n", encoding="utf-8")
+        assert main(["metrics", "--run-dir", str(root)]) == 0
+        printed = json.loads(capsys.readouterr().out)
+        assert printed["tasks"] == list(dcl_tasks)
+        assert printed["metrics"]["mfn"] == pytest.approx(75.0)
+
+
 @pytest.mark.parametrize(("benchmark", "name"), [("ucit", "UCIT"), ("mllm_dcl", "DCL")])
 def test_mrlora_cli_requires_routed_scores(tmp_path, monkeypatch, capsys, benchmark, name):
     from mcitlib.cli import main

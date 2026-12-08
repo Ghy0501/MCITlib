@@ -67,6 +67,27 @@ def test_mme_same_image_id_distinguishes_two_questions_by_prompt(tmp_path: Path)
     assert result["perception"] == pytest.approx(200.0)
 
 
+def test_mme_fallback_does_not_steal_prompted_prediction_from_second_question(tmp_path: Path) -> None:
+    questions = [
+        {"question_id": "existence/img.jpg", "text": "Is there a cat?", "label": "yes"},
+        {"question_id": "existence/img.jpg", "text": "Is there a dog?", "label": "no"},
+    ]
+    write_jsonl(tmp_path / "questions.jsonl", questions)
+    write_jsonl(
+        tmp_path / "pred_no.jsonl",
+        [{"question_id": "existence/img.jpg", "prompt": "Is there a dog?", "text": "no"}],
+    )
+    res_no = score_mme(tmp_path / "questions.jsonl", tmp_path / "pred_no.jsonl", tmp_path)
+    assert res_no["tasks"]["existence"] == pytest.approx(50.0)
+
+    write_jsonl(
+        tmp_path / "pred_yes.jsonl",
+        [{"question_id": "existence/img.jpg", "prompt": "Is there a dog?", "text": "yes"}],
+    )
+    res_yes = score_mme(tmp_path / "questions.jsonl", tmp_path / "pred_yes.jsonl", tmp_path)
+    assert res_yes["tasks"]["existence"] == pytest.approx(0.0)
+
+
 def test_mmbench_offline_extraction_and_merge(tmp_path: Path) -> None:
     annotations = tmp_path / "mmbench.tsv"
     annotations.write_text("index\tanswer\tA\tB\tquestion\n1\tA\tcat\tdog\tq1\n2\tB\tcat\tdog\tq2\n", encoding="utf-8")
@@ -81,6 +102,17 @@ def test_mmbench_offline_extraction_and_merge(tmp_path: Path) -> None:
     main(["score", "--benchmark", "mmbench", "--annotation-file", str(annotations),
           "--result-file", str(merged), "--output", str(output)])
     assert json.loads(output.read_text())["accuracy"] == 50
+
+
+def test_mmbench_does_not_treat_leading_article_a_as_option_a(tmp_path: Path) -> None:
+    annotations = tmp_path / "mmbench_article.tsv"
+    annotations.write_text("index\tanswer\tA\tB\n1\tB\tA dog\tA cat\n", encoding="utf-8")
+    write_jsonl(tmp_path / "pred_cat.jsonl", [{"question_id": 1, "text": "A cat"}])
+    assert score_mmbench(annotations, tmp_path / "pred_cat.jsonl")["accuracy"] == pytest.approx(100.0)
+    write_jsonl(tmp_path / "pred_dog.jsonl", [{"question_id": 1, "text": "A dog"}])
+    assert score_mmbench(annotations, tmp_path / "pred_dog.jsonl")["accuracy"] == pytest.approx(0.0)
+    write_jsonl(tmp_path / "pred_letter.jsonl", [{"question_id": 1, "text": "B"}])
+    assert score_mmbench(annotations, tmp_path / "pred_letter.jsonl")["accuracy"] == pytest.approx(100.0)
 
 
 def test_seed_all_image_video_and_question_type_accuracy(tmp_path: Path) -> None:

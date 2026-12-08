@@ -75,3 +75,56 @@ def test_resume_retries_after_failed_rerun_leaves_partial_output(tmp_path: Path)
     resumed = execute_commands(commands, run_dir, tmp_path, resume=True)
     assert [item["status"] for item in resumed] == ["completed"]
     assert output.read_text() == "complete"
+
+
+def test_resume_retries_after_sigterm_interrupted_rerun(tmp_path: Path) -> None:
+    import os
+    import signal
+    import subprocess
+    import time
+
+    run_dir = tmp_path / "logs" / "demo_sigterm"
+    output = tmp_path / "prediction.jsonl"
+    hang_flag = tmp_path / "hang"
+    ready_flag = tmp_path / "ready"
+    worker_script = (
+        "from pathlib import Path; import sys, time; "
+        "hang = Path(sys.argv[1]).exists(); "
+        "Path(sys.argv[4]).write_text('partial' if hang else 'complete'); "
+        "Path(sys.argv[2]).write_text('ready') if hang else None; "
+        "time.sleep(30) if hang else None"
+    )
+    commands = [
+        Command(
+            argv=[sys.executable, "-c", worker_script, str(hang_flag), str(ready_flag), "--output", str(output)],
+            kind="eval",
+        )
+    ]
+    first = execute_commands(commands, run_dir, tmp_path)
+    assert [item["status"] for item in first] == ["completed"]
+    assert output.read_text() == "complete"
+
+    # Rerun without resume in a child process group, then SIGTERM after 'partial' is written.
+    hang_flag.touch()
+    runner_driver = (
+        "import sys; from pathlib import Path; "
+        "from mcitlib.config.schema import Command; from mcitlib.runner import execute_commands; "
+        f"cmd = Command(argv={[sys.executable, '-c', worker_script, str(hang_flag), str(ready_flag), '--output', str(output)]!r}, kind='eval'); "
+        f"execute_commands([cmd], Path({str(run_dir)!r}), Path({str(tmp_path)!r}))"
+    )
+    proc = subprocess.Popen(
+        [sys.executable, "-c", runner_driver],
+        start_new_session=True,
+    )
+    deadline = time.monotonic() + 15
+    while not ready_flag.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert ready_flag.exists()
+    os.killpg(proc.pid, signal.SIGTERM)
+    proc.wait(timeout=10)
+    assert output.read_text() == "partial"
+
+    hang_flag.unlink()
+    resumed = execute_commands(commands, run_dir, tmp_path, resume=True)
+    assert [item["status"] for item in resumed] == ["completed"]
+    assert output.read_text() == "complete"

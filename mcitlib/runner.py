@@ -791,11 +791,12 @@ def _latest_marker_status(prior_markers: list[Path]) -> str | None:
             continue
         finished_at = str(payload.get("finished_at") or "")
         started_at = str(payload.get("started_at") or "")
+        event_time = finished_at or started_at
         try:
             mtime_ns = marker.stat().st_mtime_ns
         except OSError:
             mtime_ns = 0
-        key = (finished_at, started_at, mtime_ns, marker.name)
+        key = (event_time, started_at, mtime_ns, marker.name)
         if latest_key is None or key > latest_key:
             latest_key = key
             latest_status = status
@@ -1054,7 +1055,26 @@ def execute_commands(
                 continue
             if before_step:
                 before_step(index, command)
-            step = _Step(index, command, repo_root, logs, identity, uuid.uuid4().hex, model_root=model_root)
+            attempt = uuid.uuid4().hex
+            pre_started = datetime.now(timezone.utc).isoformat()
+            _atomic_write_json(
+                markers / f"{identity}-{attempt}.json",
+                {
+                    "id": identity,
+                    "index": index,
+                    "status": "running",
+                    "return_code": None,
+                    "command": command.as_dict(),
+                    "started_at": pre_started,
+                    "finished_at": None,
+                },
+            )
+            for out_path in _command_output_paths(command, repo_root):
+                key = str(out_path.resolve()) if out_path.exists() else str(out_path)
+                output_owners.pop(key, None)
+                output_owners.pop(str(out_path), None)
+            _atomic_write_json(outputs_file, output_owners)
+            step = _Step(index, command, repo_root, logs, identity, attempt, model_root=model_root)
             pending.append(step)
             emit("started", index, command, identity, log=str(step.log), executed_argv=step.executed_argv)
         if not pending:
@@ -1078,7 +1098,7 @@ def execute_commands(
                 # Record that failure before allowing any following step.
                 status = "failed"
                 validation_error = f"{type(error).__name__}: {error}"
-            _write_marker(
+            _atomic_write_json(
                 markers / f"{step.identity}-{step.attempt}.json",
                 _enrich_marker_payload(step, status, code, validation_error, hardware),
             )

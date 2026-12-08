@@ -608,8 +608,31 @@ def test_mrlora_eval_caption_skips_spice() -> None:
 def test_general_vqa_and_mmbench_balanced_chunking_handles_small_and_empty_inputs() -> None:
     pytest.importorskip("torch")
     from mcitlib.backbones.llava.eval_runners import general_model_vqa, general_model_vqa_mmbench
+    from mcitlib.backbones.llava.eval_runners.coin import (
+        model_ai2d,
+        model_fin,
+        model_others,
+        model_pvqa,
+        model_sat,
+        model_science_qa,
+    )
+    from mcitlib.methods._mrlora.eval_runners import general_routed, model_dcl_router, model_ucit_router
 
-    for mod in (general_model_vqa, general_model_vqa_mmbench):
+    for mod in (
+        general_model_vqa,
+        general_model_vqa_mmbench,
+        model_others,
+        model_science_qa,
+        model_ai2d,
+        model_pvqa,
+        model_fin,
+        model_sat,
+        model_ucit_router,
+        model_dcl_router,
+        general_routed,
+    ):
+        assert [len(mod.get_chunk(list(range(9)), 4, i)) for i in range(4)] == [3, 2, 2, 2]
+        assert mod.get_chunk(list(range(9)), 4, 3) == [7, 8]
         assert [len(mod.get_chunk(list(range(5)), 4, i)) for i in range(4)] == [2, 1, 1, 1]
         assert mod.get_chunk(list(range(5)), 4, 3) == [4]
         assert [len(mod.get_chunk([0, 1], 4, i)) for i in range(4)] == [1, 1, 0, 0]
