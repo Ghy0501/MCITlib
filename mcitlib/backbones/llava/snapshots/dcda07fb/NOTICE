@@ -1,0 +1,32 @@
+Third-Party Notices for mcitlib/backbones/llava/snapshots/dcda07fb
+==================================================================
+
+This directory bundles a pinned transformers-4.37-compatible LLaVA model
+snapshot shared by the SEFE and KeepLoRA runtime overrides. All bundled
+upstream files in this directory are licensed under the Apache License,
+Version 2.0 (see LICENSE in this directory and the repository root).
+
+1. Hugging Face Transformers (v4.37.2)
+   - Upstream source: https://github.com/huggingface/transformers (tag v4.37.2)
+     file: src/transformers/models/llama/modeling_llama.py
+   - Copyright: Copyright 2022 EleutherAI and the HuggingFace Inc. team. All rights reserved.
+   - License: Apache License, Version 2.0
+   - Path in this directory: language_model/modeling_llama.py
+   - Notes: Derived from Hugging Face Transformers v4.37.2 with local MCITlib
+     import and integration edits.
+
+2. LLaVA (commit dcda07fb)
+   - Upstream source: https://github.com/haotian-liu/LLaVA (commit dcda07fb)
+   - Copyright: Copyright 2023 Haotian Liu
+   - License: Apache License, Version 2.0
+   - Paths in this directory:
+       builder.py
+       llava_arch.py
+       mm_utils.py
+       language_model/llava_llama.py
+       language_model/llava_mistral.py
+       multimodal_encoder/builder.py
+       multimodal_encoder/clip_encoder.py
+       multimodal_projector/builder.py
+   - Notes: Adapted from haotian-liu/LLaVA (commit dcda07fb) with local MCITlib
+     integration edits (including InternViT vision-tower routing hooks).

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,13 +8,28 @@ version = "4.0.0"
 description = "MCITlib continual multimodal instruction tuning library"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
+license-files = [
+  "LICENSE",
+  "THIRD_PARTY_NOTICES.md",
+  "licenses/*.txt",
+  "docs/SAME-UPSTREAM-LICENSE.txt",
+  "mcitlib/backbones/internvl/intern_vit/LICENSE",
+  "mcitlib/backbones/llava/snapshots/dcda07fb/LICENSE",
+  "mcitlib/backbones/llava/snapshots/dcda07fb/NOTICE",
+  "mcitlib/backbones/llava/eval_runners/coin/LICENSE",
+  "mcitlib/methods/_same/LICENSE",
+  "mcitlib/methods/_sefe/LICENSE",
+  "mcitlib/methods/_sefe/NOTICE",
+  "mcitlib/methods/_*/eval_runners/LICENSE",
+  "mcitlib/methods/_mrlora/router_results/LICENSE",
+]
 authors = [{name = "MCITlib authors"}]
 dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
 # Torch 2.0's extension loader still imports pkg_resources, removed by newer releases.
-dev = ["pytest>=7.4", "ruff>=0.6", "build>=1", "setuptools>=68,<81", "wheel>=0.41"]
+dev = ["pytest>=7.4", "ruff>=0.6", "build>=1", "setuptools>=77,<81", "wheel>=0.41"]
 
 [project.scripts]
 mcitlib = "mcitlib.cli:main"
@@ -29,6 +44,18 @@ include = ["mcitlib", "mcitlib.*"]
 
 [tool.setuptools.package-data]
 "mcitlib.backbones.internvl.intern_vit" = ["LICENSE"]
+"mcitlib.backbones.llava.eval_runners.coin" = ["LICENSE"]
+"mcitlib.backbones.llava.snapshots.dcda07fb" = ["LICENSE", "NOTICE"]
+"mcitlib.methods._clmoe.eval_runners" = ["LICENSE"]
+"mcitlib.methods._disco.eval_runners" = ["LICENSE"]
+"mcitlib.methods._hide.eval_runners" = ["LICENSE"]
+"mcitlib.methods._moelora.eval_runners" = ["LICENSE"]
+"mcitlib.methods._mrlora.eval_runners" = ["LICENSE"]
+"mcitlib.methods._mrlora.router_results" = ["LICENSE"]
+"mcitlib.methods._same" = ["LICENSE"]
+"mcitlib.methods._sefe" = ["LICENSE", "NOTICE"]
+"mcitlib.methods._sefe.eval_runners" = ["LICENSE"]
+"mcitlib.methods._smolora.eval_runners" = ["LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

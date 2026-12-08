@@ -44,7 +44,7 @@ install_video_env() (
   esac
   conda create -y -c conda-forge -p "$RUNTIME_ROOT/envs/$1" python=3.10 pip
   conda activate "$RUNTIME_ROOT/envs/$1"
-  python -m pip install -c "envs/$1.txt" numpy 'setuptools>=68,<81' wheel packaging ninja psutil
+  python -m pip install -c "envs/$1.txt" numpy 'setuptools>=77,<81' wheel packaging ninja psutil
   wheels=("torch==$pt+$cu")
   if [[ -n "$vision" ]]; then wheels+=("torchvision==$vision+$cu"); fi
   if [[ "$1" == videollama2 ]]; then wheels+=("torchaudio==$pt+$cu"); fi

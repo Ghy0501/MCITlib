@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # SAME algorithm adapted from PRISM, Copyright (c) LAMDA-CL, MIT license.
-# See docs/same_sigma_provenance.md for the precise upstream revision.
+# See mcitlib/methods/_same/LICENSE and docs/same_sigma_provenance.md for license text and upstream revision.
 """SAME's routed expert layers and persistent spectral statistics."""
 from __future__ import annotations
 

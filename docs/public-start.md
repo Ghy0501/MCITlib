@@ -52,7 +52,7 @@ For image backbones (`llava` / `internvl`), use Python 3.10 on Linux (`x86_64`) 
 PROFILE=llava
 conda create -y -n "mcit-$PROFILE" python=3.10 pip
 conda activate "mcit-$PROFILE"
-python -m pip install 'setuptools>=68,<81' wheel packaging ninja psutil 'numpy==1.23.5'
+python -m pip install 'setuptools>=77,<81' wheel packaging ninja psutil 'numpy==1.23.5'
 python -m pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cu118
 python -m pip install --no-build-isolation -r "envs/$PROFILE.txt"
 MAX_JOBS="${MAX_JOBS:-4}" python -m pip install --no-build-isolation flash-attn==2.6.3

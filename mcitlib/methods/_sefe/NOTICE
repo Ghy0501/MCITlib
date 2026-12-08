@@ -1,0 +1,30 @@
+Third-Party Notices for mcitlib/methods/_sefe
+=============================================
+
+This directory combines MIT-licensed SEFE code with Apache-2.0 upstream files
+from Hugging Face Transformers and LLaVA, plus Apache-2.0 MCITlib integration
+edits:
+
+1. SEFE (MIT License)
+   - Copyright: Copyright (c) 2025 Jinpeng Chen
+   - License: MIT License (see LICENSE and eval_runners/LICENSE in this directory)
+   - Scope: SEFE key-element selection, merge logic, evaluation runners, and
+     SEFE regularization modifications in llava_overrides/.
+
+2. Hugging Face Transformers (v4.37.2, Apache-2.0)
+   - Upstream source: https://github.com/huggingface/transformers (tag v4.37.2)
+     file: src/transformers/models/llama/modeling_llama.py
+   - Copyright: Copyright 2022 EleutherAI and the HuggingFace Inc. team. All rights reserved.
+   - License: Apache License, Version 2.0 (see root LICENSE)
+   - Path in this directory: llava_overrides/language_model/modeling_llama.py
+     (modified with SEFE key-element regularization and MCITlib integration edits).
+
+3. LLaVA (commit dcda07fb, Apache-2.0)
+   - Upstream source: https://github.com/haotian-liu/LLaVA (commit dcda07fb)
+   - Copyright: Copyright 2023 Haotian Liu
+   - License: Apache License, Version 2.0 (see root LICENSE)
+   - Paths in this directory:
+       llava_overrides/builder.py
+       llava_overrides/llava_arch.py
+       llava_overrides/language_model/llava_llama.py
+     (with SEFE modifications and MCITlib integration edits).
