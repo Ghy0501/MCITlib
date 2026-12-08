@@ -38,6 +38,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'Documentation Index', link: '/guide/' },
+            { text: 'CLI Reference', link: '/guide/cli-reference' },
             { text: 'Public Quick Start', link: '/guide/public-start' },
             { text: 'Benchmark Inputs', link: '/guide/benchmark-inputs' },
             { text: 'First Score (Images)', link: '/guide/first-score-images' },

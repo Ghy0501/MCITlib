@@ -300,11 +300,13 @@ tests/        Unit, core, and integration tests
 ## Documentation
 
 Browse the online [Project Page](https://ghy0501.github.io/MCITlib/), [Documentation Portal](https://ghy0501.github.io/MCITlib/guide/), and [Interactive Leaderboard](https://ghy0501.github.io/MCITlib/leaderboard.html), or read the repository index in [`DOCUMENTATION.md`](DOCUMENTATION.md):
+- [CLI Reference](docs/cli-reference.md) — every command, option, and registry identifier
 - [Public Quick Start](docs/public-start.md) & [First Image Score](docs/first-score-images.md)
 - [Benchmark Data & Layout](docs/benchmark-inputs.md)
 - [CL-VISTA and General Video Evaluation](docs/video-runtime.md) & [InternVL Guide](docs/internvl.md)
 - Method contracts: [PCLR](docs/pclr.md), [SAME & SiGMA](docs/same_sigma_provenance.md), [Octopus](docs/octopus.md), [DGG](docs/dgg.md), [OLoRA / DISCO / HiDe](docs/llava_implementation.md)
 - [Troubleshooting](docs/troubleshooting.md)
+- [Contributing](CONTRIBUTING.md) & [Changelog](CHANGELOG.md)
 
 ---
 

@@ -30,7 +30,7 @@ dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
 # Torch 2.0's extension loader still imports pkg_resources, removed by newer releases.
-dev = ["pytest>=7.4", "ruff>=0.6", "build>=1", "setuptools>=77,<81", "wheel>=0.41"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.6", "build>=1", "setuptools>=77,<81", "wheel>=0.41"]
 
 [project.scripts]
 mcitlib = "mcitlib.cli:main"

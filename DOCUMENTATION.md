@@ -5,6 +5,7 @@
 | Topic | Guide |
 | --- | --- |
 | Overview, installation, and quick start | [README](README.md) |
+| Every CLI command, option, and identifier | [CLI reference](docs/cli-reference.md) |
 | Step-by-step setup, weights, and first run | [Public quick start](docs/public-start.md) |
 | Dataset sources and directory layout | [Benchmark inputs](docs/benchmark-inputs.md) |
 | Tiny single-example verification (images) | [First image score](docs/first-score-images.md) |
@@ -32,6 +33,7 @@
 
 | Topic | Guide |
 | --- | --- |
+| Reporting issues and opening pull requests | [Contributing](CONTRIBUTING.md) |
 | Adding or porting a method / backbone | [Method porting guide](docs/backbone-baseline-porting.md) |
 | CPU and model CI checks | [CI](docs/ci.md) |
 | Validation report and training-profile export | [Run reports](docs/reports.md) |
