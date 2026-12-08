@@ -36,6 +36,8 @@ def _uses_t437_direct_decode() -> bool:
 def _resolve_model_base(model_path: str, model_base: str | None) -> str | None:
     if model_base is None:
         return None
+    if os.environ.get("MCITLIB_METHOD") == "pclr":
+        return model_base
     if _uses_t437_direct_decode():
         return None
     ckpt = Path(model_path)
@@ -44,6 +46,7 @@ def _resolve_model_base(model_path: str, model_base: str | None) -> str | None:
         and (ckpt / "config.json").is_file()
         and not (ckpt / "adapter_config.json").is_file()
         and not (ckpt / "non_lora_trainables.bin").is_file()
+        and not (ckpt / "pclr.pt").is_file()
     ):
         return None
     return model_base
