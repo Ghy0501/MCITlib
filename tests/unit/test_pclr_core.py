@@ -297,3 +297,105 @@ def test_real_clip_precision_for_query_training_and_raw_generation():
     assert result['training_calls'] >= 2
     assert result['generation_calls'] >= 2
     assert result['projections_with_gradient'] > 0
+
+
+class _FixedQueryDataset(torch.utils.data.Dataset):
+    def __init__(self, n: int):
+        self.n = n
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __getitem__(self, index: int) -> dict:
+        token = (index % 7) + 1
+        img = torch.full((3, 2, 2), float(index + 1) / 10.0)
+        return {
+            'instruction_ids': torch.tensor([token, (token % 7) + 1], dtype=torch.long),
+            'instruction_mask': torch.tensor([True, True], dtype=torch.bool),
+            'images': img,
+            'has_image': True,
+        }
+
+
+def _fixed_query_collate(instances: list[dict]) -> dict:
+    return {
+        'instruction_ids': torch.stack([r['instruction_ids'] for r in instances]),
+        'instruction_mask': torch.stack([r['instruction_mask'] for r in instances]),
+        'images': torch.stack([r['images'] for r in instances]),
+        'has_image': [r['has_image'] for r in instances],
+    }
+
+
+def _deterministic_query(base, instruction_ids, instruction_mask, images, has_image=None):
+    del base, has_image
+    # Deterministic per-example vectors sensitive to both sample content and exact count.
+    idx = instruction_ids.float()
+    text = torch.stack([idx[:, 0], idx[:, 1], idx.sum(dim=1), (idx[:, 0] * idx[:, 1])], dim=-1)
+    vision = images[:, :3, 0, 0].float()
+    return text, vision
+
+
+def _dist_initial_query_worker(rank: int, world_size: int, n_samples: int, init_file: str, out_path: str) -> None:
+    from torch import distributed as dist
+
+    from mcitlib.methods._pclr.llava import task_initial_query
+
+    dist.init_process_group(backend='gloo', init_method=f'file://{init_file}', rank=rank, world_size=world_size)
+    try:
+        local_batches = 0
+
+        def counting_query(base, instruction_ids, instruction_mask, images, has_image=None):
+            nonlocal local_batches
+            local_batches += instruction_ids.shape[0]
+            return _deterministic_query(base, instruction_ids, instruction_mask, images, has_image)
+
+        data = {'train_dataset': _FixedQueryDataset(n_samples), 'data_collator': _fixed_query_collate}
+        text, vision, count = task_initial_query(
+            None, data, batch_size=2, device=torch.device('cpu'), query=counting_query, num_workers=0,
+        )
+        torch.save({'text': text, 'vision': vision, 'count': count, 'local_seen': local_batches}, f'{out_path}.{rank}')
+    finally:
+        dist.destroy_process_group()
+
+
+@pytest.mark.parametrize('world_size,n_samples', [(2, 11), (3, 11), (3, 2)])
+def test_task_initial_query_distributed_matches_single_process(tmp_path, world_size: int, n_samples: int):
+    import torch.multiprocessing as mp
+
+    from mcitlib.methods._pclr.llava import _initial_query_num_workers, task_initial_query
+
+    data = {'train_dataset': _FixedQueryDataset(n_samples), 'data_collator': _fixed_query_collate}
+    ref_text, ref_vision, ref_count = task_initial_query(
+        None, data, batch_size=2, device=torch.device('cpu'), query=_deterministic_query, num_workers=0,
+    )
+    assert ref_count == n_samples
+    w2_text, w2_vision, w2_count = task_initial_query(
+        None, data, batch_size=2, device=torch.device('cpu'), query=_deterministic_query, num_workers=2,
+    )
+    assert w2_count == ref_count
+    assert torch.allclose(w2_text, ref_text, atol=1e-6)
+    assert torch.allclose(w2_vision, ref_vision, atol=1e-6)
+
+    init_file = str(tmp_path / f'gloo_{world_size}_{n_samples}')
+    out_prefix = str(tmp_path / f'out_{world_size}_{n_samples}')
+    mp.spawn(_dist_initial_query_worker, args=(world_size, n_samples, init_file, out_prefix), nprocs=world_size, join=True)
+
+    seen_total = 0
+    for rank in range(world_size):
+        got = torch.load(f'{out_prefix}.{rank}')
+        assert got['count'] == n_samples
+        assert torch.allclose(got['text'], ref_text, atol=1e-6)
+        assert torch.allclose(got['vision'], ref_vision, atol=1e-6)
+        if n_samples >= world_size:
+            assert got['local_seen'] == len(range(rank, n_samples, world_size))
+        seen_total += got['local_seen']
+    if n_samples >= world_size:
+        assert seen_total == n_samples
+
+    # Also check empty dataset rejection and worker-count extraction helper.
+    empty = {'train_dataset': _FixedQueryDataset(0), 'data_collator': _fixed_query_collate}
+    with pytest.raises(ValueError, match='empty task'):
+        task_initial_query(None, empty, batch_size=2, device=torch.device('cpu'), query=_deterministic_query)
+    assert _initial_query_num_workers(type('Args', (), {'dataloader_num_workers': 4})()) == 4
+    assert _initial_query_num_workers(type('Args', (), {'dataloader_num_workers': 0})()) == 0
+    assert _initial_query_num_workers(type('Args', (), {})()) == 0

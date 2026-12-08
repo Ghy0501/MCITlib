@@ -5,14 +5,16 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 
 import torch
+from torch import distributed as dist
 from torch import nn
 from torch.nn import functional as F
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 
 from .core import PoolConfig, RankPool, distillation_loss, mean_query
 
@@ -111,23 +113,72 @@ def make_data(tokenizer, data_args):
     return {'train_dataset': dataset, 'eval_dataset': None, 'data_collator': Collator(tokenizer=tokenizer)}
 
 
+def _initial_query_num_workers(training_args) -> int:
+    return max(0, int(getattr(training_args, 'dataloader_num_workers', 0) or 0))
+
+
 @torch.no_grad()
-def task_initial_query(base, data, batch_size, device, *, query=queries, move_media=None):
-    """Deterministic full-task mean; the release's precomputed key files are unavailable."""
-    loader = DataLoader(data['train_dataset'], batch_size=batch_size, shuffle=False,
-                        collate_fn=data['data_collator'], num_workers=0)
+def task_initial_query(base, data, batch_size, device, *, query=queries, move_media=None, num_workers: int = 0):
+    """Deterministic full-task mean across all active distributed ranks without duplicate padding."""
+    dataset = data['train_dataset']
+    total_len = len(dataset)
+    if not total_len:
+        raise ValueError("cannot initialize PCLR keys from an empty task")
+
+    is_dist = dist.is_available() and dist.is_initialized() and dist.get_world_size() > 1
+    world_size = dist.get_world_size() if is_dist else 1
+    rank = dist.get_rank() if is_dist else 0
+
+    # Only shard when every rank receives at least one sample so collective shapes are always defined.
+    shard_distributed = is_dist and total_len >= world_size
+    local_dataset = Subset(dataset, range(rank, total_len, world_size)) if shard_distributed else dataset
+    local_total = len(local_dataset)
+    effective_workers = max(0, int(num_workers or 0))
+    loader = DataLoader(
+        local_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        collate_fn=data['data_collator'],
+        num_workers=effective_workers,
+    )
+
     total_text, total_vision, count = None, None, 0
+    start_t = time.monotonic()
+    last_log_t = start_t
+    next_pct = 10
     for batch in loader:
         images = batch.get('images')
         if images is not None:
             images = images.to(device) if move_media is None else move_media(images, device)
         text, vision = query(base, batch['instruction_ids'].to(device), batch['instruction_mask'].to(device),
                                images, batch['has_image'])
-        total_text = text.float().sum(0) if total_text is None else total_text + text.float().sum(0)
-        total_vision = vision.float().sum(0) if total_vision is None else total_vision + vision.float().sum(0)
+        batch_text = text.float().sum(0)
+        batch_vision = vision.float().sum(0)
+        total_text = batch_text if total_text is None else total_text + batch_text
+        total_vision = batch_vision if total_vision is None else total_vision + batch_vision
         count += text.shape[0]
+        if rank == 0 and local_total >= 100:
+            now = time.monotonic()
+            pct = (100.0 * count) / local_total
+            if pct >= next_pct or (now - last_log_t) >= 60.0:
+                print(
+                    f"[PCLR key init] rank0 {count}/{local_total} ({pct:.0f}%, "
+                    f"world_size={world_size}, workers={effective_workers}, elapsed={now - start_t:.0f}s)",
+                    flush=True,
+                )
+                last_log_t = now
+                while next_pct <= pct:
+                    next_pct += 10
     if not count:
         raise ValueError("cannot initialize PCLR keys from an empty task")
+    if shard_distributed:
+        total_text = total_text.contiguous()
+        total_vision = total_vision.contiguous()
+        dist.all_reduce(total_text, op=dist.ReduceOp.SUM)
+        dist.all_reduce(total_vision, op=dist.ReduceOp.SUM)
+        count_tensor = torch.tensor([count], dtype=torch.long, device=total_text.device)
+        dist.all_reduce(count_tensor, op=dist.ReduceOp.SUM)
+        count = int(count_tensor.item())
     return F.normalize(total_text, dim=0), F.normalize(total_vision, dim=0), count
 
 
@@ -244,7 +295,9 @@ def run(base, tokenizer, data_args, training_args, previous, *, video=None):
         pool = RankPool(base, targets, PoolConfig(base.config.hidden_size, tower.hidden_size, **options))
         phase = None
     if stage == 'learn':
-        query_options = {} if video is None else {"query": video.query, "move_media": video.move_media}
+        query_options = {'num_workers': _initial_query_num_workers(training_args)}
+        if video is not None:
+            query_options.update(query=video.query, move_media=video.move_media)
         text, vision, count = task_initial_query(
             base, data, max(1, training_args.per_device_train_batch_size), device, **query_options,
         )
@@ -252,7 +305,8 @@ def run(base, tokenizer, data_args, training_args, previous, *, video=None):
             pool.begin_task(text, vision)
         else:
             pool.init_new_keys(text, vision)
-        print(f"PCLR key initialization used {count} task examples", flush=True)
+        if training_args.local_rank in (-1, 0):
+            print(f"PCLR key initialization used {count} task examples", flush=True)
     elif stage == 'integrate':
         if phase != 'learned':
             raise ValueError("PCLR integration must follow a learned checkpoint")
