@@ -20,12 +20,26 @@ mcitlib metrics --backbone llava --method lora_ft --benchmark mllm_dcl`
 const resultSummary = computed(() => {
   let total = 0
   let completed = 0
-  const entries = results.entries as Record<string, Record<string, Record<string, { status: string }>>>
+  const entries = results.entries as Record<
+    string,
+    Record<string, Record<string, { status: string; by_source?: Record<string, { status: string }> }>>
+  >
   for (const backbone of Object.values(entries)) {
-    for (const bench of Object.values(backbone)) {
-      for (const item of Object.values(bench)) {
-        total += 1
-        if (item.status === 'completed') completed += 1
+    for (const [benchId, bench] of Object.entries(backbone)) {
+      if (benchId === 'general') {
+        for (const item of Object.values(bench)) {
+          const sources = ['ucit', 'mllm_dcl']
+          for (const src of sources) {
+            total += 1
+            const st = item.by_source?.[src]?.status ?? (src === 'ucit' ? item.status : 'pending')
+            if (st === 'completed') completed += 1
+          }
+        }
+      } else {
+        for (const item of Object.values(bench)) {
+          total += 1
+          if (item.status === 'completed') completed += 1
+        }
       }
     }
   }

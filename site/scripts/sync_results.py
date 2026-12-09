@@ -21,7 +21,22 @@ MCIT_METRIC_KEYS = ("mft", "mfn", "maa", "bwt")
 EFFICIENCY_NUMERIC_KEYS = ("steps", "total_gpu_hours", "train_samples_per_sec", "eval_samples_per_sec")
 EFFICIENCY_STRING_KEYS = ("train_wall", "aux_wall", "eval_infer")
 GENERAL_METRIC_KEYS = ("pope", "mme", "mmbench", "seed_bench", "avg")
+GENERAL_OPTIONAL_METRIC_KEYS = ("mme_perception", "mme_cognition")
+GENERAL_MME_MAX = 2800.0
+GENERAL_SOURCE_BENCHMARKS = ("ucit", "mllm_dcl", "mllm_acl")
 GENERAL_VIDEO_METRIC_KEYS = ("mvbench", "nextqa", "longvideobench", "mmbench_video", "mmvu", "avg")
+
+
+def general_image_norm_avg(
+    pope: float | None,
+    mme: float | None,
+    mmbench: float | None,
+    seed_bench: float | None,
+) -> float | None:
+    if any(v is None for v in (pope, mme, mmbench, seed_bench)):
+        return None
+    mme_pct = float(mme) / (GENERAL_MME_MAX / 100.0)
+    return round((float(pope) + mme_pct + float(mmbench) + float(seed_bench)) / 4.0, 4)
 
 BENCHMARK_ALIASES = {
     "ucit": "ucit",
@@ -128,7 +143,7 @@ def build_skeleton(catalog: dict[str, Any], existing: dict[str, Any] | None = No
                 else:
                     entries[b_id][bench_id][m_id] = empty_mcit_entry()
 
-    return {
+    out: dict[str, Any] = {
         "schema_version": "1.0",
         "mcitlib_version": catalog["paper"]["version"],
         "updated_at": (existing or {}).get("updated_at"),
@@ -138,6 +153,9 @@ def build_skeleton(catalog: dict[str, Any], existing: dict[str, Any] | None = No
         ),
         "entries": entries,
     }
+    if isinstance((existing or {}).get("general_baselines"), dict):
+        out["general_baselines"] = existing["general_baselines"]
+    return out
 
 
 def parse_float(val: Any) -> float | None:
@@ -221,6 +239,37 @@ def validate_results(catalog: dict[str, Any], results: dict[str, Any]) -> list[s
                         val = metrics.get(key)
                         if val is not None and not isinstance(val, (int, float)):
                             errors.append(f"Non-numeric metric {key} at ({b_id}, {bench_id}, {m_id}): {val!r}")
+                    if bench_id == "general":
+                        for key in GENERAL_OPTIONAL_METRIC_KEYS:
+                            val = metrics.get(key)
+                            if val is not None and not isinstance(val, (int, float)):
+                                errors.append(f"Non-numeric metric {key} at ({b_id}, {bench_id}, {m_id}): {val!r}")
+                by_source = cell.get("by_source")
+                if bench_id == "general" and by_source is not None:
+                    if not isinstance(by_source, dict):
+                        errors.append(f"by_source must be object at ({b_id}, {bench_id}, {m_id})")
+                    else:
+                        for src_id, src_cell in by_source.items():
+                            if src_id not in GENERAL_SOURCE_BENCHMARKS:
+                                errors.append(f"Unexpected general source benchmark {src_id!r} at ({b_id}, {m_id})")
+                                continue
+                            if not isinstance(src_cell, dict):
+                                errors.append(f"Invalid by_source entry at ({b_id}, {src_id}, {m_id})")
+                                continue
+                            if src_cell.get("status") not in VALID_STATUSES:
+                                errors.append(
+                                    f"Invalid status at ({b_id}, general/{src_id}, {m_id}): {src_cell.get('status')!r}"
+                                )
+                            src_metrics = src_cell.get("metrics")
+                            if not isinstance(src_metrics, dict):
+                                errors.append(f"Metrics must be object at ({b_id}, general/{src_id}, {m_id})")
+                            else:
+                                for key in (*GENERAL_METRIC_KEYS, *GENERAL_OPTIONAL_METRIC_KEYS):
+                                    val = src_metrics.get(key)
+                                    if val is not None and not isinstance(val, (int, float)):
+                                        errors.append(
+                                            f"Non-numeric metric {key} at ({b_id}, general/{src_id}, {m_id}): {val!r}"
+                                        )
                 matrix = cell.get("matrix")
                 if not is_general_suite and matrix is not None:
                     n = bench_tasks[bench_id]
@@ -249,6 +298,29 @@ def validate_results(catalog: dict[str, Any], results: dict[str, Any]) -> list[s
                             val = efficiency.get(key)
                             if val is not None and not isinstance(val, str):
                                 errors.append(f"Non-string efficiency.{key} at ({b_id}, {bench_id}, {m_id}): {val!r}")
+
+    general_baselines = results.get("general_baselines")
+    if general_baselines is not None:
+        if not isinstance(general_baselines, dict):
+            errors.append("Top-level 'general_baselines' must be an object")
+        else:
+            for b_id, b_baselines in general_baselines.items():
+                if b_id not in entries:
+                    errors.append(f"Unknown backbone {b_id!r} in general_baselines")
+                    continue
+                if not isinstance(b_baselines, dict):
+                    errors.append(f"general_baselines[{b_id!r}] must be an object")
+                    continue
+                for ref_key, ref_obj in b_baselines.items():
+                    if not isinstance(ref_obj, dict) or not isinstance(ref_obj.get("metrics"), dict):
+                        errors.append(f"general_baselines[{b_id!r}][{ref_key!r}] must contain a metrics object")
+                        continue
+                    for key in (*GENERAL_METRIC_KEYS, *GENERAL_OPTIONAL_METRIC_KEYS):
+                        val = ref_obj["metrics"].get(key)
+                        if val is not None and not isinstance(val, (int, float)):
+                            errors.append(
+                                f"Non-numeric baseline metric {key} at general_baselines[{b_id!r}][{ref_key!r}]: {val!r}"
+                            )
     return errors
 
 
@@ -418,43 +490,150 @@ def _extract_general_items(payload: Any) -> list[dict[str, Any]]:
     return items
 
 
+def _parse_general_metrics(raw: dict[str, Any], detail: dict[str, Any] | None = None) -> dict[str, float | None]:
+    pope = parse_float(raw.get("pope") if "pope" in raw else raw.get("POPE"))
+    mme = parse_float(raw.get("mme") if "mme" in raw else raw.get("MME"))
+    mmbench = parse_float(raw.get("mmbench") if "mmbench" in raw else raw.get("MMBench"))
+    seed_bench = parse_float(
+        raw.get("seed_bench")
+        if "seed_bench" in raw
+        else (raw.get("SEED-Bench") if "SEED-Bench" in raw else raw.get("SEED"))
+    )
+    det = detail or {}
+    mme_p = parse_float(
+        raw.get("mme_perception")
+        if "mme_perception" in raw
+        else (det.get("MME_perception") if "MME_perception" in det else det.get("mme_perception"))
+    )
+    mme_c = parse_float(
+        raw.get("mme_cognition")
+        if "mme_cognition" in raw
+        else (det.get("MME_cognition") if "MME_cognition" in det else det.get("mme_cognition"))
+    )
+    avg = parse_float(raw.get("avg") if "avg" in raw else raw.get("AVG"))
+    if avg is None:
+        avg = general_image_norm_avg(pope, mme, mmbench, seed_bench)
+    metrics: dict[str, float | None] = {
+        "pope": pope,
+        "mme": mme,
+        "mmbench": mmbench,
+        "seed_bench": seed_bench,
+        "avg": avg,
+    }
+    if mme_p is not None:
+        metrics["mme_perception"] = mme_p
+    if mme_c is not None:
+        metrics["mme_cognition"] = mme_c
+    return metrics
+
+
 def ingest_general_json(
     results: dict[str, Any],
     general_path: pathlib.Path,
     default_backbone: str | None,
+    source_benchmark: str | None = None,
 ) -> int:
     payload = load_json(general_path)
+
+    # Support multi-track export bundle: {"tracks": [...], "snapshot_at": ..., "source": ...}
+    if isinstance(payload, dict) and isinstance(payload.get("tracks"), list):
+        if payload.get("snapshot_at"):
+            results["updated_at"] = payload["snapshot_at"]
+        src_label = str(payload.get("source") or general_path.name)
+        baselines = results.setdefault("general_baselines", {})
+        updated = 0
+        for track in payload["tracks"]:
+            backbone = normalize_backbone(track.get("backbone") or default_backbone)
+            src_bench = normalize_benchmark(track.get("source_id") or track.get("source") or source_benchmark)
+            if not (backbone and src_bench in GENERAL_SOURCE_BENCHMARKS):
+                continue
+            bucket = results["entries"].get(backbone, {}).get("general")
+            if not isinstance(bucket, dict):
+                continue
+            bb_base = baselines.setdefault(backbone, {})
+            zs = track.get("zero_shot")
+            if isinstance(zs, dict) and isinstance(zs.get("scores"), dict):
+                bb_base["zero_shot"] = {
+                    "label": "Zero-Shot (Base)",
+                    "metrics": _parse_general_metrics(zs["scores"], zs.get("detail")),
+                    "provenance": {"source": src_label, "stage": "Task 0 (Pretrained Base)"},
+                }
+            jt = track.get("joint")
+            if isinstance(jt, dict) and isinstance(jt.get("scores"), dict):
+                bb_base[f"{src_bench}_joint"] = {
+                    "label": "Joint Training",
+                    "source_benchmark": src_bench,
+                    "metrics": _parse_general_metrics(jt["scores"], jt.get("detail")),
+                    "provenance": {"source": src_label, "source_benchmark": src_bench},
+                }
+            for rec in track.get("methods") or []:
+                method = normalize_method(rec.get("method"))
+                if not method or method not in bucket:
+                    continue
+                metrics = _parse_general_metrics(rec.get("scores") or rec.get("metrics") or {}, rec.get("detail"))
+                st = normalize_status(rec.get("status"))
+                if st == "completed" and any(metrics[k] is None for k in GENERAL_METRIC_KEYS):
+                    st = "pending"
+                entry_payload = {
+                    "status": st,
+                    "metrics": metrics,
+                    "provenance": {
+                        "source": src_label,
+                        "source_benchmark": src_bench,
+                        "after_task": track.get("task"),
+                    },
+                }
+                existing_cell = bucket[method] if isinstance(bucket[method], dict) else empty_general_entry()
+                by_source = dict(existing_cell.get("by_source") or {})
+                by_source[src_bench] = entry_payload
+                # Keep top-level metrics aligned to UCIT (or first available completed source)
+                primary = by_source.get("ucit") or by_source.get("mllm_dcl") or entry_payload
+                bucket[method] = {
+                    "status": primary["status"],
+                    "metrics": primary["metrics"],
+                    "provenance": primary["provenance"],
+                    "by_source": by_source,
+                }
+                updated += 1
+        return updated
+
     items = _extract_general_items(payload)
+    norm_source = normalize_benchmark(source_benchmark)
 
     updated = 0
     for rec in items:
-        backbone = normalize_backbone(rec.get("backbone") or (payload.get("backbone") if isinstance(payload, dict) else None) or default_backbone)
+        backbone = normalize_backbone(
+            rec.get("backbone")
+            or (payload.get("backbone") if isinstance(payload, dict) else None)
+            or default_backbone
+        )
         method = normalize_method(rec.get("method"))
+        rec_source = normalize_benchmark(rec.get("source_benchmark") or norm_source)
         if not (backbone and method):
             continue
         bucket = results["entries"].get(backbone, {}).get("general")
         if not isinstance(bucket, dict) or method not in bucket:
             continue
         raw = rec.get("metrics", rec)
-        pope = parse_float(raw.get("pope") if "pope" in raw else raw.get("POPE"))
-        mme = parse_float(raw.get("mme") if "mme" in raw else raw.get("MME"))
-        mmbench = parse_float(raw.get("mmbench") if "mmbench" in raw else raw.get("MMBench"))
-        seed_bench = parse_float(raw.get("seed_bench") if "seed_bench" in raw else raw.get("SEED-Bench"))
-        avg = parse_float(raw.get("avg") if "avg" in raw else raw.get("AVG"))
-        if avg is None and all(v is not None for v in (pope, mme, mmbench, seed_bench)):
-            avg = round((pope + mme + mmbench + seed_bench) / 4.0, 4)
-
-        bucket[method] = {
+        metrics = _parse_general_metrics(raw, rec.get("detail"))
+        entry_payload = {
             "status": normalize_status(rec.get("status")),
-            "metrics": {
-                "pope": pope,
-                "mme": mme,
-                "mmbench": mmbench,
-                "seed_bench": seed_bench,
-                "avg": avg,
-            },
-            "provenance": {"source": general_path.name},
+            "metrics": metrics,
+            "provenance": {"source": general_path.name, **({"source_benchmark": rec_source} if rec_source else {})},
         }
+        if rec_source in GENERAL_SOURCE_BENCHMARKS:
+            existing_cell = bucket[method] if isinstance(bucket[method], dict) else empty_general_entry()
+            by_source = dict(existing_cell.get("by_source") or {})
+            by_source[rec_source] = entry_payload
+            primary = by_source.get("ucit") or by_source.get("mllm_dcl") or entry_payload
+            bucket[method] = {
+                "status": primary["status"],
+                "metrics": primary["metrics"],
+                "provenance": primary["provenance"],
+                "by_source": by_source,
+            }
+        else:
+            bucket[method] = entry_payload
         updated += 1
     return updated
 
@@ -510,6 +689,7 @@ def main() -> None:
     parser.add_argument("--csv", type=pathlib.Path, help="Path to MCITlib report.csv")
     parser.add_argument("--cells", type=pathlib.Path, help="Optional path to MCITlib cells.csv")
     parser.add_argument("--general", type=pathlib.Path, help="Path to general image benchmark JSON")
+    parser.add_argument("--source-benchmark", help="Source continual benchmark for --general (ucit, mllm_dcl, mllm_acl)")
     parser.add_argument("--general-video", type=pathlib.Path, help="Path to general video benchmark JSON")
     parser.add_argument("--backbone", help="Backbone ID (llava, internvl, videollava, videollama2)")
     parser.add_argument("--input", type=pathlib.Path, default=DEFAULT_RESULTS_PATH, help="Existing results.json path")
@@ -537,7 +717,7 @@ def main() -> None:
     if args.csv:
         changes += ingest_csv(results, catalog, args.csv, args.cells, args.backbone)
     if args.general:
-        changes += ingest_general_json(results, args.general, args.backbone)
+        changes += ingest_general_json(results, args.general, args.backbone, source_benchmark=args.source_benchmark)
     if args.general_video:
         changes += ingest_general_video_json(results, args.general_video, args.backbone)
 

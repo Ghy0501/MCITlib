@@ -15,10 +15,31 @@ interface McitEntry {
   provenance: Record<string, string | null> | null
 }
 
-interface GeneralEntry {
+interface GeneralImageMetrics {
+  pope: number | null
+  mme: number | null
+  mme_perception?: number | null
+  mme_cognition?: number | null
+  mmbench: number | null
+  seed_bench: number | null
+  avg: number | null
+}
+
+interface GeneralSourceEntry {
   status: StatusType
-  metrics: { pope: number | null; mme: number | null; mmbench: number | null; seed_bench: number | null; avg: number | null }
-  provenance: Record<string, string | null> | null
+  metrics: GeneralImageMetrics
+  provenance: Record<string, string | number | null> | null
+}
+
+interface GeneralEntry extends GeneralSourceEntry {
+  by_source?: Record<string, GeneralSourceEntry>
+}
+
+interface GeneralBaselineEntry {
+  label: string
+  source_benchmark?: string
+  metrics: GeneralImageMetrics
+  provenance?: Record<string, string | number | null> | null
 }
 
 interface GeneralVideoEntry {
@@ -31,10 +52,15 @@ interface GeneralVideoEntry {
     mmvu: number | null
     avg: number | null
   }
-  provenance: Record<string, string | null> | null
+  provenance: Record<string, string | number | null> | null
 }
 
 type AnyEntry = McitEntry | GeneralEntry | GeneralVideoEntry
+
+const GENERAL_SOURCES: { id: 'ucit' | 'mllm_dcl'; label: string; shortLabel: string; stage: string }[] = [
+  { id: 'ucit', label: 'After UCIT (Task 6)', shortLabel: 'UCIT', stage: 'Task 6' },
+  { id: 'mllm_dcl', label: 'After MLLM-DCL (Task 5)', shortLabel: 'MLLM-DCL', stage: 'Task 5' }
+]
 
 const CATEGORY_COLORS: Record<string, string> = {
   'Direct & Replay': '#0f766e',
@@ -45,6 +71,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 const selectedBackbone = ref<string>('llava')
 const selectedBenchmark = ref<string>('ucit')
+const selectedGeneralSource = ref<'ucit' | 'mllm_dcl'>('ucit')
 const selectedCategory = ref<string>('All')
 const searchQuery = ref<string>('')
 const sortKey = ref<string>('mfn')
@@ -54,6 +81,19 @@ const copiedCmd = ref<string | null>(null)
 const chartTab = ref<'plasticity' | 'retention'>('plasticity')
 
 const allEntries = results.entries as Record<string, Record<string, Record<string, AnyEntry>>>
+const generalBaselines = (((results as unknown) as Record<string, unknown>).general_baselines ?? {}) as Record<
+  string,
+  Record<string, GeneralBaselineEntry>
+>
+
+function resolveGeneralEntry(entry: AnyEntry | undefined, sourceId: 'ucit' | 'mllm_dcl'): GeneralSourceEntry | undefined {
+  if (!entry) return undefined
+  const ge = entry as GeneralEntry
+  if (ge.by_source && ge.by_source[sourceId]) {
+    return ge.by_source[sourceId]
+  }
+  return ge
+}
 
 const activeBackboneObj = computed(
   () => catalog.backbones.find((b) => b.id === selectedBackbone.value) ?? catalog.backbones[0]
@@ -71,16 +111,35 @@ const isGeneralImage = computed(() => selectedBenchmark.value === 'general')
 const isGeneralVideo = computed(() => selectedBenchmark.value === 'general_video')
 const isGeneral = computed(() => isGeneralImage.value || isGeneralVideo.value)
 
+function generalSourceCompletedCount(backboneId: string, sourceId: 'ucit' | 'mllm_dcl'): number {
+  const bucket = allEntries[backboneId]?.general ?? {}
+  return Object.values(bucket).filter((entry) => resolveGeneralEntry(entry, sourceId)?.status === 'completed').length
+}
+
 function sliceCompletedCount(backboneId: string, benchmarkId: string): number {
   const bucket = allEntries[backboneId]?.[benchmarkId] ?? {}
+  if (benchmarkId === 'general') {
+    return GENERAL_SOURCES.reduce((acc, src) => acc + generalSourceCompletedCount(backboneId, src.id), 0)
+  }
   return Object.values(bucket).filter((entry) => entry?.status === 'completed').length
+}
+
+function sliceTotalCount(benchmarkId: string): number {
+  if (benchmarkId === 'general') {
+    return catalog.methods.length * GENERAL_SOURCES.length
+  }
+  return catalog.methods.length
 }
 
 function backboneCompletedCount(backboneId: string): number {
   const bMap = allEntries[backboneId] ?? {}
   let count = 0
-  for (const benchBucket of Object.values(bMap)) {
-    count += Object.values(benchBucket).filter((entry) => entry?.status === 'completed').length
+  for (const [benchId, benchBucket] of Object.entries(bMap)) {
+    if (benchId === 'general') {
+      count += GENERAL_SOURCES.reduce((acc, src) => acc + generalSourceCompletedCount(backboneId, src.id), 0)
+    } else {
+      count += Object.values(benchBucket).filter((entry) => entry?.status === 'completed').length
+    }
   }
   return count
 }
@@ -88,11 +147,16 @@ function backboneCompletedCount(backboneId: string): number {
 const globalProgress = computed(() => {
   let total = 0
   let completed = 0
-  for (const bMap of Object.values(allEntries)) {
-    for (const benchBucket of Object.values(bMap)) {
-      for (const entry of Object.values(benchBucket)) {
-        total += 1
-        if (entry?.status === 'completed') completed += 1
+  for (const [bId, bMap] of Object.entries(allEntries)) {
+    for (const [benchId, benchBucket] of Object.entries(bMap)) {
+      if (benchId === 'general') {
+        total += Object.keys(benchBucket).length * GENERAL_SOURCES.length
+        completed += GENERAL_SOURCES.reduce((acc, src) => acc + generalSourceCompletedCount(bId, src.id), 0)
+      } else {
+        for (const entry of Object.values(benchBucket)) {
+          total += 1
+          if (entry?.status === 'completed') completed += 1
+        }
       }
     }
   }
@@ -107,13 +171,45 @@ watch(selectedBackbone, () => {
   expandedMethod.value = null
 })
 
-watch(selectedBenchmark, () => {
+watch(selectedBenchmark, (nextBench) => {
+  if (nextBench === 'ucit' || nextBench === 'mllm_dcl') {
+    selectedGeneralSource.value = nextBench
+  }
   sortKey.value = isGeneral.value ? 'avg' : 'mfn'
   sortDir.value = 'desc'
+  chartTab.value = isGeneral.value ? 'retention' : 'plasticity'
   expandedMethod.value = null
 })
 
-const rawEntries = computed(() => allEntries[selectedBackbone.value]?.[selectedBenchmark.value] ?? {})
+watch(selectedGeneralSource, () => {
+  expandedMethod.value = null
+})
+
+const rawEntries = computed<Record<string, AnyEntry>>(() => {
+  const bucket = allEntries[selectedBackbone.value]?.[selectedBenchmark.value] ?? {}
+  if (!isGeneralImage.value) return bucket
+  const out: Record<string, AnyEntry> = {}
+  for (const [mId, entry] of Object.entries(bucket)) {
+    const resolved = resolveGeneralEntry(entry, selectedGeneralSource.value)
+    if (resolved) out[mId] = resolved
+  }
+  return out
+})
+
+const activeGeneralSourceObj = computed(
+  () => GENERAL_SOURCES.find((s) => s.id === selectedGeneralSource.value) ?? GENERAL_SOURCES[0]
+)
+
+const activeGeneralBaselines = computed(() => {
+  if (!isGeneralImage.value) {
+    return { zeroShot: null as GeneralBaselineEntry | null, joint: null as GeneralBaselineEntry | null }
+  }
+  const bbBase = generalBaselines[selectedBackbone.value] ?? {}
+  return {
+    zeroShot: bbBase.zero_shot ?? null,
+    joint: bbBase[`${selectedGeneralSource.value}_joint`] ?? null
+  }
+})
 
 const publishedCount = computed(() =>
   Object.values(rawEntries.value).filter((entry) => entry?.status === 'completed').length
@@ -172,7 +268,7 @@ const bestByKey = computed(() => {
 const activeMcitBenchmarkId = computed(() => {
   const isVideo = activeBackboneObj.value.modality === 'Video'
   if (isVideo) return 'cl_vista'
-  if (isGeneral.value) return 'ucit'
+  if (isGeneralImage.value) return selectedGeneralSource.value
   return selectedBenchmark.value
 })
 
@@ -180,31 +276,238 @@ const activeMcitBenchmarkName = computed(() => {
   return catalog.benchmarks.find((b) => b.id === activeMcitBenchmarkId.value)?.name ?? activeMcitBenchmarkId.value
 })
 
+interface RetentionPlotPoint {
+  id: string
+  name: string
+  plotLabel: string
+  category: string
+  color: string
+  mfn: number
+  genAvg: number
+  pope: number | null
+  mme: number | null
+  mmbench: number | null
+  seed: number | null
+  cx: number
+  cy: number
+  lx: number
+  ly: number
+  anchor: 'start' | 'end' | 'middle'
+  isPareto: boolean
+  needsLeader: boolean
+}
+
 const dualAxisPoints = computed(() => {
   const isVideo = activeBackboneObj.value.modality === 'Video'
   const genBench = isVideo ? 'general_video' : 'general'
-  const mcitBucket = allEntries[selectedBackbone.value]?.[activeMcitBenchmarkId.value] ?? {}
+  const mcitBench = activeMcitBenchmarkId.value
+  const mcitBucket = allEntries[selectedBackbone.value]?.[mcitBench] ?? {}
   const genBucket = allEntries[selectedBackbone.value]?.[genBench] ?? {}
-  const pts: { id: string; name: string; category: string; x: number; y: number }[] = []
+  const pts: {
+    id: string
+    name: string
+    plotLabel: string
+    category: string
+    x: number
+    y: number
+    pope: number | null
+    mme: number | null
+    mmbench: number | null
+    seed: number | null
+  }[] = []
   for (const method of catalog.methods) {
     const mEntry = mcitBucket[method.id] as McitEntry | undefined
-    const gEntry = genBucket[method.id] as (GeneralEntry | GeneralVideoEntry) | undefined
+    const rawGen = genBucket[method.id]
+    const gEntry = !isVideo && (mcitBench === 'ucit' || mcitBench === 'mllm_dcl')
+      ? resolveGeneralEntry(rawGen, mcitBench)
+      : (rawGen as (GeneralEntry | GeneralVideoEntry) | undefined)
     if (
       mEntry?.status === 'completed' &&
       gEntry?.status === 'completed' &&
       typeof mEntry.metrics?.mfn === 'number' &&
       typeof gEntry.metrics?.avg === 'number'
     ) {
+      const gm = gEntry.metrics as GeneralImageMetrics
       pts.push({
         id: method.id,
         name: method.name,
+        plotLabel: shortPlotLabel(method.name),
         category: method.category,
         x: mEntry.metrics.mfn,
-        y: gEntry.metrics.avg
+        y: gEntry.metrics.avg,
+        pope: typeof gm.pope === 'number' ? gm.pope : null,
+        mme: typeof gm.mme === 'number' ? gm.mme : null,
+        mmbench: typeof gm.mmbench === 'number' ? gm.mmbench : null,
+        seed: typeof gm.seed_bench === 'number' ? gm.seed_bench : null
       })
     }
   }
   return pts
+})
+
+const retentionPlot = computed(() => {
+  const raw = dualAxisPoints.value
+  if (raw.length === 0) {
+    return {
+      points: [] as RetentionPlotPoint[],
+      paretoPolyline: '',
+      zeroShotAvg: null as number | null,
+      zeroShotY: null as number | null,
+      xTicks: [] as { val: number; pos: number }[],
+      yTicks: [] as { val: number; pos: number }[]
+    }
+  }
+
+  const isVideo = activeBackboneObj.value.modality === 'Video'
+  const zsAvg = !isVideo ? (generalBaselines[selectedBackbone.value]?.zero_shot?.metrics?.avg ?? null) : null
+
+  const minXRaw = Math.min(...raw.map((p) => p.x))
+  const maxXRaw = Math.max(...raw.map((p) => p.x))
+  const xSpanRaw = maxXRaw - minXRaw
+  const xStep = xSpanRaw <= 22 ? 5 : 10
+  const xMin = Math.max(0, Math.floor((minXRaw - 2.5) / xStep) * xStep)
+  const xMax = Math.min(100, Math.ceil((maxXRaw + 2.5) / xStep) * xStep)
+  const xSpan = Math.max(xStep * 2, xMax - xMin)
+
+  const yVals = raw.map((p) => p.y).concat(typeof zsAvg === 'number' ? [zsAvg] : [])
+  const minYRaw = Math.min(...yVals)
+  const maxYRaw = Math.max(...yVals)
+  const ySpanRaw = maxYRaw - minYRaw
+  const yStep = ySpanRaw <= 15 ? 3 : ySpanRaw <= 28 ? 5 : 10
+  const yMin = Math.max(0, Math.floor((minYRaw - 2.0) / yStep) * yStep)
+  const yMax = Math.min(100, Math.ceil((maxYRaw + 2.0) / yStep) * yStep)
+  const ySpan = Math.max(yStep * 2, yMax - yMin)
+
+  const toX = (v: number) => PLOT_LEFT + ((v - xMin) / xSpan) * PLOT_W
+  const toY = (v: number) => PLOT_BOTTOM - ((v - yMin) / ySpan) * PLOT_H
+
+  // Pareto frontier maximizing both Continual MFN ↑ and General Norm. Avg ↑ (upper-right is better)
+  const byXDesc = [...raw].sort((a, b) => b.x - a.x || b.y - a.y)
+  const paretoIds = new Set<string>()
+  const paretoItems: typeof raw = []
+  let bestYSoFar = -Infinity
+  for (const item of byXDesc) {
+    if (item.y > bestYSoFar) {
+      bestYSoFar = item.y
+      paretoIds.add(item.id)
+      paretoItems.push(item)
+    }
+  }
+  paretoItems.sort((a, b) => a.x - b.x)
+  const paretoPts = paretoItems.map((item) => ({ x: toX(item.x), y: toY(item.y) }))
+
+  const coords = raw.map((item) => ({
+    ...item,
+    color: CATEGORY_COLORS[item.category] ?? '#2563eb',
+    cx: toX(item.x),
+    cy: toY(item.y),
+    isPareto: paretoIds.has(item.id)
+  }))
+
+  interface Box { x1: number; y1: number; x2: number; y2: number }
+  const placedBoxes: Box[] = []
+  const overlapArea = (a: Box, b: Box): number => {
+    const ox = Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1))
+    const oy = Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1))
+    return ox * oy
+  }
+
+  const order = [...coords].sort((a, b) => Number(b.isPareto) - Number(a.isPareto) || b.cx - a.cx || a.cy - b.cy)
+  const placedById = new Map<string, RetentionPlotPoint>()
+
+  for (const item of order) {
+    const textW = item.plotLabel.length * 6.0 + 4
+    const textH = 12
+    const candidates: { lx: number; ly: number; anchor: 'start' | 'end' | 'middle'; bias: number; leader: boolean }[] = [
+      { lx: item.cx - 9, ly: item.cy + 3.5, anchor: 'end', bias: 0, leader: false },
+      { lx: item.cx + 9, ly: item.cy + 3.5, anchor: 'start', bias: 1, leader: false },
+      { lx: item.cx - 8, ly: item.cy - 9, anchor: 'end', bias: 3, leader: false },
+      { lx: item.cx + 8, ly: item.cy - 9, anchor: 'start', bias: 4, leader: false },
+      { lx: item.cx - 8, ly: item.cy + 15, anchor: 'end', bias: 5, leader: false },
+      { lx: item.cx + 8, ly: item.cy + 15, anchor: 'start', bias: 6, leader: false },
+      { lx: item.cx, ly: item.cy - 11, anchor: 'middle', bias: 7, leader: false },
+      { lx: item.cx, ly: item.cy + 17, anchor: 'middle', bias: 8, leader: false },
+      { lx: item.cx - 18, ly: item.cy - 16, anchor: 'end', bias: 16, leader: true },
+      { lx: item.cx + 18, ly: item.cy - 16, anchor: 'start', bias: 17, leader: true },
+      { lx: item.cx - 18, ly: item.cy + 22, anchor: 'end', bias: 18, leader: true },
+      { lx: item.cx + 18, ly: item.cy + 22, anchor: 'start', bias: 19, leader: true },
+      { lx: item.cx - 24, ly: item.cy + 30, anchor: 'end', bias: 22, leader: true },
+      { lx: item.cx + 24, ly: item.cy + 30, anchor: 'start', bias: 23, leader: true }
+    ]
+
+    let bestCand = candidates[0]
+    let bestBox: Box = { x1: 0, y1: 0, x2: 0, y2: 0 }
+    let bestScore = Infinity
+
+    for (const c of candidates) {
+      const x1 = c.anchor === 'start' ? c.lx : c.anchor === 'end' ? c.lx - textW : c.lx - textW / 2
+      const x2 = x1 + textW
+      const y1 = c.ly - textH + 2
+      const y2 = c.ly + 2
+      const box: Box = { x1: x1 - 2, y1: y1 - 1.5, x2: x2 + 2, y2: y2 + 1.5 }
+
+      let score = c.bias
+      if (x1 < PLOT_LEFT + 4 || x2 > PLOT_RIGHT - 4 || y1 < PLOT_TOP + 3 || y2 > PLOT_BOTTOM - 3) {
+        score += 50000
+      }
+      for (const other of coords) {
+        const r = other.isPareto ? 9 : 7.5
+        const dotBox: Box = { x1: other.cx - r, y1: other.cy - r, x2: other.cx + r, y2: other.cy + r }
+        const ov = overlapArea(box, dotBox)
+        if (ov > 0) score += 2000 + ov * 40
+      }
+      for (const prev of placedBoxes) {
+        const ov = overlapArea(box, prev)
+        if (ov > 0) score += 1500 + ov * 25
+      }
+      if (score < bestScore) {
+        bestScore = score
+        bestCand = c
+        bestBox = box
+      }
+    }
+
+    placedBoxes.push(bestBox)
+    placedById.set(item.id, {
+      id: item.id,
+      name: item.name,
+      plotLabel: item.plotLabel,
+      category: item.category,
+      color: item.color,
+      mfn: item.x,
+      genAvg: item.y,
+      pope: item.pope,
+      mme: item.mme,
+      mmbench: item.mmbench,
+      seed: item.seed,
+      cx: item.cx,
+      cy: item.cy,
+      lx: bestCand.lx,
+      ly: bestCand.ly,
+      anchor: bestCand.anchor,
+      isPareto: item.isPareto,
+      needsLeader: bestCand.leader
+    })
+  }
+
+  const pts = coords.map((item) => placedById.get(item.id)!)
+  const xTicks: { val: number; pos: number }[] = []
+  for (let v = xMin; v <= xMax; v += xStep) {
+    xTicks.push({ val: v, pos: toX(v) })
+  }
+  const yTicks: { val: number; pos: number }[] = []
+  for (let v = yMin; v <= yMax; v += yStep) {
+    yTicks.push({ val: v, pos: toY(v) })
+  }
+
+  return {
+    points: pts,
+    paretoPolyline: paretoPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    zeroShotAvg: zsAvg,
+    zeroShotY: typeof zsAvg === 'number' && zsAvg >= yMin && zsAvg <= yMax ? toY(zsAvg) : null,
+    xTicks,
+    yTicks
+  }
 })
 
 interface TradeoffPlotPoint {
@@ -420,6 +723,20 @@ function formatMetric(val: number | null | undefined): string {
   return typeof val === 'number' ? val.toFixed(2) : '—'
 }
 
+function formatDelta(val: number | null | undefined, base: number | null | undefined, digits = 2): string {
+  if (typeof val !== 'number' || typeof base !== 'number') return ''
+  const diff = val - base
+  return `${diff >= 0 ? '+' : ''}${diff.toFixed(digits)}`
+}
+
+function deltaClass(val: number | null | undefined, base: number | null | undefined, scale = 1): string {
+  if (typeof val !== 'number' || typeof base !== 'number') return ''
+  const diff = (val - base) / scale
+  if (diff >= -0.5) return 'delta-pos'
+  if (diff >= -3.0) return 'delta-mid'
+  return 'delta-neg'
+}
+
 function isBest(key: string, val: number | null | undefined): boolean {
   return typeof val === 'number' && bestByKey.value[key] === val
 }
@@ -453,6 +770,7 @@ function cellBgStyle(val: number | null | undefined): Record<string, string> {
 
 function detailButtonLabel(methodId: string, entry: AnyEntry | undefined): string {
   if (expandedMethod.value === methodId) return 'Hide'
+  if (isGeneralImage.value) return 'Details'
   if (isGeneral.value) return 'CLI'
   return (entry as McitEntry | undefined)?.matrix ? 'Matrix' : 'Details'
 }
@@ -461,7 +779,7 @@ function reproCommand(methodId: string): string {
   const b = selectedBackbone.value
   const bm = selectedBenchmark.value
   if (bm === 'general') {
-    return `mcitlib eval --backbone ${b} --method ${methodId} --benchmark general --paths configs/paths.yaml --gpus 0,1`
+    return `mcitlib eval --backbone ${b} --method ${methodId} --benchmark general --source-benchmark ${selectedGeneralSource.value} --paths configs/paths.yaml --gpus 0,1`
   }
   if (bm === 'general_video') {
     return `mcitlib eval --backbone ${b} --method ${methodId} --benchmark general_video --video-node configs/video-node.json --gpus 0,1`
@@ -545,7 +863,29 @@ async function copyCommand(methodId: string) {
               v-if="sliceCompletedCount(selectedBackbone, bm.id) > 0"
               class="seg-tag seg-tag--live"
             >
-              {{ sliceCompletedCount(selectedBackbone, bm.id) }}/{{ catalog.methods.length }}
+              {{ sliceCompletedCount(selectedBackbone, bm.id) }}/{{ sliceTotalCount(bm.id) }}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="isGeneralImage" class="control-row">
+        <span class="control-label">Checkpoint</span>
+        <div class="control-pills">
+          <button
+            v-for="src in GENERAL_SOURCES"
+            :key="src.id"
+            type="button"
+            class="seg-btn"
+            :class="{ 'is-selected': selectedGeneralSource === src.id }"
+            @click="selectedGeneralSource = src.id"
+          >
+            <span>{{ src.label }}</span>
+            <span
+              v-if="generalSourceCompletedCount(selectedBackbone, src.id) > 0"
+              class="seg-tag seg-tag--live"
+            >
+              {{ generalSourceCompletedCount(selectedBackbone, src.id) }}/{{ catalog.methods.length }}
             </span>
           </button>
         </div>
@@ -671,11 +1011,21 @@ async function copyCommand(methodId: string) {
               </template>
 
               <template v-else-if="isGeneralImage">
-                <th class="mcit-num sortable" @click="toggleSort('pope')">POPE ↑</th>
-                <th class="mcit-num sortable" @click="toggleSort('mme')">MME ↑</th>
-                <th class="mcit-num sortable" @click="toggleSort('mmbench')">MMBench ↑</th>
-                <th class="mcit-num sortable" @click="toggleSort('seed_bench')">SEED ↑</th>
-                <th class="mcit-num sortable" @click="toggleSort('avg')">Avg ↑</th>
+                <th class="mcit-num sortable" @click="toggleSort('pope')">
+                  POPE ↑ <span v-if="sortKey === 'pope'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
+                <th class="mcit-num sortable" @click="toggleSort('mme')">
+                  MME ↑ <span v-if="sortKey === 'mme'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
+                <th class="mcit-num sortable" @click="toggleSort('mmbench')">
+                  MMBench ↑ <span v-if="sortKey === 'mmbench'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
+                <th class="mcit-num sortable" @click="toggleSort('seed_bench')">
+                  SEED ↑ <span v-if="sortKey === 'seed_bench'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
+                <th class="mcit-num sortable" @click="toggleSort('avg')">
+                  Norm. Avg ↑ <span v-if="sortKey === 'avg'">{{ sortDir === 'desc' ? '▼' : '▲' }}</span>
+                </th>
               </template>
 
               <template v-else>
@@ -693,6 +1043,54 @@ async function copyCommand(methodId: string) {
           </thead>
 
           <tbody>
+            <template v-if="isGeneralImage && (activeGeneralBaselines.zeroShot || activeGeneralBaselines.joint)">
+              <tr v-if="activeGeneralBaselines.zeroShot" class="ref-row">
+                <td>
+                  <div class="method-cell">
+                    <strong>Zero-Shot (Pretrained Base)</strong>
+                    <span class="method-cite">{{ activeBackboneObj.name }} before continual tuning</span>
+                  </div>
+                </td>
+                <td><code class="mcit-code-inline">zero_shot</code></td>
+                <td><span class="cat-text">Reference Baseline</span></td>
+                <td><code class="mcit-code-inline">base</code></td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.zeroShot.metrics.pope) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.zeroShot.metrics.mme) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.zeroShot.metrics.mmbench) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.zeroShot.metrics.seed_bench) }}</td>
+                <td class="mcit-num"><strong>{{ formatMetric(activeGeneralBaselines.zeroShot.metrics.avg) }}</strong></td>
+                <td><span class="mcit-pill mcit-pill--blue">Base</span></td>
+                <td><span class="ref-dash">—</span></td>
+              </tr>
+              <tr v-if="activeGeneralBaselines.joint" class="ref-row ref-row--sep">
+                <td>
+                  <div class="method-cell">
+                    <strong>Joint Training ({{ activeGeneralSourceObj.shortLabel }})</strong>
+                    <span class="method-cite">Multi-task oracle upper bound</span>
+                  </div>
+                </td>
+                <td><code class="mcit-code-inline">joint</code></td>
+                <td><span class="cat-text">Reference Baseline</span></td>
+                <td><code class="mcit-code-inline">llava</code></td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.joint.metrics.pope) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.joint.metrics.mme) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.joint.metrics.mmbench) }}</td>
+                <td class="mcit-num">{{ formatMetric(activeGeneralBaselines.joint.metrics.seed_bench) }}</td>
+                <td class="mcit-num">
+                  <strong>{{ formatMetric(activeGeneralBaselines.joint.metrics.avg) }}</strong>
+                  <span
+                    v-if="activeGeneralBaselines.zeroShot"
+                    class="delta-chip"
+                    :class="deltaClass(activeGeneralBaselines.joint.metrics.avg, activeGeneralBaselines.zeroShot.metrics.avg)"
+                  >
+                    {{ formatDelta(activeGeneralBaselines.joint.metrics.avg, activeGeneralBaselines.zeroShot.metrics.avg, 1) }}
+                  </span>
+                </td>
+                <td><span class="mcit-pill mcit-pill--amber">Upper</span></td>
+                <td><span class="ref-dash">—</span></td>
+              </tr>
+            </template>
+
             <template v-for="{ method, entry } in rows" :key="method.id">
               <tr :class="{ 'is-expanded': expandedMethod === method.id }">
                 <td>
@@ -736,7 +1134,15 @@ async function copyCommand(methodId: string) {
                     {{ formatMetric((entry as GeneralEntry)?.metrics?.seed_bench) }}
                   </td>
                   <td class="mcit-num" :class="{ 'cell-best': isBest('avg', (entry as GeneralEntry)?.metrics?.avg) }">
-                    {{ formatMetric((entry as GeneralEntry)?.metrics?.avg) }}
+                    <span>{{ formatMetric((entry as GeneralEntry)?.metrics?.avg) }}</span>
+                    <span
+                      v-if="activeGeneralBaselines.zeroShot && typeof (entry as GeneralEntry)?.metrics?.avg === 'number'"
+                      class="delta-chip"
+                      :class="deltaClass((entry as GeneralEntry)?.metrics?.avg, activeGeneralBaselines.zeroShot.metrics.avg)"
+                      :title="`Delta vs Zero-Shot Base (${formatMetric(activeGeneralBaselines.zeroShot.metrics.avg)})`"
+                    >
+                      {{ formatDelta((entry as GeneralEntry)?.metrics?.avg, activeGeneralBaselines.zeroShot.metrics.avg, 1) }}
+                    </span>
                   </td>
                 </template>
 
@@ -800,6 +1206,66 @@ async function copyCommand(methodId: string) {
                       <code>{{ reproCommand(method.id) }}</code>
                     </div>
 
+                    <div v-if="isGeneralImage && (entry as GeneralEntry)?.metrics?.avg != null" class="gen-breakdown-grid">
+                      <div class="gen-breakdown-card">
+                        <div class="gen-breakdown-label">POPE (Macro F1 %)</div>
+                        <div class="gen-breakdown-val">
+                          {{ formatMetric((entry as GeneralEntry).metrics.pope) }}
+                          <span
+                            v-if="activeGeneralBaselines.zeroShot"
+                            class="delta-chip"
+                            :class="deltaClass((entry as GeneralEntry).metrics.pope, activeGeneralBaselines.zeroShot.metrics.pope)"
+                          >
+                            {{ formatDelta((entry as GeneralEntry).metrics.pope, activeGeneralBaselines.zeroShot.metrics.pope) }} vs ZS
+                          </span>
+                        </div>
+                      </div>
+                      <div class="gen-breakdown-card">
+                        <div class="gen-breakdown-label">MME Total (Perception + Cognition)</div>
+                        <div class="gen-breakdown-val">
+                          {{ formatMetric((entry as GeneralEntry).metrics.mme) }}
+                          <span
+                            v-if="activeGeneralBaselines.zeroShot"
+                            class="delta-chip"
+                            :class="deltaClass((entry as GeneralEntry).metrics.mme, activeGeneralBaselines.zeroShot.metrics.mme, 28)"
+                          >
+                            {{ formatDelta((entry as GeneralEntry).metrics.mme, activeGeneralBaselines.zeroShot.metrics.mme, 1) }} vs ZS
+                          </span>
+                        </div>
+                        <div class="gen-breakdown-sub">
+                          P: {{ formatMetric((entry as GeneralEntry).metrics.mme_perception) }} / 2000 |
+                          C: {{ formatMetric((entry as GeneralEntry).metrics.mme_cognition) }} / 800 |
+                          Norm: {{ typeof (entry as GeneralEntry).metrics.mme === 'number' ? (((entry as GeneralEntry).metrics.mme as number) / 28).toFixed(2) : '—' }}%
+                        </div>
+                      </div>
+                      <div class="gen-breakdown-card">
+                        <div class="gen-breakdown-label">MMBench (Offline %)</div>
+                        <div class="gen-breakdown-val">
+                          {{ formatMetric((entry as GeneralEntry).metrics.mmbench) }}
+                          <span
+                            v-if="activeGeneralBaselines.zeroShot"
+                            class="delta-chip"
+                            :class="deltaClass((entry as GeneralEntry).metrics.mmbench, activeGeneralBaselines.zeroShot.metrics.mmbench)"
+                          >
+                            {{ formatDelta((entry as GeneralEntry).metrics.mmbench, activeGeneralBaselines.zeroShot.metrics.mmbench) }} vs ZS
+                          </span>
+                        </div>
+                      </div>
+                      <div class="gen-breakdown-card">
+                        <div class="gen-breakdown-label">SEED-Bench (Image %)</div>
+                        <div class="gen-breakdown-val">
+                          {{ formatMetric((entry as GeneralEntry).metrics.seed_bench) }}
+                          <span
+                            v-if="activeGeneralBaselines.zeroShot"
+                            class="delta-chip"
+                            :class="deltaClass((entry as GeneralEntry).metrics.seed_bench, activeGeneralBaselines.zeroShot.metrics.seed_bench)"
+                          >
+                            {{ formatDelta((entry as GeneralEntry).metrics.seed_bench, activeGeneralBaselines.zeroShot.metrics.seed_bench) }} vs ZS
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
                     <div v-if="!isGeneral" class="matrix-wrap">
                       <template v-if="(entry as McitEntry)?.matrix">
                         <div class="matrix-caption">
@@ -849,6 +1315,10 @@ async function copyCommand(methodId: string) {
           <strong>* MR-LoRA</strong> uses <em>retrospective routing</em> over the full expert pool on {{ activeBenchmarkObj.name }} (<a :href="withBase('/guide/configuration.html#mr-lora-routed-image-evaluation')">protocol details</a>).
         </template>
       </p>
+      <p v-else-if="isGeneralImage && publishedCount > 0" class="table-footnote">
+        <strong>Notes:</strong> Evaluated on the final checkpoint of each method ({{ activeGeneralSourceObj.label }}) with greedy decoding.
+        <strong>Norm. Avg (%)</strong> = (POPE + MME / 28 + MMBench + SEED-Bench) / 4, normalizing MME total (Perception [0–2000] + Cognition [0–800], max 2800) onto the [0, 100] scale so all four suites carry equal weight. Inline badges show Δ vs. Zero-Shot Base. Bold blue marks the column-best continual learning method (excluding Zero-Shot / Joint reference rows).
+      </p>
     </section>
 
     <!-- Interactive Trade-off Chart -->
@@ -872,7 +1342,7 @@ async function copyCommand(methodId: string) {
                 Upper-right is better (high new-task accuracy with minimal backward forgetting). Dashed line traces the Pareto frontier across verified v4.0.0 runs.
               </template>
               <template v-else>
-                Plotted automatically when both MCIT and General Suite runs are synced in <code class="mcit-code-inline">results.json</code>.
+                Upper-right is better (high continual MFN while preserving general-capability Norm. Avg). Dashed blue traces the Pareto frontier; dashed gray marks the Zero-Shot base model.
               </template>
             </p>
           </div>
@@ -977,42 +1447,89 @@ async function copyCommand(methodId: string) {
 
         <!-- Dual-Axis Retention SVG -->
         <template v-else>
-          <svg class="tradeoff-svg" viewBox="0 0 760 250" role="img" aria-label="Dual-axis continual learning versus general retention chart">
-            <rect x="65" y="18" width="665" height="175" rx="6" class="plot-bg" />
-            <line x1="65" y1="62" x2="730" y2="62" class="plot-grid" />
-            <line x1="65" y1="106" x2="730" y2="106" class="plot-grid" />
-            <line x1="65" y1="150" x2="730" y2="150" class="plot-grid" />
-            <line x1="231" y1="18" x2="231" y2="193" class="plot-grid" />
-            <line x1="397" y1="18" x2="397" y2="193" class="plot-grid" />
-            <line x1="564" y1="18" x2="564" y2="193" class="plot-grid" />
+          <div v-if="retentionPlot.points.length > 0" class="plot-legend">
+            <span v-for="(color, cat) in CATEGORY_COLORS" :key="cat" class="legend-item">
+              <span class="legend-dot" :style="{ backgroundColor: color }" />
+              <span>{{ cat }}</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-line" />
+              <span>Pareto Frontier</span>
+            </span>
+            <span v-if="retentionPlot.zeroShotAvg !== null" class="legend-item">
+              <span class="legend-line legend-line--base" />
+              <span>Zero-Shot Base ({{ retentionPlot.zeroShotAvg.toFixed(2) }}%)</span>
+            </span>
+          </div>
 
-            <text x="398" y="232" text-anchor="middle" class="plot-axis">MCIT Mean Final Accuracy (MFN ↑)</text>
-            <text x="20" y="108" text-anchor="middle" transform="rotate(-90 20 108)" class="plot-axis">General Avg ↑</text>
+          <svg class="tradeoff-svg" viewBox="0 0 760 280" role="img" aria-label="Dual-axis continual learning versus general retention scatter plot">
+            <rect :x="PLOT_LEFT" :y="PLOT_TOP" :width="PLOT_W" :height="PLOT_H" rx="6" class="plot-bg" />
 
-            <g v-if="dualAxisPoints.length === 0">
-              <text x="398" y="102" text-anchor="middle" class="plot-empty-title">Awaiting General Suite Evaluation Sync</text>
-              <text x="398" y="124" text-anchor="middle" class="plot-empty-sub">
-                General Image &amp; Video suite runs are currently in progress; coordinates appear automatically once synced.
+            <template v-if="retentionPlot.points.length > 0">
+              <g v-for="yt in retentionPlot.yTicks" :key="`ry-${yt.val}`">
+                <line :x1="PLOT_LEFT" :y1="yt.pos" :x2="PLOT_RIGHT" :y2="yt.pos" class="plot-grid" />
+                <text :x="PLOT_LEFT - 10" :y="yt.pos + 3.5" text-anchor="end" class="plot-tick">{{ yt.val.toFixed(0) }}</text>
+              </g>
+              <g v-for="xt in retentionPlot.xTicks" :key="`rx-${xt.val}`">
+                <line :x1="xt.pos" :y1="PLOT_TOP" :x2="xt.pos" :y2="PLOT_BOTTOM" class="plot-grid" />
+                <text :x="xt.pos" :y="PLOT_BOTTOM + 17" text-anchor="middle" class="plot-tick">{{ xt.val }}</text>
+              </g>
+
+              <line
+                v-if="retentionPlot.zeroShotY !== null"
+                :x1="PLOT_LEFT"
+                :y1="retentionPlot.zeroShotY"
+                :x2="PLOT_RIGHT"
+                :y2="retentionPlot.zeroShotY"
+                class="plot-zero-line"
+              />
+
+              <polyline
+                v-if="retentionPlot.paretoPolyline"
+                :points="retentionPlot.paretoPolyline"
+                class="pareto-line"
+              />
+
+              <g v-for="pt in retentionPlot.points" :key="pt.id">
+                <line
+                  v-if="pt.needsLeader"
+                  :x1="pt.cx"
+                  :y1="pt.cy"
+                  :x2="pt.lx + (pt.anchor === 'start' ? -2 : pt.anchor === 'end' ? 2 : 0)"
+                  :y2="pt.ly - 3"
+                  class="leader-line"
+                />
+                <circle
+                  :cx="pt.cx"
+                  :cy="pt.cy"
+                  :r="pt.isPareto ? 6.5 : 5"
+                  :fill="pt.color"
+                  class="plot-dot-colored"
+                  :class="{ 'plot-dot-pareto': pt.isPareto }"
+                >
+                  <title>{{ pt.name }} ({{ pt.category }}): MFN {{ pt.mfn.toFixed(2) }}, General Norm. Avg {{ pt.genAvg.toFixed(2) }}% (POPE {{ pt.pope !== null ? pt.pope.toFixed(2) : '—' }}, MME {{ pt.mme !== null ? pt.mme.toFixed(1) : '—' }}, MMB {{ pt.mmbench !== null ? pt.mmbench.toFixed(2) : '—' }}, SEED {{ pt.seed !== null ? pt.seed.toFixed(2) : '—' }})</title>
+                </circle>
+                <text
+                  :x="pt.lx"
+                  :y="pt.ly"
+                  :text-anchor="pt.anchor"
+                  class="plot-dot-label"
+                  :class="{ 'plot-dot-label--pareto': pt.isPareto }"
+                >
+                  {{ pt.plotLabel }}
+                </text>
+              </g>
+            </template>
+
+            <g v-else>
+              <text x="400" y="122" text-anchor="middle" class="plot-empty-title">Awaiting General Suite Evaluation Sync</text>
+              <text x="400" y="144" text-anchor="middle" class="plot-empty-sub">
+                Switch to LLaVA-1.5-7B or InternVL-Chat-7B on UCIT / MLLM-DCL to inspect 68 live general retention runs.
               </text>
             </g>
 
-            <g v-for="pt in dualAxisPoints" :key="pt.id">
-              <circle
-                :cx="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665"
-                :cy="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175"
-                r="6"
-                class="plot-dot"
-              >
-                <title>{{ pt.name }}: MFN {{ pt.x.toFixed(2) }}, General {{ pt.y.toFixed(2) }}</title>
-              </circle>
-              <text
-                :x="65 + (Math.max(0, Math.min(100, pt.x)) / 100) * 665 + 9"
-                :y="193 - (Math.max(0, Math.min(100, pt.y)) / 100) * 175 + 4"
-                class="plot-dot-label"
-              >
-                {{ pt.name }}
-              </text>
-            </g>
+            <text x="400" y="266" text-anchor="middle" class="plot-axis">Continual Learning — Mean Final Accuracy on {{ activeMcitBenchmarkName }} (MFN ↑)</text>
+            <text x="20" y="126" text-anchor="middle" transform="rotate(-90 20 126)" class="plot-axis">General Retention — Norm. Avg (% ↑)</text>
           </svg>
         </template>
       </div>
@@ -1026,7 +1543,7 @@ async function copyCommand(methodId: string) {
           After exporting <code class="mcit-code-inline">report.json</code> or <code class="mcit-code-inline">report.csv</code> + <code class="mcit-code-inline">cells.csv</code> using <code class="mcit-code-inline">mcitlib.cli report</code> or <code class="mcit-code-inline">mcitlib.validation.summary</code>, update <code class="mcit-code-inline">docs/.vitepress/data/results.json</code> with:
         </p>
         <pre class="sync-pre"><code>python3 scripts/sync_results.py --report path/to/report.json --backbone llava
-python3 scripts/sync_results.py --general path/to/general_scores.json --backbone llava
+python3 scripts/sync_results.py --general path/to/general_scores.json --backbone llava --source-benchmark ucit
 python3 scripts/sync_results.py --general-video path/to/general_video_scores.json --backbone videollava
 npm run validate:results &amp;&amp; npm run docs:build</code></pre>
       </details>
@@ -1338,6 +1855,97 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
   color: var(--vp-c-brand-1);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.ref-row td {
+  background: var(--mcit-surface-alt);
+}
+
+.ref-row--sep td {
+  border-bottom: 2px solid var(--mcit-border);
+}
+
+.ref-dash {
+  color: var(--mcit-text-muted);
+  font-size: 0.8rem;
+}
+
+.delta-chip {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0.06rem 0.32rem;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.delta-pos {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.delta-mid {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.delta-neg {
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+}
+
+.dark .delta-pos {
+  color: #34d399;
+}
+
+.dark .delta-mid {
+  color: #fbbf24;
+}
+
+.dark .delta-neg {
+  color: #f87171;
+}
+
+.gen-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.8rem;
+}
+
+.gen-breakdown-card {
+  background: var(--mcit-surface);
+  border: 1px solid var(--mcit-border);
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+}
+
+.gen-breakdown-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--mcit-text-muted);
+}
+
+.gen-breakdown-val {
+  margin-top: 0.25rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-1);
+}
+
+.gen-breakdown-sub {
+  margin-top: 0.25rem;
+  font-size: 0.73rem;
+  color: var(--mcit-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-line--base {
+  border-top-color: var(--mcit-text-muted);
+  border-top-style: dotted;
 }
 
 .is-expanded td {

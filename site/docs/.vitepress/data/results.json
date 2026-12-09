@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "mcitlib_version": "v4.0.0",
-  "updated_at": "2026-12-07T03:35:27Z",
-  "notes": "Verified MCITlib v4.0.0 full-data image continual learning results (68/68 runs across UCIT and MLLM-DCL on LLaVA-1.5-7B and InternVL-Chat-7B), evaluated under a standardized unified protocol without per-method hyperparameter tuning. MLLM-ACL, CL-VISTA, General suites, and per-task matrices will sync as runs finish.",
+  "updated_at": "2026-12-09T08:36:05Z",
+  "notes": "Verified MCITlib v4.0.0 full-data image continual learning (68/68 runs across UCIT and MLLM-DCL) and general-capability retention evaluations (68/68 runs across POPE, MME, MMBench, and SEED-Bench for both UCIT Task-6 and MLLM-DCL Task-5 checkpoints, plus Zero-Shot and Joint baselines) on LLaVA-1.5-7B and InternVL-Chat-7B under a standardized unified protocol. MLLM-ACL, CL-VISTA, and General Video suites will sync as runs finish.",
   "entries": {
     "llava": {
       "ucit": {
@@ -763,191 +763,905 @@
       },
       "general": {
         "lora_ft": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.0177,
+            "mme": 1724.3734,
+            "mmbench": 73.9201,
+            "seed_bench": 65.2217,
+            "avg": 71.6861,
+            "mme_perception": 1467.2306,
+            "mme_cognition": 257.1429
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.0177,
+                "mme": 1724.3734,
+                "mmbench": 73.9201,
+                "seed_bench": 65.2217,
+                "avg": 71.6861,
+                "mme_perception": 1467.2306,
+                "mme_cognition": 257.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 76.1006,
+                "mme": 1330.8376,
+                "mmbench": 62.6242,
+                "seed_bench": 52.301,
+                "avg": 59.6389,
+                "mme_perception": 1084.0519,
+                "mme_cognition": 246.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "replay": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.0882,
+            "mme": 1685.3082,
+            "mmbench": 73.1578,
+            "seed_bench": 65.1444,
+            "avg": 71.145,
+            "mme_perception": 1421.7368,
+            "mme_cognition": 263.5714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.0882,
+                "mme": 1685.3082,
+                "mmbench": 73.1578,
+                "seed_bench": 65.1444,
+                "avg": 71.145,
+                "mme_perception": 1421.7368,
+                "mme_cognition": 263.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 77.4961,
+                "mme": 1452.6853,
+                "mmbench": 62.0929,
+                "seed_bench": 54.4439,
+                "avg": 61.4786,
+                "mme_perception": 1204.8281,
+                "mme_cognition": 247.8571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "olora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.8544,
+            "mme": 1721.5661,
+            "mmbench": 73.3888,
+            "seed_bench": 64.5823,
+            "avg": 71.3275,
+            "mme_perception": 1439.4233,
+            "mme_cognition": 282.1429
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.8544,
+                "mme": 1721.5661,
+                "mmbench": 73.3888,
+                "seed_bench": 64.5823,
+                "avg": 71.3275,
+                "mme_perception": 1439.4233,
+                "mme_cognition": 282.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 81.9405,
+                "mme": 1527.7664,
+                "mmbench": 65.4655,
+                "seed_bench": 55.6875,
+                "avg": 64.4141,
+                "mme_perception": 1232.7664,
+                "mme_cognition": 295.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "sefe": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.3088,
+            "mme": 1700.6426,
+            "mmbench": 70.663,
+            "seed_bench": 64.0624,
+            "avg": 70.1929,
+            "mme_perception": 1412.7854,
+            "mme_cognition": 287.8571
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.3088,
+                "mme": 1700.6426,
+                "mmbench": 70.663,
+                "seed_bench": 64.0624,
+                "avg": 70.1929,
+                "mme_perception": 1412.7854,
+                "mme_cognition": 287.8571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 78.6246,
+                "mme": 1514.6054,
+                "mmbench": 61.1227,
+                "seed_bench": 52.8209,
+                "avg": 61.6653,
+                "mme_perception": 1232.4626,
+                "mme_cognition": 282.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "keeplora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.4518,
+            "mme": 1735.2123,
+            "mmbench": 73.3888,
+            "seed_bench": 64.6947,
+            "avg": 71.3768,
+            "mme_perception": 1440.9266,
+            "mme_cognition": 294.2857
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.4518,
+                "mme": 1735.2123,
+                "mmbench": 73.3888,
+                "seed_bench": 64.6947,
+                "avg": 71.3768,
+                "mme_perception": 1440.9266,
+                "mme_cognition": 294.2857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 78.481,
+                "mme": 1447.983,
+                "mmbench": 63.7561,
+                "seed_bench": 53.1722,
+                "avg": 61.7807,
+                "mme_perception": 1150.8401,
+                "mme_cognition": 297.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "dgg": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.2939,
+            "mme": 1772.9247,
+            "mmbench": 75.283,
+            "seed_bench": 66.4582,
+            "avg": 72.8385,
+            "mme_perception": 1479.7104,
+            "mme_cognition": 293.2143
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.2939,
+                "mme": 1772.9247,
+                "mmbench": 75.283,
+                "seed_bench": 66.4582,
+                "avg": 72.8385,
+                "mme_perception": 1479.7104,
+                "mme_cognition": 293.2143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.215,
+                "mme": 1536.2965,
+                "mmbench": 72.742,
+                "seed_bench": 62.4745,
+                "avg": 68.8248,
+                "mme_perception": 1264.1537,
+                "mme_cognition": 272.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "octopus": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.9115,
+            "mme": 1747.623,
+            "mmbench": 75.3754,
+            "seed_bench": 65.5589,
+            "avg": 72.5652,
+            "mme_perception": 1472.9802,
+            "mme_cognition": 274.6429
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.9115,
+                "mme": 1747.623,
+                "mmbench": 75.3754,
+                "seed_bench": 65.5589,
+                "avg": 72.5652,
+                "mme_perception": 1472.9802,
+                "mme_cognition": 274.6429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.2873,
+                "mme": 1641.9322,
+                "mmbench": 73.0423,
+                "seed_bench": 62.8539,
+                "avg": 69.706,
+                "mme_perception": 1335.1465,
+                "mme_cognition": 306.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "moelora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.235,
+            "mme": 1727.0343,
+            "mmbench": 74.0818,
+            "seed_bench": 65.9594,
+            "avg": 71.989,
+            "mme_perception": 1455.6057,
+            "mme_cognition": 271.4286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.235,
+                "mme": 1727.0343,
+                "mmbench": 74.0818,
+                "seed_bench": 65.9594,
+                "avg": 71.989,
+                "mme_perception": 1455.6057,
+                "mme_cognition": 271.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 77.6615,
+                "mme": 1256.3996,
+                "mmbench": 62.3008,
+                "seed_bench": 52.9755,
+                "avg": 59.4523,
+                "mme_perception": 1014.2567,
+                "mme_cognition": 242.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "clmoe": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.8136,
+            "mme": 1696.9547,
+            "mmbench": 74.0356,
+            "seed_bench": 65.4535,
+            "avg": 71.4771,
+            "mme_perception": 1411.5975,
+            "mme_cognition": 285.3571
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.8136,
+                "mme": 1696.9547,
+                "mmbench": 74.0356,
+                "seed_bench": 65.4535,
+                "avg": 71.4771,
+                "mme_perception": 1411.5975,
+                "mme_cognition": 285.3571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 82.132,
+                "mme": 1198.7001,
+                "mmbench": 66.3664,
+                "seed_bench": 56.6009,
+                "avg": 61.9775,
+                "mme_perception": 967.2715,
+                "mme_cognition": 231.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "hide": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 83.3486,
+            "mme": 895.053,
+            "mmbench": 68.1913,
+            "seed_bench": 58.3503,
+            "avg": 60.4641,
+            "mme_perception": 831.4816,
+            "mme_cognition": 63.5714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 83.3486,
+                "mme": 895.053,
+                "mmbench": 68.1913,
+                "seed_bench": 58.3503,
+                "avg": 60.4641,
+                "mme_perception": 831.4816,
+                "mme_cognition": 63.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 80.7157,
+                "mme": 1430.9035,
+                "mmbench": 62.5318,
+                "seed_bench": 52.0059,
+                "avg": 61.5893,
+                "mme_perception": 1146.2606,
+                "mme_cognition": 284.6429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "disco": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.0586,
+            "mme": 1634.7592,
+            "mmbench": 74.4514,
+            "seed_bench": 65.9383,
+            "avg": 71.2081,
+            "mme_perception": 1411.5449,
+            "mme_cognition": 223.2143
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.0586,
+                "mme": 1634.7592,
+                "mmbench": 74.4514,
+                "seed_bench": 65.9383,
+                "avg": 71.2081,
+                "mme_perception": 1411.5449,
+                "mme_cognition": 223.2143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 79.1775,
+                "mme": 1502.1691,
+                "mmbench": 71.5639,
+                "seed_bench": 60.7391,
+                "avg": 66.2823,
+                "mme_perception": 1176.4548,
+                "mme_cognition": 325.7143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "smolora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.0669,
+            "mme": 1729.235,
+            "mmbench": 74.3821,
+            "seed_bench": 65.7908,
+            "avg": 71.9995,
+            "mme_perception": 1474.235,
+            "mme_cognition": 255.0
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.0669,
+                "mme": 1729.235,
+                "mmbench": 74.3821,
+                "seed_bench": 65.7908,
+                "avg": 71.9995,
+                "mme_perception": 1474.235,
+                "mme_cognition": 255.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 79.7701,
+                "mme": 1283.9337,
+                "mmbench": 62.9707,
+                "seed_bench": 53.6289,
+                "avg": 60.5561,
+                "mme_perception": 1042.5051,
+                "mme_cognition": 241.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "mrlora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.6463,
+            "mme": 1531.975,
+            "mmbench": 72.0721,
+            "seed_bench": 63.8235,
+            "avg": 69.0638,
+            "mme_perception": 1363.0464,
+            "mme_cognition": 168.9286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.6463,
+                "mme": 1531.975,
+                "mmbench": 72.0721,
+                "seed_bench": 63.8235,
+                "avg": 69.0638,
+                "mme_perception": 1363.0464,
+                "mme_cognition": 168.9286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 82.9354,
+                "mme": 1565.1974,
+                "mmbench": 73.5043,
+                "seed_bench": 55.8631,
+                "avg": 67.0507,
+                "mme_perception": 1283.4117,
+                "mme_cognition": 281.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "same": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.3573,
+            "mme": 1753.7279,
+            "mmbench": 74.8441,
+            "seed_bench": 67.4348,
+            "avg": 72.8173,
+            "mme_perception": 1440.8707,
+            "mme_cognition": 312.8571
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.3573,
+                "mme": 1753.7279,
+                "mmbench": 74.8441,
+                "seed_bench": 67.4348,
+                "avg": 72.8173,
+                "mme_perception": 1440.8707,
+                "mme_cognition": 312.8571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.2808,
+                "mme": 1618.0537,
+                "mmbench": 76.1146,
+                "seed_bench": 67.1889,
+                "avg": 71.593,
+                "mme_perception": 1340.1966,
+                "mme_cognition": 277.8571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "modalprompt": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 84.925,
+            "mme": 1671.9975,
+            "mmbench": 70.894,
+            "seed_bench": 63.1982,
+            "avg": 69.6828,
+            "mme_perception": 1398.0689,
+            "mme_cognition": 273.9286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.925,
+                "mme": 1671.9975,
+                "mmbench": 70.894,
+                "seed_bench": 63.1982,
+                "avg": 69.6828,
+                "mme_perception": 1398.0689,
+                "mme_cognition": 273.9286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.676,
+                "mme": 1719.1709,
+                "mmbench": 72.9268,
+                "seed_bench": 64.1748,
+                "avg": 71.0441,
+                "mme_perception": 1424.8852,
+                "mme_cognition": 294.2857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "pclr": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.8545,
+            "mme": 1686.4233,
+            "mmbench": 74.4052,
+            "seed_bench": 65.4816,
+            "avg": 71.7427,
+            "mme_perception": 1372.4947,
+            "mme_cognition": 313.9286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.8545,
+                "mme": 1686.4233,
+                "mmbench": 74.4052,
+                "seed_bench": 65.4816,
+                "avg": 71.7427,
+                "mme_perception": 1372.4947,
+                "mme_cognition": 313.9286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.182,
+                "mme": 1679.8168,
+                "mmbench": 75.8836,
+                "seed_bench": 67.3575,
+                "avg": 71.8541,
+                "mme_perception": 1394.1025,
+                "mme_cognition": 285.7143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "sigma": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.0488,
+            "mme": 1649.74,
+            "mmbench": 71.5639,
+            "seed_bench": 63.0647,
+            "avg": 69.8992,
+            "mme_perception": 1389.74,
+            "mme_cognition": 260.0
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.0488,
+                "mme": 1649.74,
+                "mmbench": 71.5639,
+                "seed_bench": 63.0647,
+                "avg": 69.8992,
+                "mme_perception": 1389.74,
+                "mme_cognition": 260.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 82.2347,
+                "mme": 1285.6816,
+                "mmbench": 64.7725,
+                "seed_bench": 55.1184,
+                "avg": 62.0107,
+                "mme_perception": 1034.253,
+                "mme_cognition": 251.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         }
       }
     },
@@ -1710,191 +2424,905 @@
       },
       "general": {
         "lora_ft": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.0912,
+            "mme": 1550.8857,
+            "mmbench": 74.1742,
+            "seed_bench": 65.6011,
+            "avg": 70.0638,
+            "mme_perception": 1289.8142,
+            "mme_cognition": 261.0714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.0912,
+                "mme": 1550.8857,
+                "mmbench": 74.1742,
+                "seed_bench": 65.6011,
+                "avg": 70.0638,
+                "mme_perception": 1289.8142,
+                "mme_cognition": 261.0714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 76.1696,
+                "mme": 1334.431,
+                "mmbench": 58.4662,
+                "seed_bench": 46.9613,
+                "avg": 57.3138,
+                "mme_perception": 1089.7881,
+                "mme_cognition": 244.6429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "replay": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 84.086,
+            "mme": 1615.9364,
+            "mmbench": 73.5043,
+            "seed_bench": 65.1514,
+            "avg": 70.1134,
+            "mme_perception": 1344.8649,
+            "mme_cognition": 271.0714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.086,
+                "mme": 1615.9364,
+                "mmbench": 73.5043,
+                "seed_bench": 65.1514,
+                "avg": 70.1134,
+                "mme_perception": 1344.8649,
+                "mme_cognition": 271.0714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 77.7568,
+                "mme": 1436.0754,
+                "mmbench": 58.2583,
+                "seed_bench": 48.9004,
+                "avg": 59.051,
+                "mme_perception": 1165.7183,
+                "mme_cognition": 270.3571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "olora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.0065,
+            "mme": 1553.5633,
+            "mmbench": 73.2271,
+            "seed_bench": 64.4839,
+            "avg": 69.5505,
+            "mme_perception": 1293.2062,
+            "mme_cognition": 260.3571
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.0065,
+                "mme": 1553.5633,
+                "mmbench": 73.2271,
+                "seed_bench": 64.4839,
+                "avg": 69.5505,
+                "mme_perception": 1293.2062,
+                "mme_cognition": 260.3571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 76.1008,
+                "mme": 1132.0821,
+                "mmbench": 59.2054,
+                "seed_bench": 47.3899,
+                "avg": 55.7819,
+                "mme_perception": 902.0821,
+                "mme_cognition": 230.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "sefe": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.0467,
+            "mme": 1560.9035,
+            "mmbench": 73.5505,
+            "seed_bench": 64.9617,
+            "avg": 69.8264,
+            "mme_perception": 1289.1177,
+            "mme_cognition": 271.7857
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.0467,
+                "mme": 1560.9035,
+                "mmbench": 73.5505,
+                "seed_bench": 64.9617,
+                "avg": 69.8264,
+                "mme_perception": 1289.1177,
+                "mme_cognition": 271.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 75.6743,
+                "mme": 1263.1691,
+                "mmbench": 56.0869,
+                "seed_bench": 46.1322,
+                "avg": 55.7516,
+                "mme_perception": 973.1691,
+                "mme_cognition": 290.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "keeplora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.0669,
+            "mme": 1639.3548,
+            "mmbench": 73.5505,
+            "seed_bench": 64.7509,
+            "avg": 70.4792,
+            "mme_perception": 1330.7834,
+            "mme_cognition": 308.5714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.0669,
+                "mme": 1639.3548,
+                "mmbench": 73.5505,
+                "seed_bench": 64.7509,
+                "avg": 70.4792,
+                "mme_perception": 1330.7834,
+                "mme_cognition": 308.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 74.6402,
+                "mme": 1206.1814,
+                "mmbench": 57.4036,
+                "seed_bench": 47.0456,
+                "avg": 55.5418,
+                "mme_perception": 877.6099,
+                "mme_cognition": 328.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "dgg": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.2865,
+            "mme": 1650.2969,
+            "mmbench": 73.2964,
+            "seed_bench": 64.3223,
+            "avg": 70.7111,
+            "mme_perception": 1348.8683,
+            "mme_cognition": 301.4286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.2865,
+                "mme": 1650.2969,
+                "mmbench": 73.2964,
+                "seed_bench": 64.3223,
+                "avg": 70.7111,
+                "mme_perception": 1348.8683,
+                "mme_cognition": 301.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 76.7117,
+                "mme": 1419.3954,
+                "mmbench": 70.5706,
+                "seed_bench": 58.6876,
+                "avg": 64.1656,
+                "mme_perception": 1170.1096,
+                "mme_cognition": 249.2857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "octopus": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.5734,
+            "mme": 1718.7978,
+            "mmbench": 75.2368,
+            "seed_bench": 67.1608,
+            "avg": 72.5892,
+            "mme_perception": 1429.5121,
+            "mme_cognition": 289.2857
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.5734,
+                "mme": 1718.7978,
+                "mmbench": 75.2368,
+                "seed_bench": 67.1608,
+                "avg": 72.5892,
+                "mme_perception": 1429.5121,
+                "mme_cognition": 289.2857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.421,
+                "mme": 1660.8642,
+                "mmbench": 73.7584,
+                "seed_bench": 64.1186,
+                "avg": 70.9036,
+                "mme_perception": 1358.7214,
+                "mme_cognition": 302.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "moelora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.4001,
+            "mme": 1556.7426,
+            "mmbench": 74.1049,
+            "seed_bench": 65.8962,
+            "avg": 70.2498,
+            "mme_perception": 1290.314,
+            "mme_cognition": 266.4286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.4001,
+                "mme": 1556.7426,
+                "mmbench": 74.1049,
+                "seed_bench": 65.8962,
+                "avg": 70.2498,
+                "mme_perception": 1290.314,
+                "mme_cognition": 266.4286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 73.7361,
+                "mme": 1119.4193,
+                "mmbench": 57.2881,
+                "seed_bench": 48.4929,
+                "avg": 54.8741,
+                "mme_perception": 892.2764,
+                "mme_cognition": 227.1429
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "clmoe": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.3796,
+            "mme": 1618.6699,
+            "mmbench": 73.5736,
+            "seed_bench": 64.9968,
+            "avg": 70.4399,
+            "mme_perception": 1351.1699,
+            "mme_cognition": 267.5
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.3796,
+                "mme": 1618.6699,
+                "mmbench": 73.5736,
+                "seed_bench": 64.9968,
+                "avg": 70.4399,
+                "mme_perception": 1351.1699,
+                "mme_cognition": 267.5
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 70.2584,
+                "mme": 920.4892,
+                "mmbench": 62.578,
+                "seed_bench": 51.3946,
+                "avg": 54.2764,
+                "mme_perception": 666.5606,
+                "mme_cognition": 253.9286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "hide": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 84.0139,
+            "mme": 528.8863,
+            "mmbench": 69.4387,
+            "seed_bench": 59.5658,
+            "avg": 57.9768,
+            "mme_perception": 499.6005,
+            "mme_cognition": 29.2857
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.0139,
+                "mme": 528.8863,
+                "mmbench": 69.4387,
+                "seed_bench": 59.5658,
+                "avg": 57.9768,
+                "mme_perception": 499.6005,
+                "mme_cognition": 29.2857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 76.5441,
+                "mme": 1245.4073,
+                "mmbench": 51.5131,
+                "seed_bench": 44.973,
+                "avg": 54.3773,
+                "mme_perception": 952.5501,
+                "mme_cognition": 292.8571
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "disco": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.0144,
+            "mme": 1427.3198,
+            "mmbench": 74.9365,
+            "seed_bench": 65.2919,
+            "avg": 69.0546,
+            "mme_perception": 1254.8198,
+            "mme_cognition": 172.5
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.0144,
+                "mme": 1427.3198,
+                "mmbench": 74.9365,
+                "seed_bench": 65.2919,
+                "avg": 69.0546,
+                "mme_perception": 1254.8198,
+                "mme_cognition": 172.5
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 55.3097,
+                "mme": 931.3516,
+                "mmbench": 60.4528,
+                "seed_bench": 49.4485,
+                "avg": 49.6184,
+                "mme_perception": 644.5659,
+                "mme_cognition": 286.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "smolora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.5067,
+            "mme": 1628.4721,
+            "mmbench": 74.6131,
+            "seed_bench": 65.5589,
+            "avg": 70.9596,
+            "mme_perception": 1343.4721,
+            "mme_cognition": 285.0
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.5067,
+                "mme": 1628.4721,
+                "mmbench": 74.6131,
+                "seed_bench": 65.5589,
+                "avg": 70.9596,
+                "mme_perception": 1343.4721,
+                "mme_cognition": 285.0
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 65.9143,
+                "mme": 1036.0669,
+                "mmbench": 54.1234,
+                "seed_bench": 46.6451,
+                "avg": 50.9213,
+                "mme_perception": 802.8526,
+                "mme_cognition": 233.2143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "mrlora": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 70.8423,
+            "mme": 774.5153,
+            "mmbench": 66.1585,
+            "seed_bench": 59.896,
+            "avg": 56.1395,
+            "mme_perception": 742.0153,
+            "mme_cognition": 32.5
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 70.8423,
+                "mme": 774.5153,
+                "mmbench": 66.1585,
+                "seed_bench": 59.896,
+                "avg": 56.1395,
+                "mme_perception": 742.0153,
+                "mme_cognition": 32.5
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 71.5295,
+                "mme": 1476.0279,
+                "mmbench": 69.0922,
+                "seed_bench": 51.3665,
+                "avg": 61.1759,
+                "mme_perception": 1149.2422,
+                "mme_cognition": 326.7857
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "same": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.9908,
+            "mme": 1757.1475,
+            "mmbench": 74.8672,
+            "seed_bench": 67.7791,
+            "avg": 72.8481,
+            "mme_perception": 1473.9332,
+            "mme_cognition": 283.2143
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.9908,
+                "mme": 1757.1475,
+                "mmbench": 74.8672,
+                "seed_bench": 67.7791,
+                "avg": 72.8481,
+                "mme_perception": 1473.9332,
+                "mme_cognition": 283.2143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 84.9505,
+                "mme": 1518.3123,
+                "mmbench": 75.5833,
+                "seed_bench": 67.9758,
+                "avg": 70.6838,
+                "mme_perception": 1257.2409,
+                "mme_cognition": 261.0714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "modalprompt": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 79.1696,
+            "mme": 1488.0253,
+            "mmbench": 70.201,
+            "seed_bench": 59.4183,
+            "avg": 65.4832,
+            "mme_perception": 1185.5253,
+            "mme_cognition": 302.5
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 79.1696,
+                "mme": 1488.0253,
+                "mmbench": 70.201,
+                "seed_bench": 59.4183,
+                "avg": 65.4832,
+                "mme_perception": 1185.5253,
+                "mme_cognition": 302.5
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 78.7677,
+                "mme": 1461.8413,
+                "mmbench": 71.3329,
+                "seed_bench": 60.1981,
+                "avg": 65.6268,
+                "mme_perception": 1209.3413,
+                "mme_cognition": 252.5
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "pclr": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 86.1172,
+            "mme": 1474.6258,
+            "mmbench": 73.7815,
+            "seed_bench": 63.7181,
+            "avg": 69.0705,
+            "mme_perception": 1215.6972,
+            "mme_cognition": 258.9286
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 86.1172,
+                "mme": 1474.6258,
+                "mmbench": 73.7815,
+                "seed_bench": 63.7181,
+                "avg": 69.0705,
+                "mme_perception": 1215.6972,
+                "mme_cognition": 258.9286
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 73.7083,
+                "mme": 1443.6407,
+                "mmbench": 75.3523,
+                "seed_bench": 63.5706,
+                "avg": 66.0474,
+                "mme_perception": 1175.4264,
+                "mme_cognition": 268.2143
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         },
         "sigma": {
-          "status": "pending",
+          "status": "completed",
           "metrics": {
-            "pope": null,
-            "mme": null,
-            "mmbench": null,
-            "seed_bench": null,
-            "avg": null
+            "pope": 85.5837,
+            "mme": 1505.8292,
+            "mmbench": 72.2107,
+            "seed_bench": 62.2638,
+            "avg": 68.4595,
+            "mme_perception": 1242.2578,
+            "mme_cognition": 263.5714
           },
-          "provenance": null
+          "provenance": {
+            "source": "mcitlib-v4.0.0-general-image",
+            "source_benchmark": "ucit",
+            "after_task": 6
+          },
+          "by_source": {
+            "ucit": {
+              "status": "completed",
+              "metrics": {
+                "pope": 85.5837,
+                "mme": 1505.8292,
+                "mmbench": 72.2107,
+                "seed_bench": 62.2638,
+                "avg": 68.4595,
+                "mme_perception": 1242.2578,
+                "mme_cognition": 263.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "ucit",
+                "after_task": 6
+              }
+            },
+            "mllm_dcl": {
+              "status": "completed",
+              "metrics": {
+                "pope": 73.0776,
+                "mme": 977.138,
+                "mmbench": 58.3969,
+                "seed_bench": 48.6475,
+                "avg": 53.7549,
+                "mme_perception": 748.5665,
+                "mme_cognition": 228.5714
+              },
+              "provenance": {
+                "source": "mcitlib-v4.0.0-general-image",
+                "source_benchmark": "mllm_dcl",
+                "after_task": 5
+              }
+            }
+          }
         }
       }
     },
@@ -2723,6 +4151,112 @@
             "avg": null
           },
           "provenance": null
+        }
+      }
+    }
+  },
+  "general_baselines": {
+    "llava": {
+      "zero_shot": {
+        "label": "Zero-Shot (Base)",
+        "metrics": {
+          "pope": 86.1286,
+          "mme": 1844.4719,
+          "mmbench": 74.2435,
+          "seed_bench": 66.1842,
+          "avg": 73.1076,
+          "mme_perception": 1520.1862,
+          "mme_cognition": 324.2857
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "stage": "Task 0 (Pretrained Base)"
+        }
+      },
+      "ucit_joint": {
+        "label": "Joint Training",
+        "source_benchmark": "ucit",
+        "metrics": {
+          "pope": 86.3656,
+          "mme": 1708.9885,
+          "mmbench": 74.0125,
+          "seed_bench": 66.4793,
+          "avg": 71.9732,
+          "mme_perception": 1448.9885,
+          "mme_cognition": 260.0
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "source_benchmark": "ucit"
+        }
+      },
+      "mllm_dcl_joint": {
+        "label": "Joint Training",
+        "source_benchmark": "mllm_dcl",
+        "metrics": {
+          "pope": 80.9704,
+          "mme": 1648.5521,
+          "mmbench": 71.5408,
+          "seed_bench": 60.2614,
+          "avg": 67.9124,
+          "mme_perception": 1372.4807,
+          "mme_cognition": 276.0714
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "source_benchmark": "mllm_dcl"
+        }
+      }
+    },
+    "internvl": {
+      "zero_shot": {
+        "label": "Zero-Shot (Base)",
+        "metrics": {
+          "pope": 86.2452,
+          "mme": 1755.9452,
+          "mmbench": 74.1049,
+          "seed_bench": 66.4934,
+          "avg": 72.389,
+          "mme_perception": 1458.8023,
+          "mme_cognition": 297.1429
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "stage": "Task 0 (Pretrained Base)"
+        }
+      },
+      "ucit_joint": {
+        "label": "Joint Training",
+        "source_benchmark": "ucit",
+        "metrics": {
+          "pope": 85.4127,
+          "mme": 1670.4571,
+          "mmbench": 74.6362,
+          "seed_bench": 66.5917,
+          "avg": 71.5749,
+          "mme_perception": 1379.7428,
+          "mme_cognition": 290.7143
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "source_benchmark": "ucit"
+        }
+      },
+      "mllm_dcl_joint": {
+        "label": "Joint Training",
+        "source_benchmark": "mllm_dcl",
+        "metrics": {
+          "pope": 79.5175,
+          "mme": 1582.1027,
+          "mmbench": 69.8545,
+          "seed_bench": 58.0622,
+          "avg": 65.9845,
+          "mme_perception": 1302.4599,
+          "mme_cognition": 279.6429
+        },
+        "provenance": {
+          "source": "mcitlib-v4.0.0-general-image",
+          "source_benchmark": "mllm_dcl"
         }
       }
     }
