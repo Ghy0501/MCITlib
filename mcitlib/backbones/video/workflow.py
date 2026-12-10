@@ -190,7 +190,24 @@ def build_cl_vista_plan(
             node, backbone,
         )
         if per_device_batch_size is not None:
-            plan = apply_per_device_batch_size(plan, per_device_batch_size, default_world=gpu_count)
+            adjusted = []
+            for cmd in plan:
+                if (
+                    cmd.kind == "train"
+                    and cmd.sequence == "router"
+                    and "--per_device_train_batch_size" in cmd.argv
+                    and "--gradient_accumulation_steps" in cmd.argv
+                ):
+                    cur_bs = int(cmd.argv[cmd.argv.index("--per_device_train_batch_size") + 1])
+                    cur_ga = int(cmd.argv[cmd.argv.index("--gradient_accumulation_steps") + 1])
+                    eff = gpu_count * cur_bs * cur_ga
+                    router_bs = min(per_device_batch_size, max(1, eff // gpu_count))
+                    while router_bs > 1 and eff % (gpu_count * router_bs) != 0:
+                        router_bs -= 1
+                    adjusted.extend(apply_per_device_batch_size([cmd], router_bs, default_world=gpu_count))
+                else:
+                    adjusted.extend(apply_per_device_batch_size([cmd], per_device_batch_size, default_world=gpu_count))
+            plan = adjusted
         if gradient_checkpointing is not None:
             plan = apply_gradient_checkpointing(plan, gradient_checkpointing)
         if skip_score:

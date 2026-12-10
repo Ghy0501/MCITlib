@@ -3,8 +3,11 @@
 """CL-VISTA-specific replay, router selection and Octopus sample budgets."""
 from __future__ import annotations
 
+from collections import Counter
 from random import Random
 from typing import Any
+
+from ...methods._mrlora.prompts import parse_single_router_label
 
 ROUTER_LABELS = {
     "F": "counting", "G": "space", "D": "traffic", "A": "movie",
@@ -29,12 +32,15 @@ def prediction_index(rows):
     return index
 
 
-def routed_predictions(questions, router_rows, expert_rows):
+def routed_predictions(questions, router_rows, expert_rows, *, fallback_expert: str | None = None):
     """Select an expert prediction for each held-out question by ID inside its cell.
 
     The available experts are explicit. Incomplete coverage is returned with the
     expected denominator so callers can retain the native predictions and report
-    a diagnostic failure without silently excluding questions from scoring.
+    a diagnostic failure without silently excluding questions from scoring. When
+    ``fallback_expert`` is provided, unparseable router text falls back
+    deterministically to that expert while still recording every fallback in the
+    audit payload and failing strictly on missing question IDs or expert answers.
     """
     expected = prediction_index(questions)
     router = prediction_index(router_rows)
@@ -43,28 +49,50 @@ def routed_predictions(questions, router_rows, expert_rows):
     indexed_experts = {expert: prediction_index(rows) for expert, rows in expert_rows.items()}
     if any(rows.keys() - expected.keys() for rows in indexed_experts.values()):
         raise ValueError("Expert predictions include IDs outside the evaluation cell")
+    if fallback_expert is not None and fallback_expert not in indexed_experts:
+        raise ValueError(f"Fallback expert {fallback_expert!r} is not in the available expert pool")
     selected = []
     missing = []
+    fallbacks = []
+    label_counts: Counter[str] = Counter()
     for qid, question in expected.items():
         decision = router.get(qid)
         if decision is None:
             missing.append({"question_id": qid[1], "reason": "router_prediction_missing"})
             continue
         raw_label = decision["pred"]
-        label = raw_label.strip() if isinstance(raw_label, str) else ""
-        expert = ROUTER_LABELS.get(label)
+        raw_text = raw_label if isinstance(raw_label, str) else ""
+        label = parse_single_router_label(raw_text, ROUTER_LABELS)
+        expert = ROUTER_LABELS.get(label) if label is not None else None
+        used_fallback = False
         if expert not in indexed_experts:
-            missing.append({"question_id": qid[1], "reason": "expert_unavailable", "router_output": raw_label})
-            continue
+            if fallback_expert is None:
+                missing.append({"question_id": qid[1], "reason": "expert_unavailable", "router_output": raw_label})
+                continue
+            expert = fallback_expert
+            used_fallback = True
+            fallbacks.append({"question_id": qid[1], "router_output": raw_label, "fallback_expert": fallback_expert})
         row = indexed_experts[expert].get(qid)
         if row is None:
             missing.append({"question_id": qid[1], "reason": "expert_prediction_missing", "expert": expert})
             continue
         if row["question"] != question["question"]:
             raise ValueError(f"Expert question text differs for ID {qid[1]!r}")
-        selected.append({**row, "expert": expert, "router_label": label})
-    return selected, {"expected": len(expected), "selected": len(selected), "missing": missing,
-                      "expert_pool": sorted(indexed_experts)}
+        if label is not None:
+            label_counts[label] += 1
+        entry = {**row, "expert": expert, "router_label": label or ""}
+        if used_fallback:
+            entry["router_fallback"] = True
+        selected.append(entry)
+    return selected, {
+        "expected": len(expected),
+        "selected": len(selected),
+        "missing": missing,
+        "fallback_count": len(fallbacks),
+        "fallbacks": fallbacks[:50],
+        "label_counts": dict(sorted(label_counts.items())),
+        "expert_pool": sorted(indexed_experts),
+    }
 
 
 def scaled_auxiliary_sample(sample_rows, full_train_count, full_budget, *, seed):

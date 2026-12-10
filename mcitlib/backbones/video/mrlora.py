@@ -29,10 +29,13 @@ def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_cou
 
     def generate(checkpoint, domain, output, task, route=False):
         data = node["tasks"][domain][mode]
-        command = video_command(source, backbone, "generate", {
+        flags = {
             "base": base, "checkpoint": checkpoint, "media": node["media"],
             "questions": data["test_q_path"], "answers": data["test_a_path"], "predictions": output,
-        }, task=task)
+        }
+        if route:
+            flags["max-new-tokens"] = 16
+        command = video_command(source, backbone, "generate", flags, task=task)
         if route:
             command.argv.append("--router")
         command.metadata.update(eval_domain=domain, router=route, expert_pool_scope="retrospective-eight")
@@ -78,7 +81,8 @@ def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_cou
             commands.append(Command([
                 "python", "-m", "mcitlib.backbones.video.router_join",
                 "--questions", node["tasks"][domain][mode]["test_q_path"],
-                "--router-predictions", str(predicted), "--experts", json.dumps(experts), "--output", str(routed),
+                "--router-predictions", str(predicted), "--experts", json.dumps(experts),
+                "--output", str(routed), "--fallback-expert", TASKS[task - 1],
             ], cwd=str(source), kind="route", task_id=task, sequence="router"))
             commands.append(score_command(source, routed, judge_directory, task=task))
     return commands

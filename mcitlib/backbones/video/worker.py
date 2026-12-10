@@ -443,6 +443,8 @@ def generate(args):
         if args.max_new_tokens < 1:
             raise ValueError(f"--max-new-tokens must be >= 1, got {args.max_new_tokens}")
         generation_options["max_new_tokens"] = args.max_new_tokens
+    elif args.router:
+        generation_options["max_new_tokens"] = 16
     questions = json.loads(Path(args.questions).read_text())
     answers = json.loads(Path(args.answers).read_text())
     answer_map = {(type(row["question_id"]), row["question_id"]): row["answer"] for row in answers}
