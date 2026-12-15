@@ -143,8 +143,13 @@ def keeplora_steps(config, node, backbone, current, data, root, budgets, port):
     if current == 1:
         yield extract(base, "weights", previous, .6)
     yield extract(base, "fixed", initial, .99, previous)
+    train_budgets = dict(budgets)
+    if backbone == "videollama2" and "lora_alpha" not in train_budgets:
+        # Match UCIT KeepLoRA stabilization (scaling=0.25) so unit-norm SVD
+        # lora_A projections do not explode Mistral-7B gradients at lr=2e-4.
+        train_budgets["lora_alpha"] = 8
     train = lora_train_command(
-        source, node, backbone, "keeplora", current, data, adapter, budgets, port,
+        source, node, backbone, "keeplora", current, data, adapter, train_budgets, port,
         runtime_options={"gradient_subspace": str(initial)},
     )
     replace_native_base(train, backbone, base)
@@ -215,6 +220,8 @@ def build_cl_vista_plan(
         return plan
     source = config.parent
     path = config / "train_configs" / METHOD_DIRECTORY.get(method, method.upper()) / NATIVE[backbone] / "CL-VISTA/train"
+    if method == "keeplora" and backbone == "videollama2":
+        path = config / "train_configs/KeepLoRA/Video-LLaVA/CL-VISTA/train"
     namespace = Path(mode) / backbone / method / run_id
     ckpt_root = Path(node["checkpoints"]) / namespace
     result_root = Path(node["results"]) / namespace
