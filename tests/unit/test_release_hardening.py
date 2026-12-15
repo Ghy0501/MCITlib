@@ -494,11 +494,21 @@ def test_video_smolora_passes_domain_ins_type_per_eval_cell(repo_root: Path) -> 
     assert ins_by_domain == {"counting": 0, "space": 1}
 
 
-def test_videollava_rejects_unsupported_router_max_new_tokens() -> None:
-    with pytest.raises(ValueError, match="fixes max_new_tokens=16"):
-        _infer_router_one("videollava", None, None, None, "v.mp4", "q", 32)
-    args = SimpleNamespace(backbone="videollava", log_every=10, max_new_tokens=64, router_max_new_tokens=32)
-    with pytest.raises(ValueError, match="fixes max_new_tokens=16"):
+def test_videollava_router_forwards_custom_max_new_tokens(monkeypatch) -> None:
+    from mcitlib.backbones.video import general_routed
+
+    captured = {}
+
+    def fake_router(model, video_processor, tokenizer, video, question, *, device="cuda:0", max_new_tokens=16):
+        captured.update(video=video, question=question, device=device, max_new_tokens=max_new_tokens)
+        return "F"
+
+    monkeypatch.setattr(general_routed, "videollava_router_output", fake_router)
+    assert _infer_router_one("videollava", "m", {"video": "vp"}, "tok", "v.mp4", "q", 32) == "F"
+    assert captured == {"video": "v.mp4", "question": "q", "device": "cuda:0", "max_new_tokens": 32}
+
+    args = SimpleNamespace(backbone="videollava", log_every=10, max_new_tokens=64, router_max_new_tokens=0)
+    with pytest.raises(ValueError, match="must be >= 1"):
         generate_routed(args)
 
 

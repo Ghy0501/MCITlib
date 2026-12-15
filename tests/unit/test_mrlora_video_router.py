@@ -3,7 +3,6 @@
 """Regression tests for CL-VISTA MR-LoRA router training batch scaling, max_new_tokens, and join fallback."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
