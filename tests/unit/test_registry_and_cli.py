@@ -147,11 +147,16 @@ def test_unified_learning_rate_and_epochs_across_all_methods(repo_root: Path) ->
                     continue
                 expected_lr = 5e-5 if cmd.sequence == "pclr_integration" else 2e-4
                 assert abs(float(opt(cmd, "--learning_rate")) - expected_lr) < 1e-12
-                assert abs(float(opt(cmd, "--mm_projector_lr")) - 2e-5) < 1e-12
+                if spec.id == "octopus":
+                    assert opt(cmd, "--freeze_mm_mlp_adapter") == "True"
+                    assert "--mm_projector_lr" not in cmd.argv
+                else:
+                    assert abs(float(opt(cmd, "--mm_projector_lr")) - 2e-5) < 1e-12
                 bs = int(opt(cmd, "--per_device_train_batch_size"))
                 acc = int(opt(cmd, "--gradient_accumulation_steps"))
-                assert 2 * bs * acc == 64
-                expected_ep = 10.0 if cmd.sequence == "router" else 1.0
+                expected_batch = 16 if cmd.sequence == "router" else 64
+                assert 2 * bs * acc == expected_batch
+                expected_ep = 30.0 if cmd.sequence == "router" else 1.0
                 assert float(opt(cmd, "--num_train_epochs")) == expected_ep
 
     node = template(Path("/tmp/mcitlib-lr-probe"))
