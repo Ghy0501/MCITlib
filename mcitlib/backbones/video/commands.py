@@ -82,6 +82,9 @@ def lora_train_command(source, node, backbone, method, task, dataset, output, bu
         flags["lora_alpha"] = budgets.get("lora_alpha", rank * 2)
     if method in {"pclr", "modalprompt"}:
         flags["lora_enable"] = False
+    if method == "octopus":
+        flags["freeze_mm_mlp_adapter"] = True
+        flags.pop("mm_projector_lr", None)
     if method == "modalprompt":
         flags["deepspeed"] = source / "configs/deepspeed/zero3_offload.json"
     if method == "dgg" and runtime_options:

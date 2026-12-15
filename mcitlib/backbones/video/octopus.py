@@ -6,6 +6,11 @@ from ...gpus import scale_batch
 from ...registry import CL_VISTA
 from .commands import NATIVE, lora_train_command
 
+# Match the two-GPU image reference (bs=4, grad_acc=8) so effective Stage-2
+# regularization per optimizer step stays invariant across GPU counts and
+# per-device microbatch overrides.
+REFERENCE_ACCUMULATION = 8
+
 
 def octopus_steps(config, node, backbone, mode, task, data, checkpoint, port, gpus):
     source = config.parent
@@ -60,8 +65,10 @@ def octopus_steps(config, node, backbone, mode, task, data, checkpoint, port, gp
     )
     stage2 = lora_train_command(
         source, node, backbone, "octopus", task, stage2_rows, checkpoint, main_budget, port,
-        previous=stage1, runtime_options=dict(stage="stage2", history=history, gpwc_path=str(gpwc),
-                                              lambda_1=.02, lambda_2=.01),
+        previous=stage1, runtime_options=dict(
+            stage="stage2", history=history, gpwc_path=str(gpwc),
+            lambda_1=.02, lambda_2=.01, reference_accumulation=REFERENCE_ACCUMULATION,
+        ),
     )
     stage2.argv[stage2.argv.index("--warmup_ratio") + 1] = "0.05"
     stage2.sequence = "octopus_stage2"

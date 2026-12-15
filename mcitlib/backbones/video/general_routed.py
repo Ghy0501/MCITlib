@@ -25,6 +25,7 @@ from .worker import (
     _visible_gpu_ids,
     media_file,
     report,
+    videollava_router_output,
 )
 
 _DOMAIN_TO_TASK_ID: dict[str, int] = {
@@ -243,15 +244,10 @@ def _infer_router_one(
     router_max_new_tokens: int,
 ) -> str:
     if backbone == "videollava":
-        if int(router_max_new_tokens) != 16:
-            raise ValueError(
-                f"videollava native router helper fixes max_new_tokens=16; "
-                f"unsupported --router-max-new-tokens={router_max_new_tokens}"
-            )
-        from videollava.eval.run_inference_video_qa_router import get_model_output
-
-        router_args = SimpleNamespace(device="cuda:0")
-        return get_model_output(model, processor["video"], tokenizer, video_path, question, router_args)
+        return videollava_router_output(
+            model, processor["video"], tokenizer, video_path, question,
+            device="cuda:0", max_new_tokens=router_max_new_tokens,
+        )
     from videollama2 import mm_infer
     from videollama2.eval.inference_video_qa_router import ROUTER_PROMPT_PREFIX, ROUTER_PROMPT_SUFFIX
 
@@ -412,11 +408,6 @@ def generate_routed(args: argparse.Namespace) -> None:
         raise ValueError(f"--log-every must be >= 1, got {args.log_every}")
     if args.max_new_tokens < 1 or args.router_max_new_tokens < 1:
         raise ValueError("--max-new-tokens and --router-max-new-tokens must be >= 1")
-    if args.backbone == "videollava" and int(args.router_max_new_tokens) != 16:
-        raise ValueError(
-            f"videollava native router helper fixes max_new_tokens=16; "
-            f"unsupported --router-max-new-tokens={args.router_max_new_tokens}"
-        )
 
     raw_experts = json.loads(args.expert_paths)
     if not isinstance(raw_experts, dict) or not raw_experts:

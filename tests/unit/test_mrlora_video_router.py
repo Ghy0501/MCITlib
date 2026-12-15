@@ -134,3 +134,117 @@ def test_routed_predictions_parses_single_label_and_audits_fallback() -> None:
     assert len(partial_rows) == 3
     assert len(partial_audit["missing"]) == 1
     assert partial_audit["missing"][0]["reason"] == "router_prediction_missing"
+
+
+def test_videollava_router_output_uses_deterministic_greedy_decoding(monkeypatch) -> None:
+    import sys
+    from contextlib import nullcontext
+    from types import ModuleType, SimpleNamespace
+
+    from mcitlib.backbones.video import general_routed, worker
+
+    class FakeTensor:
+        def __init__(self, data):
+            self.data = data
+            self.shape = (len(data), len(data[0])) if data and isinstance(data[0], list) else (len(data),)
+
+        def half(self):
+            return self
+
+        def unsqueeze(self, dim):
+            assert dim == 0
+            return FakeTensor([self.data])
+
+        def to(self, device):
+            self.device = device
+            return self
+
+        def __getitem__(self, item):
+            if isinstance(item, tuple):
+                _, col_slice = item
+                return [row[col_slice] for row in self.data]
+            return self.data[item]
+
+    class FakeConv:
+        roles = ("USER", "ASSISTANT")
+        sep = " "
+        sep2 = "</s>"
+        sep_style = "TWO"
+
+        def __init__(self):
+            self.messages = []
+
+        def copy(self):
+            return FakeConv()
+
+        def append_message(self, role, msg):
+            self.messages.append((role, msg))
+
+        def get_prompt(self):
+            return f"PROMPT:{self.messages[0][1]}"
+
+    vl_pkg = ModuleType("videollava")
+    vl_const = ModuleType("videollava.constants")
+    vl_const.DEFAULT_IMAGE_TOKEN = "<image>"
+    vl_const.DEFAULT_VID_START_TOKEN = "<vid_start>"
+    vl_const.DEFAULT_VID_END_TOKEN = "<vid_end>"
+    vl_const.IMAGE_TOKEN_INDEX = -200
+    vl_conv = ModuleType("videollava.conversation")
+    vl_conv.SeparatorStyle = SimpleNamespace(TWO="TWO")
+    vl_conv.conv_templates = {"llava_v1": FakeConv()}
+    vl_eval = ModuleType("videollava.eval")
+    vl_router = ModuleType("videollava.eval.run_inference_video_qa_router")
+    vl_router.ROUTER_PROMPT_PREFIX = "PREFIX:"
+    vl_router.ROUTER_PROMPT_SUFFIX = ":SUFFIX"
+    vl_mm = ModuleType("videollava.mm_utils")
+    vl_mm.tokenizer_image_token = lambda prompt, tok, idx, return_tensors: FakeTensor([10, 11, 12])
+    vl_mm.KeywordsStoppingCriteria = lambda keywords, tok, ids: ("stop", keywords)
+
+    for name, mod in [
+        ("videollava", vl_pkg),
+        ("videollava.constants", vl_const),
+        ("videollava.conversation", vl_conv),
+        ("videollava.eval", vl_eval),
+        ("videollava.eval.run_inference_video_qa_router", vl_router),
+        ("videollava.mm_utils", vl_mm),
+    ]:
+        monkeypatch.setitem(sys.modules, name, mod)
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(inference_mode=nullcontext))
+
+    calls = []
+
+    class FakeModel:
+        config = SimpleNamespace(mm_use_im_start_end=False)
+
+        def generate(self, input_ids, **kwargs):
+            calls.append(kwargs)
+            return FakeTensor([[10, 11, 12, 99]])
+
+    class FakeProcessor:
+        def preprocess(self, video, return_tensors):
+            return {"pixel_values": [FakeTensor([1.0])]}
+
+    class FakeTokenizer:
+        def batch_decode(self, token_lists, skip_special_tokens):
+            assert token_lists == [[99]] and skip_special_tokens
+            return [" F</s> "]
+
+    out = worker.videollava_router_output(
+        FakeModel(), FakeProcessor(), FakeTokenizer(), "clip.mp4", "How many?", device="cuda:0", max_new_tokens=24
+    )
+    assert out == "F"
+    assert len(calls) == 1
+    assert calls[0]["do_sample"] is False
+    assert "temperature" not in calls[0]
+    assert calls[0]["max_new_tokens"] == 24
+    assert calls[0]["use_cache"] is True
+
+    # General video routed inference also routes Video-LLaVA through the deterministic helper.
+    calls.clear()
+    out_gen = general_routed._infer_router_one(
+        "videollava", FakeModel(), {"video": FakeProcessor()}, FakeTokenizer(), "clip.mp4", "How many?", 20
+    )
+    assert out_gen == "F"
+    assert calls[0]["do_sample"] is False
+    assert "temperature" not in calls[0]
+    assert calls[0]["max_new_tokens"] == 20

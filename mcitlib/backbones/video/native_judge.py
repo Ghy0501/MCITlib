@@ -123,6 +123,10 @@ def _batch_scores(rows, model, tokenizer):
         yield parse_score(tokenizer.decode(output[len(ids):], skip_special_tokens=True))
 
 
+def _is_empty_prediction(pred) -> bool:
+    return pred is None or not str(pred).strip()
+
+
 def score_rows(predictions, model, tokenizer, *, output_dir, output_json, result_path, batch_size=BATCH_SIZE):
     if batch_size < 1:
         raise ValueError("batch size must be positive")
@@ -131,17 +135,27 @@ def score_rows(predictions, model, tokenizer, *, output_dir, output_json, result
     if any(output_dir.iterdir()):
         raise FileExistsError(f"Refusing to reuse nonempty score directory: {output_dir}")
     keys = list(predictions)
-    combined = {}
-    total = 0
-    for start in range(0, len(keys), batch_size):
-        batch = keys[start:start + batch_size]
+    scores_by_key = {}
+    nonempty_keys = []
+    for key in keys:
+        if _is_empty_prediction(predictions[key]["pred"]):
+            scores_by_key[key] = 0
+        else:
+            nonempty_keys.append(key)
+    for start in range(0, len(nonempty_keys), batch_size):
+        batch = nonempty_keys[start:start + batch_size]
         scores = _batch_scores((predictions[key] for key in batch), model, tokenizer)
         for key, score in zip(batch, scores, strict=True):
-            record = [{"score": score}, predictions[key]]
-            with (output_dir / f"{key}.json").open("x", encoding="utf-8") as handle:
-                json.dump(record, handle)
-            combined[key] = record
-            total += score
+            scores_by_key[key] = score
+    combined = {}
+    total = 0
+    for key in keys:
+        score = scores_by_key[key]
+        record = [{"score": score}, predictions[key]]
+        with (output_dir / f"{key}.json").open("x", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        combined[key] = record
+        total += score
     count = len(combined)
     average = total / count
     with Path(output_json).open("x", encoding="utf-8") as handle:

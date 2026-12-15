@@ -198,6 +198,18 @@ class OctopusHooks(PlainAdapterHooks):
     def train_scope(self, trainer):
         from .checkpointing import video_non_reentrant_scope
 
+        projector_hook = None
+        if getattr(trainer.args, "freeze_mm_mlp_adapter", False):
+            base_model = trainer.model.get_model() if hasattr(trainer.model, "get_model") else None
+            projector = getattr(base_model, "mm_projector", None)
+            if projector is not None:
+                projector.eval()
+
+                def _keep_projector_eval(module, _inputs):
+                    module.eval()
+                    return None
+
+                projector_hook = projector.register_forward_pre_hook(_keep_projector_eval)
         if self.stage == "stage2":
             import os
 
@@ -209,11 +221,18 @@ class OctopusHooks(PlainAdapterHooks):
                 MCITLIB_OCTOPUS_LAMBDA1=str(self.options["lambda_1"]),
                 MCITLIB_OCTOPUS_LAMBDA2=str(self.options["lambda_2"]),
             )
-            self.regularizer = setup_stage_two(
-                trainer.model, trainer.args.gradient_accumulation_steps, self.options.get("gpwc_audit"),
+            reg_accumulation = int(
+                self.options.get("reference_accumulation", trainer.args.gradient_accumulation_steps)
             )
-        with video_non_reentrant_scope(trainer.args, f"Octopus video {self.stage}"):
-            yield
+            self.regularizer = setup_stage_two(
+                trainer.model, reg_accumulation, self.options.get("gpwc_audit"),
+            )
+        try:
+            with video_non_reentrant_scope(trainer.args, f"Octopus video {self.stage}"):
+                yield
+        finally:
+            if projector_hook is not None:
+                projector_hook.remove()
 
     def loss(self, model, inputs, outputs, base_loss):
         if self.regularizer is None:

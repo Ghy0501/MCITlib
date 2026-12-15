@@ -123,8 +123,12 @@ def install_training_hooks(module, backbone, method_hooks=None, observe=False):
                     self.method_state[name] = freeze_sample(parameter)
                 else:
                     self.frozen[name] = freeze_sample(parameter)
-            if not target_names or not any(is_projector(n) for n in self.before) or any(
-                "tower" in n or not (is_adapter(n) or is_projector(n)) for n in self.before
+            freeze_projector = bool(getattr(args, "freeze_mm_mlp_adapter", False))
+            has_projector = any(is_projector(n) for n in self.before)
+            if not target_names or (freeze_projector and has_projector) or (
+                not freeze_projector and not has_projector
+            ) or any(
+                "tower" in n or not (is_adapter(n) or (not freeze_projector and is_projector(n))) for n in self.before
             ):
                 raise RuntimeError(f"Unexpected trainable targets: {list(self.before)}")
             target_layers = {n.rsplit(".lora_", 1)[0] for n in target_names}
@@ -169,7 +173,11 @@ def install_training_hooks(module, backbone, method_hooks=None, observe=False):
             loss = [entry["loss"] for entry in state.log_history if "loss" in entry]
             if not self.media_shapes or not loss or not all(0 < value < float("inf") for value in loss):
                 raise RuntimeError(f"No valid real video update: loss={loss} media={self.media_shapes}")
-            if not (any(is_adapter(n) for n in changed) and any(is_projector(n) for n in changed)):
+            freeze_projector = bool(getattr(args, "freeze_mm_mlp_adapter", False))
+            projector_changed = any(is_projector(n) for n in changed)
+            if not any(is_adapter(n) for n in changed) or (
+                freeze_projector and projector_changed
+            ) or (not freeze_projector and not projector_changed):
                 raise RuntimeError(f"Missing LoRA/projector update: {len(changed)} changed tensors")
             router_updates = sum(".lora_router." in n for n in changed)
             if method_hooks is not None and method_hooks.method in {"moelora", "clmoe"} and not router_updates:
@@ -432,6 +440,56 @@ def _run_sharded_generate(args, questions, question_keys, gpu_ids: list[str], *,
     })
 
 
+def videollava_router_output(model, video_processor, tokenizer, video, question, *, device="cuda:0", max_new_tokens=16):
+    """Deterministic greedy router decoding for Video-LLaVA (avoids fp16 multinomial NaN/Inf)."""
+    import torch
+    from videollava.constants import (
+        DEFAULT_IMAGE_TOKEN,
+        DEFAULT_VID_END_TOKEN,
+        DEFAULT_VID_START_TOKEN,
+        IMAGE_TOKEN_INDEX,
+    )
+    from videollava.conversation import SeparatorStyle, conv_templates
+    from videollava.eval.run_inference_video_qa_router import (
+        ROUTER_PROMPT_PREFIX,
+        ROUTER_PROMPT_SUFFIX,
+    )
+    from videollava.mm_utils import KeywordsStoppingCriteria, tokenizer_image_token
+
+    routing_qs = ROUTER_PROMPT_PREFIX + question + ROUTER_PROMPT_SUFFIX
+    if getattr(model.config, "mm_use_im_start_end", False):
+        qs = DEFAULT_VID_START_TOKEN + "".join([DEFAULT_IMAGE_TOKEN] * 8) + DEFAULT_VID_END_TOKEN + "\n" + routing_qs
+    else:
+        qs = "".join([DEFAULT_IMAGE_TOKEN] * 8) + "\n" + routing_qs
+
+    conv = conv_templates["llava_v1"].copy()
+    conv.append_message(conv.roles[0], qs)
+    conv.append_message(conv.roles[1], None)
+    prompt = conv.get_prompt()
+
+    video_tensor = video_processor.preprocess(video, return_tensors="pt")["pixel_values"][0].half().to(device)
+    input_ids = tokenizer_image_token(prompt, tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt").unsqueeze(0).to(device)
+
+    stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
+    stopping_criteria = KeywordsStoppingCriteria([stop_str], tokenizer, input_ids)
+
+    with torch.inference_mode():
+        output_ids = model.generate(
+            input_ids,
+            images=[video_tensor],
+            do_sample=False,
+            max_new_tokens=int(max_new_tokens),
+            use_cache=True,
+            stopping_criteria=[stopping_criteria],
+        )
+
+    input_token_len = input_ids.shape[1]
+    outputs = tokenizer.batch_decode(output_ids[:, input_token_len:], skip_special_tokens=True)[0].strip()
+    if outputs.endswith(stop_str):
+        outputs = outputs[:-len(stop_str)].strip()
+    return outputs
+
+
 def generate(args):
     num_chunks = getattr(args, "num_chunks", 1)
     chunk_idx = getattr(args, "chunk_idx", 0)
@@ -481,9 +539,7 @@ def generate(args):
         module = importlib.import_module(f"mcitlib.backbones.video.{args.method}")
         tokenizer, routed, routed_processor = module.load_for_inference(args.backbone, args.base, args.checkpoint)
     if llava:
-        if args.router:
-            from videollava.eval.run_inference_video_qa_router import get_model_output
-        else:
+        if not args.router:
             from videollava.eval.run_inference_video_qa import get_model_output
         from videollava.model.builder import load_pretrained_model
 
@@ -575,7 +631,13 @@ def generate(args):
                 context = nullcontext()
             with context:
                 if llava:
-                    pred = get_model_output(model, processor["video"], tokenizer, video, question, args)
+                    if args.router:
+                        pred = videollava_router_output(
+                            model, processor["video"], tokenizer, video, question,
+                            device=args.device, max_new_tokens=generation_options.get("max_new_tokens", 16),
+                        )
+                    else:
+                        pred = get_model_output(model, processor["video"], tokenizer, video, question, args)
                 else:
                     clip = processor["video"](video)
                     if clip.ndim != 4 or clip.shape[0] != model.config.num_frames:

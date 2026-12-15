@@ -215,8 +215,6 @@ def build_cl_vista_plan(
         return plan
     source = config.parent
     path = config / "train_configs" / METHOD_DIRECTORY.get(method, method.upper()) / NATIVE[backbone] / "CL-VISTA/train"
-    if method == "keeplora" and backbone == "videollama2":
-        path = config / "train_configs/KeepLoRA/Video-LLaVA/CL-VISTA/train"
     namespace = Path(mode) / backbone / method / run_id
     ckpt_root = Path(node["checkpoints"]) / namespace
     result_root = Path(node["results"]) / namespace

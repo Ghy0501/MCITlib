@@ -86,10 +86,13 @@ class TestVideoSampleSchedule(TestCase):
                                      "skip_interval": 4 if task < 6 else 8},
                         })
                     if method == "octopus":
+                        self.assertEqual(arg(c, "freeze_mm_mlp_adapter"), "True")
+                        self.assertNotIn("--mm_projector_lr", c.argv)
                         options = json.loads(arg(c, "method-options"))
                         self.assertEqual(options["stage"], c.sequence.removeprefix("octopus_"))
                         if options["stage"] == "stage2":
                             self.assertEqual((options["lambda_1"], options["lambda_2"]), (.02, .01))
+                            self.assertEqual(options["reference_accumulation"], 8)
                             self.assertEqual(len(options["history"]), task - 1)
 
     def test_octopus_execution_profile_and_auxiliary_stages(self):
@@ -107,3 +110,52 @@ class TestVideoSampleSchedule(TestCase):
                 ])
                 budgets = [(int(arg(c, "budget")), int(arg(c, "batch"))) for c in cmds if c.kind == "octopus_budget"]
                 self.assertEqual(budgets, [] if task == 1 else [(9600, 64), (256, 16)])
+
+    def test_octopus_hooks_keeps_frozen_projector_in_eval_and_uses_reference_accumulation(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        import pytest
+
+        torch = pytest.importorskip("torch")
+        from mcitlib.backbones.video.auxiliary_hooks import OctopusHooks
+
+        class FakeModel(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.mm_projector = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4))
+
+            def get_model(self):
+                return self
+
+        model = FakeModel()
+        trainer = SimpleNamespace(
+            model=model,
+            args=SimpleNamespace(
+                freeze_mm_mlp_adapter=True,
+                gradient_checkpointing=False,
+                gradient_accumulation_steps=4,
+            ),
+        )
+        captured = []
+
+        def fake_setup(m, accumulation, audit):
+            captured.append(accumulation)
+            return SimpleNamespace(provenance={"sha256": "x"})
+
+        hooks = OctopusHooks({
+            "stage": "stage2",
+            "history": ["/tmp/h1"],
+            "gpwc_path": "/tmp/gpwc.pt",
+            "lambda_1": 0.02,
+            "lambda_2": 0.01,
+            "reference_accumulation": 8,
+        })
+        with patch("mcitlib.methods._octopus.runtime.setup_stage_two", side_effect=fake_setup):
+            with hooks.train_scope(trainer):
+                # Even if HF Trainer toggles model.train(), the pre-hook forces mm_projector back to eval().
+                model.train()
+                self.assertTrue(model.mm_projector.training)
+                _ = model.mm_projector(torch.zeros(2, 4))
+                self.assertFalse(model.mm_projector.training)
+        self.assertEqual(captured, [8])

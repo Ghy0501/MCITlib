@@ -185,3 +185,60 @@ def test_checkpoint_loader(monkeypatch, tmp_path):
     cfg = model.generation_config
     assert not cfg.do_sample and cfg.num_beams == 1
     assert cfg.temperature is None and cfg.top_k is None and cfg.top_p is None
+
+
+def test_empty_predictions_short_circuit_to_zero_without_judge_call(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(no_grad=nullcontext))
+    calls = []
+
+    class CountingModel:
+        device = "cpu"
+
+        def generate(self, *, input_ids, max_new_tokens):
+            calls.append(len(input_ids))
+            return [ids + [3] for ids in input_ids]
+
+    # Mixed batch: empty / whitespace / None bypass the judge while non-empty rows still score normally.
+    mixed = {
+        "e1": {"q": "Q", "a": "A", "pred": ""},
+        "ok": {"q": "Q", "a": "A", "pred": "P"},
+        "e2": {"q": "Q", "a": "A", "pred": "   \n\t "},
+        "e3": {"q": "Q", "a": "A", "pred": None},
+    }
+    mixed_dir = tmp_path / "mixed"
+    count = native_judge.score_rows(
+        mixed, CountingModel(), Tokenizer(),
+        output_dir=mixed_dir / "qwen",
+        output_json=mixed_dir / "scores.json",
+        result_path=mixed_dir / "results.txt",
+        batch_size=2,
+    )
+    assert count == 4
+    assert calls == [1]
+    scores = json.loads((mixed_dir / "scores.json").read_text())
+    assert list(scores.keys()) == ["e1", "ok", "e2", "e3"]
+    assert {k: v[0]["score"] for k, v in scores.items()} == {"e1": 0, "ok": 4, "e2": 0, "e3": 0}
+    assert (mixed_dir / "results.txt").read_text().splitlines() == [
+        "Original Average Score (0-5): 1.0000",
+        "Normalized Average Score (0-100): 20.0000",
+        "Number of samples: 4",
+    ]
+
+    # All-empty predictions never invoke model.generate.
+    calls.clear()
+    all_empty = {"a": {"q": "Q", "a": "A", "pred": ""}, "b": {"q": "Q", "a": "A", "pred": "  "}}
+    empty_dir = tmp_path / "all_empty"
+    count_empty = native_judge.score_rows(
+        all_empty, CountingModel(), Tokenizer(),
+        output_dir=empty_dir / "qwen",
+        output_json=empty_dir / "scores.json",
+        result_path=empty_dir / "results.txt",
+        batch_size=2,
+    )
+    assert count_empty == 2
+    assert calls == []
+    assert (empty_dir / "results.txt").read_text().splitlines() == [
+        "Original Average Score (0-5): 0.0000",
+        "Normalized Average Score (0-100): 0.0000",
+        "Number of samples: 2",
+    ]

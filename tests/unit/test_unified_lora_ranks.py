@@ -48,7 +48,7 @@ EXPECTED_VIDEO_SPECS = {
     "replay": (32, 64, None),
     "mrlora": (32, 64, None),
     "sefe": (32, 64, None),
-    "keeplora": (32, 64, None),
+    "keeplora": {"videollava": (32, 64, None), "videollama2": (32, 8, None)},
     "dgg": (32, 64, None),
     "octopus": (32, 64, None),
     "olora": (256, 512, 8),
@@ -112,6 +112,8 @@ def test_video_unified_lora_ranks(tmp_path: Path, backbone: str, method: str, mo
     trains = [c for c in commands if c.kind == "train"]
     assert trains
     expected = EXPECTED_VIDEO_SPECS[method]
+    if isinstance(expected, dict):
+        expected = expected[backbone]
     for train in trains:
         if expected is None:
             assert _flag(train.argv, "--lora_enable") == "False"

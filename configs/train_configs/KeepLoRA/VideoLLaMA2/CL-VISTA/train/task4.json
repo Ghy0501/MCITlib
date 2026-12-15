@@ -1,0 +1,11 @@
+{
+  "gpu_num": 2,
+  "rank": 32,
+  "lora_alpha": 8,
+  "output_dir": "./MCITlib/VideoLLaMA2/KeepLoRA/Task4_videollama2_lora",
+  "previous_model": "./MCITlib/VideoLLaMA2/KeepLoRA/Task3_videollama2_lora_merged",
+  "epoch": 1,
+  "batch_size": 4,
+  "grad_acc": 8,
+  "lr": 0.0002
+}
