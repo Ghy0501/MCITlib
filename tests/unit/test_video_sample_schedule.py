@@ -159,3 +159,39 @@ class TestVideoSampleSchedule(TestCase):
                 _ = model.mm_projector(torch.zeros(2, 4))
                 self.assertFalse(model.mm_projector.training)
         self.assertEqual(captured, [8])
+
+    def test_replay_uses_train_path_on_task1_and_replay_path_from_task2(self):
+        tasks = {
+            domain: {
+                mode: {
+                    "train_path": f"{domain}/{mode}/train.json",
+                    "replay_path": f"{domain}/{mode}/replay.json",
+                    "test_q_path": f"{domain}/{mode}/questions.json",
+                    "test_a_path": f"{domain}/{mode}/answers.json",
+                }
+                for mode in ("sample", "full")
+            }
+            for domain in TASKS
+        }
+        node = {
+            "tasks": tasks,
+            "models": {
+                "videollava": {"model_view": "base-vl", "towers": {"mm_video_tower": "tower-vl"}},
+                "videollama2": {"model_view": "base-v2", "towers": {"mm_vision_tower": "tower-v2"}},
+            },
+            "media": "media",
+            "checkpoints": "checkpoints",
+            "results": "results",
+        }
+        for backbone in ("videollava", "videollama2"):
+            for mode in ("sample", "full"):
+                with self.subTest(backbone=backbone, mode=mode):
+                    plan = build_cl_vista_plan(
+                        ROOT / "configs", node, backbone, "replay", mode, "example",
+                        gpu_count=4, judge_directory=None, skip_score=True,
+                    )
+                    trains = [c for c in plan if c.kind == "train"]
+                    self.assertEqual(len(trains), len(TASKS))
+                    for task_id, domain, cmd in zip(range(1, len(TASKS) + 1), TASKS, trains, strict=True):
+                        expected = f"{domain}/{mode}/train.json" if task_id == 1 else f"{domain}/{mode}/replay.json"
+                        self.assertEqual(arg(cmd, "data_path"), expected)

@@ -236,7 +236,7 @@ def build_cl_vista_plan(
         elif method == "octopus":
             current_ckpt = ckpt_root / f"Task{current}_{backbone}_lora"
         if not only_eval:
-            use_replay = method == "replay" or (method == "dgg" and current > 1)
+            use_replay = method in {"replay", "dgg"} and current > 1
             train_data = node["tasks"][train_domain][mode]["replay_path" if use_replay else "train_path"]
             prior = ckpt_root / f"task{current - 1}-{backbone}-lora" if current > 1 else None
             if method == "pclr":
