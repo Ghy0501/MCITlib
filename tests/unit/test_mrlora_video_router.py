@@ -213,9 +213,15 @@ def test_videollava_router_output_uses_deterministic_greedy_decoding(monkeypatch
     calls = []
 
     class FakeModel:
-        config = SimpleNamespace(mm_use_im_start_end=False)
+        config = SimpleNamespace(mm_use_im_start_end=False, max_position_embeddings=4096,
+                                 tokenizer_model_max_length=3072)
+
+        def prepare_inputs_labels_for_multimodal(self):
+            assert self.config.tokenizer_model_max_length is None
+            return None, None, None, None, SimpleNamespace(shape=(1, 3352, 1)), None
 
         def generate(self, input_ids, **kwargs):
+            self.prepare_inputs_labels_for_multimodal()
             calls.append(kwargs)
             return FakeTensor([[10, 11, 12, 99]])
 

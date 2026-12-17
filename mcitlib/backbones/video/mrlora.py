@@ -12,20 +12,23 @@ from .commands import NATIVE, lora_train_command, video_command
 from .workflow import TASKS, score_command
 
 
-def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_count, judge_directory):
+def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_count, judge_directory, *, eval_source=None):
     if gpu_count < 1:
         raise ValueError("gpu_count must be at least 1")
     assert mode in {"full", "sample"}
     source = config.parent
     reference = config / "train_configs/MR-LoRA" / NATIVE[backbone] / "CL-VISTA"
     suffix = Path(mode) / backbone / "mrlora" / run_id
-    checkpoints = Path(node["checkpoints"]) / suffix
+    origin = suffix.with_name(eval_source) if eval_source else suffix
+    checkpoints = Path(node["checkpoints"]) / origin
+    expert_results = Path(node["results"]) / origin
     results = Path(node["results"]) / suffix
     base = node["models"][backbone]["model_view"]
     expert_dir = {domain: checkpoints / f"expert-{i}-{backbone}-lora" for i, domain in enumerate(TASKS, 1)}
     router_dir = {i: checkpoints / f"router-{i}-{backbone}-lora" for i in range(1, len(TASKS) + 1)}
     expert_eval = {}
     commands = []
+    protocol = "expanded-greedy-v2" if backbone == "videollava" else None
 
     def generate(checkpoint, domain, output, task, route=False):
         data = node["tasks"][domain][mode]
@@ -35,13 +38,16 @@ def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_cou
         }
         if route:
             flags["max-new-tokens"] = 16
-        command = video_command(source, backbone, "generate", flags, task=task)
+        options = {"router_protocol": protocol} if route and protocol else None
+        command = video_command(source, backbone, "generate", flags, task=task, method_options=options)
         if route:
             command.argv.append("--router")
         command.metadata.update(eval_domain=domain, router=route, expert_pool_scope="retrospective-eight")
         commands.append(command)
 
     for task, expert in enumerate(TASKS, 1):
+        if eval_source:
+            break
         data = node["tasks"][expert][mode]
         expert_budget = json.loads((reference / "train" / f"task{task}.json").read_text())
         router_budget = json.loads((reference / "train_router" / f"task{task}.json").read_text())
@@ -67,9 +73,11 @@ def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_cou
 
     for task, expert in enumerate(TASKS, 1):
         for domain in TASKS:
-            predicted = results / "expert" / expert / domain / "predictions.jsonl"
-            generate(expert_dir[expert], domain, predicted, task)
+            predicted = expert_results / "expert" / expert / domain / "predictions.jsonl"
             expert_eval[expert, domain] = predicted
+            if eval_source:
+                continue
+            generate(expert_dir[expert], domain, predicted, task)
             commands.append(score_command(source, predicted, judge_directory, task=task))
 
     for task in range(1, len(TASKS) + 1):
@@ -83,6 +91,7 @@ def build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_cou
                 "--questions", node["tasks"][domain][mode]["test_q_path"],
                 "--router-predictions", str(predicted), "--experts", json.dumps(experts),
                 "--output", str(routed), "--fallback-expert", TASKS[task - 1],
+                *(["--router-protocol", protocol] if protocol else []),
             ], cwd=str(source), kind="route", task_id=task, sequence="router"))
             commands.append(score_command(source, routed, judge_directory, task=task))
     return commands

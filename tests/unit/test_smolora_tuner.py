@@ -58,6 +58,30 @@ def _make_layer(dtype: torch.dtype = torch.float32) -> MCITSeparableExpertLoraLi
     return layer.to(dtype=dtype)
 
 
+def test_video_fixed_gates_keep_choices_and_expert_gradients():
+    from mcitlib.backbones.video.expert_hooks import freeze_hard_gates
+
+    layer = _make_layer().train()
+    x = torch.randn(2, 3, 64)
+    layer(x).sum().backward()
+    reference = layer.final_router.detach().clone()
+    gates = [layer.lora_ins_gate["default"].weight, layer.lora_vu_gate["default"].weight]
+    assert all(g.grad is None for g in gates)
+    layer.zero_grad(set_to_none=True)
+    layers = torch.nn.ModuleList([layer])
+    for _ in range(223):
+        banks = torch.nn.Module()
+        banks.lora_ins_gate = torch.nn.Linear(1, 1, bias=False)
+        banks.lora_vu_gate = torch.nn.Linear(1, 1, bias=False)
+        layers.append(banks)
+    freeze_hard_gates(layers)
+    layer(x).sum().backward()
+    assert torch.equal(layer.final_router, reference)
+    assert all(not g.requires_grad for g in gates)
+    assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in layer.lora_B.parameters())
+    assert sum("gate" in name for name in layers.state_dict()) == 448
+
+
 def test_smolora_eval_fast_path_matches_reference_b1_and_batched() -> None:
     layer = _make_layer(torch.float32)
     sd_keys_before = list(layer.state_dict().keys())

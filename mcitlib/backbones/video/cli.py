@@ -150,6 +150,12 @@ def run(args):
         if isinstance(args.per_device_batch_size, bool) or args.per_device_batch_size < 1:
             raise ValueError(f"--per-device-batch-size must be a positive integer, got {args.per_device_batch_size!r}")
     benchmark_id = get_benchmark(args.benchmark).id
+    eval_source = getattr(args, "video_eval_source", None)
+    hide_fusion = getattr(args, "video_hide_fusion", None)
+    if eval_source is not None and (benchmark_id != "cl_vista" or args.command != "eval"):
+        raise ValueError("--video-eval-source requires CL-VISTA evaluation")
+    if hide_fusion is not None and (benchmark_id != "cl_vista" or method != "hide"):
+        raise ValueError("--video-hide-fusion requires CL-VISTA HiDe")
     if benchmark_id == "general":
         benchmark_id = "general_video"
     after_task = None
@@ -182,6 +188,7 @@ def run(args):
             commands = build_cl_vista_plan(
                 config_root, node, backbone, method, mode, args.video_run_id, task=task,
                 only_eval=args.command == "eval", master_port=port, gpu_count=len(gpu_set),
+                eval_source=eval_source, hide_fusion=hide_fusion,
                 judge_directory=runtime / "control",
                 per_device_batch_size=getattr(args, "per_device_batch_size", None),
                 gradient_checkpointing=False if getattr(args, "no_gradient_checkpointing", False) else None,

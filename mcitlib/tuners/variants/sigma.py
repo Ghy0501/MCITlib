@@ -45,6 +45,13 @@ class _BankB(nn.Module):
         self.loraB = nn.ModuleList([MCITExpert(rank, out_features) for _ in range(num)])
 
 
+def _conflict_similarity(reference, selected):
+    # The default cosine epsilon rounds to zero in fp16 on an empty mask.
+    if reference.dtype in (torch.float16, torch.bfloat16):
+        reference, selected = reference.float(), selected.float()
+    return F.cosine_similarity(reference.reshape(-1), selected.reshape(-1), dim=0)
+
+
 def inference_delta(deltas, relaxation_ratio=0.8):
     """Merge task deltas using signs, an overpower mask, and cosine scaling."""
     if not deltas:
@@ -56,7 +63,7 @@ def inference_delta(deltas, relaxation_ratio=0.8):
         opposite = ~same & (delta.abs() > relaxation_ratio * first.abs())
         reference = first * opposite
         conflicting = delta * opposite
-        similarity = F.cosine_similarity(reference.reshape(-1), conflicting.reshape(-1), dim=0)
+        similarity = _conflict_similarity(reference, conflicting)
         merged = merged + delta * same + (1 - similarity) * conflicting
     return merged
 
@@ -110,7 +117,7 @@ class SiGMALinear(MCITExpertLoraLinear):
             conflict = ~same & (delta.abs() > self.relaxation_ratio * anchor.abs())
             selected = delta * conflict
             reference = anchor * conflict.to(weight.dtype)
-            scale = 1 - F.cosine_similarity(reference.reshape(-1), selected.reshape(-1), dim=0)
+            scale = 1 - _conflict_similarity(reference, selected)
             weight.add_(transpose(delta * same, self.fan_in_fan_out))
             weight.add_(transpose(scale * selected, self.fan_in_fan_out))
         weight.add_(transpose(anchor, self.fan_in_fan_out))
@@ -119,7 +126,10 @@ class SiGMALinear(MCITExpertLoraLinear):
     @torch.no_grad()
     def merge(self):
         if not self.merged:
-            self._add_merged_to(self.weight)
+            candidate = self._add_merged_to(self.weight.detach().clone())
+            if not torch.isfinite(candidate).all():
+                raise FloatingPointError(f"Non-finite SiGMA merge in layer {self.layer_index}")
+            self.weight.copy_(candidate)
             self.merged = True
 
     def unmerge(self):

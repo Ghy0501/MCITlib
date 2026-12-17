@@ -127,6 +127,7 @@ class MCITHiDeLoraLinear(MCITExpertLoraLinear, MCITHiDeLoraLayer):
                  expert_weight=None, cur_task=0, video_top_k=None, **kwargs):
         self.cur_task, self.training = cur_task, train_signal
         self.video_top_k = video_top_k
+        self.video_paired_fusion = False
         self.video_selection = None
         self.layer, self.expert_weight = layer, expert_weight if expert_weight is not None else []
         super().__init__(adapter_name, in_features, out_features, r=r, lora_alpha=lora_alpha,
@@ -153,6 +154,15 @@ class MCITHiDeLoraLinear(MCITExpertLoraLinear, MCITHiDeLoraLayer):
                 a = self.lora_A[self.active_adapter].loraA[self.cur_task](self.lora_dropout[self.active_adapter](x))
                 b = self.lora_B[self.active_adapter].loraB[self.cur_task](a)
                 result += b * self.scaling[self.active_adapter]
+            elif int(self.layer) != 31 and self.video_paired_fusion:
+                # [B0 B1 ...] @ [A0; A1; ...] retains only same-expert products.
+                a_bank, b_bank = self.lora_A[self.active_adapter], self.lora_B[self.active_adapter]
+                aa = [a_bank.loraA[i].weight for i in range(self.cur_task + 1)]
+                bb = [b_bank.loraB[i].weight for i in range(self.cur_task + 1)]
+                a = expert_weight(a_bank, aa, x, extra=("paired-a", self.cur_task), build=lambda: torch.cat(aa))
+                b = expert_weight(b_bank, bb, x, extra=("paired-b", self.cur_task), build=lambda: torch.cat(bb, 1))
+                hidden = F.linear(self.lora_dropout[self.active_adapter](x), a)
+                result += F.linear(hidden, b) * self.scaling[self.active_adapter]
             elif int(self.layer) != 31:
                 a = self.lora_A[self.active_adapter](self.lora_dropout[self.active_adapter](x))
                 b = self.lora_B[self.active_adapter](a)

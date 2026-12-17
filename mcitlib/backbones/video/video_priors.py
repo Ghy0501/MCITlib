@@ -72,6 +72,8 @@ class VideoPrior:
                         "task": task, "means": self.means, "counts": self.count}, handle)
 
     def order(self, module, image, text, current):
+        if not 0 <= current < self.experts:
+            raise ValueError("Invalid video routing task")
         if image.shape[0] != text.shape[0]:
             raise ValueError("The image and text prototype batches differ")
         observations = {"image": image.float(), "text": text.float()}
@@ -89,14 +91,19 @@ class VideoPrior:
             return None
         sims = []
         for key, live in observations.items():
-            anchor = self.means[key][:self.experts].to(live.device)
+            if (self.count[key][:current + 1] <= 1).any():
+                raise ValueError(f"Unobserved {key} prototype in routing history")
+            anchor = self.means[key][:current + 1].to(live.device)
             if self.method == "disco":
                 sim = F.cosine_similarity(anchor, live.mean(0, keepdim=True), dim=-1)
             else:
                 sim = F.cosine_similarity(anchor.unsqueeze(0), live.unsqueeze(1), dim=-1).max(0).values
             sims.append(sim)
         temperature = .05 if self.method == "disco" else .1
-        return F.softmax((sims[0] + sims[1]) * (.5 / temperature), dim=0)
+        weights = F.softmax((sims[0] + sims[1]) * (.5 / temperature), dim=0)
+        if not torch.isfinite(weights).all():
+            raise FloatingPointError("Non-finite video routing probabilities")
+        return weights
 
     def install(self, model, tokenizer, text_path, current):
         if getattr(model, "_video_prior_installed", False):
@@ -155,11 +162,12 @@ class VideoPrior:
                     selection = top_k(self.method, weights)
                     print(json.dumps({"event": "video_expert_route", "method": self.method,
                                       "mode": "top3" if self.method == "disco" or llava else "layer31_full",
-                                      "experts": [i for i, _ in selection] if self.method == "disco" or llava else list(range(self.experts))}),
+                                      "experts": [i for i, _ in selection] if self.method == "disco" or llava
+                                      else list(range(current + 1))}),
                           flush=True)
                     for layer in layers:
                         if self.method == "disco":
-                            layer.mask_signal = probabilities
+                            layer.mask_signal = probabilities + [0.0] * (self.experts - len(probabilities))
                             layer.video_selection = selection
                         elif int(layer.layer) == 31:
                             layer.expert_weight = probabilities
@@ -238,11 +246,19 @@ class VideoPriorHooks:
         return None
 
 
-def install_inference_prior(model, tokenizer, backbone, method, checkpoint):
+def install_inference_prior(model, tokenizer, backbone, method, checkpoint, *, fusion="legacy"):
 
     checkpoint = Path(checkpoint)
     settings = json.loads((checkpoint / "adapter_config.json").read_text())
     current = settings["cur_task"]
     prior = VideoPrior(backbone, method, settings["expert_num"], initialization=False)
     prior.restore(checkpoint, current)
+    if method == "hide":
+        if fusion not in {"legacy", "paired"}:
+            raise ValueError(f"Unknown HiDe fusion: {fusion}")
+        for layer in model.modules():
+            if isinstance(layer, MCITHiDeLoraLinear):
+                if layer.cur_task != current:
+                    raise ValueError("HiDe checkpoint and adapter task mismatch")
+                layer.video_paired_fusion = fusion == "paired"
     prior.install(model, tokenizer, model.config.mm_text_tower, current)

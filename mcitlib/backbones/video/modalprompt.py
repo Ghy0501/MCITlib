@@ -168,6 +168,18 @@ def install_route(model, tokenizer, backbone, prompt_ids, clip_path):
     model.prepare_inputs_labels_for_multimodal = MethodType(routed, model)
 
 
+def prompt_groups(model, args):
+    """Let Trainer schedule both declared rates, including under ZeRO offload."""
+    projector = {id(p) for p in model.get_model().mm_projector.parameters()}
+    prompts = {id(p) for p in model.get_input_embeddings().parameters()}
+    prompts.update(id(p) for p in model.prompt_transform[model.cur_task - 1].parameters())
+    active = {id(p): p for p in model.parameters() if p.requires_grad}
+    if not prompts or not projector or prompts & projector or active.keys() != prompts | projector:
+        raise RuntimeError("Unexpected ModalPrompt trainable parameters")
+    return [{"params": [p for key, p in active.items() if key in selected], "lr": rate}
+            for selected, rate in ((prompts, args.learning_rate), (projector, args.mm_projector_lr))]
+
+
 class ModalPromptHooks:
     method = "modalprompt"
 
@@ -195,7 +207,30 @@ class ModalPromptHooks:
             _modal_origin = origin
             _allow_cpu_standin = False
 
+            def create_optimizer(self):
+                from deepspeed.ops.adam import DeepSpeedCPUAdam
+
+                if self.optimizer is None:
+                    groups = prompt_groups(self.model, self.args)
+                    self.optimizer = DeepSpeedCPUAdam(
+                        groups, lr=self.args.learning_rate, weight_decay=self.args.weight_decay,
+                        betas=(self.args.adam_beta1, self.args.adam_beta2), eps=self.args.adam_epsilon,
+                    )
+                    self._prompt_optimizer = self.optimizer
+                return self.optimizer
+
             def training_step(self, current, inputs):
+                if not getattr(self, "_checked_schedule", False):
+                    scheduler = getattr(self.lr_scheduler, "scheduler", self.lr_scheduler)
+                    rates = list(getattr(scheduler, "base_lrs", ()))
+                    if rates != [self.args.learning_rate, self.args.mm_projector_lr]:
+                        raise RuntimeError(f"ModalPrompt scheduler lost a parameter group: {rates}")
+                    if scheduler.optimizer is not self._prompt_optimizer:
+                        raise RuntimeError("ModalPrompt scheduler detached from its CPU optimizer")
+                    self._checked_schedule = True
+                    if self.is_world_process_zero():
+                        print(json.dumps({"event": "modalprompt_schedule", "base_lrs": rates,
+                                          "schedule": self.args.lr_scheduler_type}), flush=True)
                 self.restore_embedding_master(current)
                 return super().training_step(current, inputs)
 
@@ -217,6 +252,9 @@ class ModalPromptHooks:
                 before[name] = parameter.detach().cpu().clone()
         with video_non_reentrant_scope(args, "ModalPrompt"):
             runner.train()
+        if (args.lr_scheduler_type == "cosine" and runner.state.max_steps > 1
+                and any(abs(lr) > 1e-12 for lr in runner.lr_scheduler.get_last_lr())):
+            raise RuntimeError("ModalPrompt cosine schedule did not reach its final step")
         if args.process_index == 0:
             print(json.dumps({"event": "modalprompt_optimizer", "zero_stage": runner.model_wrapped.zero_optimization_stage(),
                               "scheduler": type(runner.lr_scheduler).__name__,

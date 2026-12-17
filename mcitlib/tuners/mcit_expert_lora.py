@@ -29,8 +29,6 @@ from peft.tuners.lora import (
     LoraLayer,
     LoraModel,
     mark_only_lora_as_trainable,
-    Linear8bitLt,
-    Linear4bit,
     Embedding,
     Conv2d,
 )
@@ -39,6 +37,10 @@ from peft.import_utils import is_bnb_4bit_available, is_bnb_available
 
 if is_bnb_available():
     import bitsandbytes as bnb
+    from peft.tuners.lora import Linear8bitLt
+
+if is_bnb_4bit_available():
+    from peft.tuners.lora import Linear4bit
 
 @dataclass
 class MCITExpertLoraConfig(LoraConfig):

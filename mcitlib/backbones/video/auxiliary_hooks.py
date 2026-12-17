@@ -196,43 +196,56 @@ class OctopusHooks(PlainAdapterHooks):
 
     @contextmanager
     def train_scope(self, trainer):
+        import os
+
         from .checkpointing import video_non_reentrant_scope
 
-        projector_hook = None
-        if getattr(trainer.args, "freeze_mm_mlp_adapter", False):
-            base_model = trainer.model.get_model() if hasattr(trainer.model, "get_model") else None
-            projector = getattr(base_model, "mm_projector", None)
-            if projector is not None:
-                projector.eval()
+        if not getattr(trainer.args, "freeze_mm_mlp_adapter", False):
+            raise ValueError("Octopus requires a frozen projector")
+        projector = trainer.model.get_model().mm_projector
+        if any(p.requires_grad for p in projector.parameters()):
+            raise RuntimeError("Octopus projector is trainable")
+        modes = {m: m.training for m in projector.modules()}
+        snapshot = {k: v.detach().cpu().clone() for k, v in projector.state_dict().items()}
 
-                def _keep_projector_eval(module, _inputs):
-                    module.eval()
-                    return None
+        def _keep_projector_eval(module, _inputs):
+            module.eval()
 
-                projector_hook = projector.register_forward_pre_hook(_keep_projector_eval)
+        updates = {}
         if self.stage == "stage2":
-            import os
-
-            from ...methods._octopus.runtime import setup_stage_two
-
-            os.environ.update(
+            updates = dict(
                 MCITLIB_OCTOPUS_HISTORY=json.dumps(self.options["history"]),
                 MCITLIB_OCTOPUS_GPWC=self.options["gpwc_path"],
                 MCITLIB_OCTOPUS_LAMBDA1=str(self.options["lambda_1"]),
                 MCITLIB_OCTOPUS_LAMBDA2=str(self.options["lambda_2"]),
             )
-            reg_accumulation = int(
-                self.options.get("reference_accumulation", trainer.args.gradient_accumulation_steps)
-            )
-            self.regularizer = setup_stage_two(
-                trainer.model, reg_accumulation, self.options.get("gpwc_audit"),
-            )
-        try:
-            with video_non_reentrant_scope(trainer.args, f"Octopus video {self.stage}"):
-                yield
-        finally:
-            if projector_hook is not None:
-                projector_hook.remove()
+        previous = {key: os.environ.get(key) for key in updates}
+        with projector.register_forward_pre_hook(_keep_projector_eval):
+            try:
+                projector.eval()
+                if self.stage == "stage2":
+                    from ...methods._octopus.runtime import setup_stage_two
+
+                    os.environ.update(updates)
+                    self.regularizer = setup_stage_two(
+                        trainer.model, int(self.options["reference_accumulation"]), self.options.get("gpwc_audit"),
+                    )
+                with video_non_reentrant_scope(trainer.args, f"Octopus video {self.stage}"):
+                    yield
+                after = projector.state_dict()
+                if snapshot.keys() != after.keys() or any(
+                    not torch.equal(value.to(after[name].dtype), after[name].detach().cpu())
+                    for name, value in snapshot.items()
+                ):
+                    raise RuntimeError("Octopus projector parameters or buffers changed")
+            finally:
+                for module, training in modes.items():
+                    module.training = training
+                for key, value in previous.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
 
     def loss(self, model, inputs, outputs, base_loss):
         if self.regularizer is None:
@@ -247,6 +260,11 @@ class OctopusHooks(PlainAdapterHooks):
         return loss
 
     def after_checkpoint(self, output_directory):
+        # Both pinned native loaders require this sidecar, even when it is empty.
+        path = Path(output_directory) / "non_lora_trainables.bin"
+        saved = torch.load(path, map_location="cpu", weights_only=True)
+        if not isinstance(saved, dict) or any("mm_projector" in k.split(".") for k in saved):
+            raise RuntimeError("Octopus checkpoint must inherit the frozen base projector")
         if self.stage == "stage2":
             from ...methods._octopus.state import write_manifest
 

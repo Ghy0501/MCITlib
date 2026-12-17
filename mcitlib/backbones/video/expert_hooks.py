@@ -33,6 +33,18 @@ def options_for(method, budgets, task, source, backbone):
     return data
 
 
+def freeze_hard_gates(model):
+    """The reference top-1 scatter is discrete. Save both gates as fixed LoRA state."""
+    counts = []
+    for key in ("lora_ins_gate", "lora_vu_gate"):
+        gates = [p for name, p in model.named_parameters() if key in name.split(".")]
+        for gate in gates:
+            gate.requires_grad_(False)
+        counts.append(len(gates))
+    if counts != [224, 224]:
+        raise ValueError(f"Incomplete SMoLoRA gate banks: {counts}")
+
+
 class ExpertHooks:
     def __init__(self, method, options, *, previous_checkpoint=None, output_dir=None):
         self.method = method
@@ -56,6 +68,8 @@ class ExpertHooks:
             self.plugin.load_previous(wrapped, self.previous_checkpoint)
         if self.method == "olora":
             self.freeze_orthogonal_experts(wrapped)
+        if self.method == "smolora":
+            freeze_hard_gates(wrapped)
         return wrapped
 
     def before_checkpoint(self, model):

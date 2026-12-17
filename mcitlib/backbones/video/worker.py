@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -297,6 +298,13 @@ def train(args, remaining):
     # Legacy native train modules bind PEFT's set_state_dict at import time.
     # Register and install their existing MCITlib state codec before that import.
     module = native_train_module(args.backbone)
+    # A standalone DeepSpeed worker can start without the repository on sys.path.
+    if __package__:
+        from .supervision import require_original_sample
+    else:
+        from supervision import require_original_sample
+
+    require_original_sample(module)
     if args.method not in {"pclr", "modalprompt"} and (args.observe or hooks is not None):
         install_training_hooks(module, args.backbone, hooks, args.observe)
     if args.backbone == "videollava":
@@ -415,7 +423,9 @@ def _run_sharded_generate(args, questions, question_keys, gpu_ids: list[str], *,
                     with shard_path.open("r", encoding="utf-8") as in_handle:
                         for line in in_handle:
                             row = json.loads(line)
-                            if merged_count >= len(expected_ids) or row["question_id"] != expected_ids[merged_count]:
+                            if (merged_count >= len(expected_ids)
+                                    or type(row["question_id"]) is not type(expected_ids[merged_count])
+                                    or row["question_id"] != expected_ids[merged_count]):
                                 raise RuntimeError(f"Sharded prediction order/ID mismatch at row {merged_count}")
                             out_handle.write(line if line.endswith("\n") else line + "\n")
                             merged_count += 1
@@ -438,6 +448,51 @@ def _run_sharded_generate(args, questions, question_keys, gpu_ids: list[str], *,
         "elapsed_s": round(time.monotonic() - started, 2),
         "predictions": str(output),
     })
+
+
+@contextmanager
+def router_context(model, generation_length):
+    """Measure the real visual expansion before the first attention operation."""
+    config = model.config
+    limit = int(config.max_position_embeddings)
+    if not 0 < generation_length < limit:
+        raise ValueError("Invalid router generation budget")
+    name = "prepare_inputs_labels_for_multimodal"
+    prepare = getattr(model, name)
+    overridden = name in vars(model)
+    length_key = "tokenizer_model_max_length"
+    original = vars(config).get(length_key)
+    configured = length_key in vars(config)
+
+    def checked(*args, **kwargs):
+        result = prepare(*args, **kwargs)
+        embeddings = result[4]
+        if embeddings is not None and embeddings.shape[-2] + generation_length > limit:
+            raise ValueError(f"Expanded router prompt exceeds {limit} positions with generation budget")
+        return result
+
+    setattr(model, name, checked)
+    try:
+        setattr(config, length_key, None)
+        yield
+    finally:
+        if configured:
+            setattr(config, length_key, original)
+        else:
+            delattr(config, length_key)
+        if overridden:
+            setattr(model, name, prepare)
+        else:
+            delattr(model, name)
+
+
+def check_router_logits(input_ids, scores):
+    import torch
+
+    # Negative infinity is valid for masked tokens. Every row needs a finite maximum.
+    if not torch.isfinite(scores.amax(dim=-1)).all():
+        raise FloatingPointError("Invalid router logits before greedy decoding")
+    return scores
 
 
 def videollava_router_output(model, video_processor, tokenizer, video, question, *, device="cuda:0", max_new_tokens=16):
@@ -473,7 +528,7 @@ def videollava_router_output(model, video_processor, tokenizer, video, question,
     stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
     stopping_criteria = KeywordsStoppingCriteria([stop_str], tokenizer, input_ids)
 
-    with torch.inference_mode():
+    with torch.inference_mode(), router_context(model, int(max_new_tokens)):
         output_ids = model.generate(
             input_ids,
             images=[video_tensor],
@@ -481,6 +536,7 @@ def videollava_router_output(model, video_processor, tokenizer, video, question,
             max_new_tokens=int(max_new_tokens),
             use_cache=True,
             stopping_criteria=[stopping_criteria],
+            logits_processor=[check_router_logits],
         )
 
     input_token_len = input_ids.shape[1]
@@ -532,6 +588,12 @@ def generate(args):
         if not bridge.install_method_adapter(args.method):
             raise RuntimeError(f"Missing expert tuner for {args.method}")
     llava = args.backbone == "videollava"
+    options = json.loads(getattr(args, "method_options", None) or "{}")
+    policy = {k: options[k] for k in ("router_protocol", "hide_fusion", "ins_type") if k in options}
+    if llava and args.router:
+        if policy.get("router_protocol", "expanded-greedy-v2") != "expanded-greedy-v2":
+            raise ValueError("Unsupported router protocol")
+        policy["router_protocol"] = "expanded-greedy-v2"
     if standalone:
         import importlib
 
@@ -568,20 +630,20 @@ def generate(args):
         extensions = (".mp4", ".webm", ".avi", ".mov", ".mkv")
     model.eval()
     if not is_base and args.method == "smolora" and args.method_options:
-        gen_options = json.loads(args.method_options)
-        if "ins_type" in gen_options:
-            target_ins_type = int(gen_options["ins_type"])
-            from mcitlib.tuners.mcit_separable_expert_lora import MCITSeparableExpertLoraLinear
+        target_ins_type = policy.get("ins_type")
+        if type(target_ins_type) is not int or not 0 <= target_ins_type < 8:
+            raise ValueError("SMoLoRA requires the CL-VISTA evaluation domain index")
+        from mcitlib.tuners.mcit_separable_expert_lora import MCITSeparableExpertLoraLinear
 
-            updated = 0
-            for module in model.modules():
-                if isinstance(module, MCITSeparableExpertLoraLinear):
-                    module.ins_type = target_ins_type
-                    module._eval_fast_cache = None
-                    updated += 1
-            if not updated:
-                raise RuntimeError("SMoLoRA video inference expected separable expert LoRA layers")
-            report({"event": "smolora_eval_ins_type", "ins_type": target_ins_type, "layers": updated})
+        updated = 0
+        for module in model.modules():
+            if isinstance(module, MCITSeparableExpertLoraLinear):
+                module.ins_type = target_ins_type
+                module._eval_fast_cache = None
+                updated += 1
+        if updated != 224:
+            raise RuntimeError("SMoLoRA video inference expected separable expert LoRA layers")
+        report({"event": "smolora_eval_ins_type", "ins_type": target_ins_type, "layers": updated})
     if not is_base and args.method == "octopus":
         method_bridge("octopus")
         from mcitlib.methods._octopus.runtime import attach_validated_history
@@ -597,7 +659,8 @@ def generate(args):
     if not is_base and args.method in {"disco", "hide"}:
         from mcitlib.backbones.video.video_priors import install_inference_prior
 
-        install_inference_prior(model, tokenizer, args.backbone, args.method, checkpoint)
+        install_inference_prior(model, tokenizer, args.backbone, args.method, checkpoint,
+                                fusion=policy.get("hide_fusion", "legacy"))
     if not is_base and args.method == "same":
         from mcitlib.backbones.video.same import install_same_inference
 
@@ -653,7 +716,7 @@ def generate(args):
                         prompt = ROUTER_PROMPT_PREFIX + question + ROUTER_PROMPT_SUFFIX
                     pred = mm_infer(clip, prompt, model=model, tokenizer=tokenizer, modal="video",
                                     do_sample=False, **generation_options)
-            handle.write(json.dumps({"id": qid[1], "question_id": qid[1], "question": question,
+            handle.write(json.dumps({**policy, "id": qid[1], "question_id": qid[1], "question": question,
                                      "answer": answer_map[qid], "pred": pred}, ensure_ascii=False) + "\n")
             handle.flush()
             if local_idx == 1 or local_idx % log_every == 0 or local_idx == len(shard_questions):

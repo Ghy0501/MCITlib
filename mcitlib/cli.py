@@ -30,6 +30,10 @@ def _add_video_options(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--video-node", type=Path, help="node-local JSON binding for video models and datasets")
     group.add_argument("--video-mode", choices=("sample", "full"), default="full", help=argparse.SUPPRESS)
     group.add_argument("--video-run-id", default="local", help="run identifier for video checkpoints and results")
+    group.add_argument("--video-eval-source", help="CL-VISTA eval only. Read checkpoints and MR-LoRA expert "
+                       "answers from another run, writing fresh results under --video-run-id.")
+    group.add_argument("--video-hide-fusion", choices=("legacy", "paired"),
+                       help="Explicit CL-VISTA HiDe fusion variant for layers below the routed layer")
     group.add_argument("--skip-score", action="store_true", help="defer video judge scoring (general_video multiple-choice scoring still runs)")
 
 

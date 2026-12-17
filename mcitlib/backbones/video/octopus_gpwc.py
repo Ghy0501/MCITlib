@@ -18,7 +18,13 @@ from transformers import AutoTokenizer
 
 SOURCE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(SOURCE))
-from mcitlib.methods._octopus.gpwc import _hash_tensor, _target_weight, collect_mean, reduce_history  # noqa: E402
+from mcitlib.backbones.video.supervision import require_original_sample  # noqa: E402
+from mcitlib.methods._octopus.gpwc import (  # noqa: E402
+    _hash_tensor,
+    _target_weight,
+    collect_mean,
+    reduce_history,
+)
 from mcitlib.methods._octopus.state import digest, load_manifest  # noqa: E402
 
 
@@ -100,6 +106,7 @@ def build_runtime(backbone, args, device, *, differentiable_tower=True):
         if method is None:
             raise RuntimeError("The native video tower lacks its expected no-grad wrapper")
         tower.forward = MethodType(method, tower)
+    require_original_sample(trainer)
     data = trainer.make_supervised_data_module(tokenizer=tokenizer, data_args=dataset)
     loader = DataLoader(data["train_dataset"], batch_size=args.logical_batch, shuffle=False,
                         collate_fn=data["data_collator"], num_workers=0)

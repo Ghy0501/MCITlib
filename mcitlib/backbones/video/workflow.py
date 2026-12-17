@@ -174,6 +174,8 @@ def build_cl_vista_plan(
     per_device_batch_size: int | None = None,
     gradient_checkpointing: bool | None = None,
     skip_score: bool = False,
+    eval_source: str | None = None,
+    hide_fusion: str | None = None,
 ) -> list[Command]:
     if method not in METHOD_DIRECTORY and method not in {"mrlora", "pclr", "dgg", "octopus"}:
         raise ValueError(f"{method} does not yet have a CL-VISTA runtime")
@@ -183,15 +185,22 @@ def build_cl_vista_plan(
         raise ValueError("CL-VISTA task index must be 1–8")
     if not run_id or run_id in {".", ".."} or Path(run_id).name != run_id:
         raise ValueError("run ID must be one path component")
+    if eval_source is not None and (
+        not only_eval or not eval_source or eval_source in {".", "..", run_id} or Path(eval_source).name != eval_source
+    ):
+        raise ValueError("A separate source run ID is required for read-only evaluation")
+    if hide_fusion is not None and (method != "hide" or hide_fusion not in {"legacy", "paired"}):
+        raise ValueError("Invalid HiDe fusion policy")
     if gpu_count < 1:
         raise ValueError("gpu_count must be at least 1")
     config = Path(config_path).resolve()
     if method == "mrlora":
-        if task is not None or only_eval:
+        if task is not None or (only_eval and eval_source is None):
             raise ValueError("MR-LoRA's full plan requires the separately bound expert and router pools")
         from .mrlora import build_mrlora_plan
         plan = bind_native_sources(
-            build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_count, judge_directory),
+            build_mrlora_plan(config, node, backbone, mode, run_id, master_port, gpu_count, judge_directory,
+                              eval_source=eval_source),
             node, backbone,
         )
         if per_device_batch_size is not None:
@@ -223,7 +232,7 @@ def build_cl_vista_plan(
     if method == "keeplora" and backbone == "videollama2":
         path = config / "train_configs/KeepLoRA/Video-LLaVA/CL-VISTA/train"
     namespace = Path(mode) / backbone / method / run_id
-    ckpt_root = Path(node["checkpoints"]) / namespace
+    ckpt_root = Path(node["checkpoints"]) / mode / backbone / method / (eval_source or run_id)
     result_root = Path(node["results"]) / namespace
     base = node["models"][backbone]["model_view"]
     schedule = range(1, len(TASKS) + 1) if task is None else [task]
@@ -272,6 +281,8 @@ def build_cl_vista_plan(
             eval_data = node["tasks"][held_out][mode]
             predicted = result_root / f"task{current}" / held_out / "predictions.jsonl"
             gen_options = {"ins_type": eval_idx} if method == "smolora" else None
+            if method == "hide" and hide_fusion is not None:
+                gen_options = {"hide_fusion": hide_fusion}
             generation = video_command(source, backbone, "generate", {
                 "base": base, "checkpoint": current_ckpt, "media": node["media"],
                 "questions": eval_data["test_q_path"], "answers": eval_data["test_a_path"], "predictions": predicted,

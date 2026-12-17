@@ -86,7 +86,7 @@ def lora_train_command(source, node, backbone, method, task, dataset, output, bu
         flags["freeze_mm_mlp_adapter"] = True
         flags.pop("mm_projector_lr", None)
     if method == "modalprompt":
-        flags["deepspeed"] = source / "configs/deepspeed/zero3_offload.json"
+        flags["deepspeed"] = source / "configs/deepspeed/video_modalprompt.json"
     if method == "dgg" and runtime_options:
         flags["save_steps"] = runtime_options.get("save_steps", 50000)
         if runtime_options.get("keep_existing_checkpoint"):

@@ -60,6 +60,8 @@ def routed_predictions(questions, router_rows, expert_rows, *, fallback_expert: 
         if decision is None:
             missing.append({"question_id": qid[1], "reason": "router_prediction_missing"})
             continue
+        if "question" in decision and decision["question"] != question["question"]:
+            raise ValueError(f"Router question text differs for ID {qid[1]!r}")
         raw_label = decision["pred"]
         raw_text = raw_label if isinstance(raw_label, str) else ""
         label = parse_single_router_label(raw_text, ROUTER_LABELS)

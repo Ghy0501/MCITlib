@@ -123,7 +123,9 @@ class TestVideoSampleSchedule(TestCase):
         class FakeModel(torch.nn.Module):
             def __init__(self):
                 super().__init__()
-                self.mm_projector = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4))
+                self.mm_projector = torch.nn.Sequential(
+                    torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4)
+                ).requires_grad_(False)
 
             def get_model(self):
                 return self
@@ -156,8 +158,13 @@ class TestVideoSampleSchedule(TestCase):
                 # Even if HF Trainer toggles model.train(), the pre-hook forces mm_projector back to eval().
                 model.train()
                 self.assertTrue(model.mm_projector.training)
-                _ = model.mm_projector(torch.zeros(2, 4))
+                features = torch.zeros(2, 4, requires_grad=True)
+                model.mm_projector(features).sum().backward()
+                self.assertIsNotNone(features.grad)
                 self.assertFalse(model.mm_projector.training)
+        self.assertTrue(model.mm_projector.training)
+        self.assertFalse(model.mm_projector._forward_pre_hooks)
+        self.assertEqual(model.mm_projector[1].num_batches_tracked.item(), 0)
         self.assertEqual(captured, [8])
 
     def test_replay_uses_train_path_on_task1_and_replay_path_from_task2(self):
