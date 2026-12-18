@@ -60,7 +60,8 @@ backbones (`videollava`, `videollama2`) pair with `cl_vista` and `general_video`
 | `--master-port PORT` | DeepSpeed rendezvous port (default `9001`, or `MCITLIB_MASTER_PORT`) |
 | `--dry-run` | print planned commands as JSON without running |
 | `--resume` | skip steps with completed markers (`train`, `eval`) |
-| `--validation-fixes` | use repaired image plans (ModalPrompt, MR-LoRA, KeepLoRA; default on image benchmarks) |
+| `--validation-fixes` | use repaired image plans for ModalPrompt, MR-LoRA, KeepLoRA, DISCO and HiDe by default |
+| `--octopus-stage1-root` | image Octopus training only. Reuse completed Stage1 checkpoints from the supplied original root with a new output tree. See [checkpoint recovery](image-recovery.md). |
 
 ### Paths and outputs
 

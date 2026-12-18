@@ -18,7 +18,7 @@ Builders automatically scope `model.generate` through the [shared cache](../mcit
 
 DISCO preserves its `lora_AB` mask, zero flag, and SSA. HiDe ordinary layers sum A experts and B experts separately before applying the linear operations, preserving cross terms. Special layers retain dynamic, input-dependent expert weights. Only constant weights are cached.
 
-Preserve floating point casts, accumulation order, tokenizer, generation settings, masks, and training gradients. Save boundary, feature, prototype, and anchor statistics with the model; checkpoint values take precedence over initialization.
+Image routing computes FP32 means from global feature sums and INT64 counts. Evaluation limits the routing softmax to learned tasks. See [image checkpoint recovery](image-recovery.md) for the legacy checkpoint conversion and the distinct online and reconstruction sample counts.
 
 ## Verification
 

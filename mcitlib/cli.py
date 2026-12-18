@@ -22,7 +22,7 @@ from .registry import (
     matrix,
 )
 
-_IMAGE_PLAN_HELP = "use repaired image plans (ModalPrompt, MR-LoRA, KeepLoRA; default on image benchmarks)"
+_IMAGE_PLAN_HELP = "use repaired image plans (ModalPrompt, MR-LoRA, KeepLoRA, DISCO, HiDe) by default"
 
 
 def _add_video_options(parser: argparse.ArgumentParser) -> None:
@@ -80,6 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--dgg-sample-profile", action="store_true", help=argparse.SUPPRESS)
     train.add_argument("--dgg-sample-manifest", type=Path, help=argparse.SUPPRESS)
     train.add_argument("--dgg-resume-checkpoint", type=Path, help=argparse.SUPPRESS)
+    train.add_argument("--octopus-stage1-root", type=Path,
+                       help="reuse completed image Octopus Stage1 adapters from an original checkpoint root")
 
     evaluate = sub.add_parser("eval", help="build or run evaluation")
     _add_common(evaluate)
@@ -198,6 +200,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             benchmark_id = get_benchmark(args.benchmark).id
             backbone_id = get_backbone(args.backbone).id
+            if getattr(args, "octopus_stage1_root", None) is not None and (
+                backbone_id not in {"llava", "internvl"} or benchmark_id not in {"ucit", "mllm_dcl", "mllm_acl"}
+            ):
+                raise ValueError("--octopus-stage1-root requires an image training benchmark")
             if benchmark_id in {"cl_vista", "general_video"} or (benchmark_id == "general" and backbone_id in VIDEO_BACKBONES):
                 from .backbones.video.cli import run as run_video
 
@@ -454,6 +460,13 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("--dgg-sample-profile requires DGG")
             from .methods._dgg.sample import apply_dgg_sample_profile
             apply_dgg_sample_profile(commands, args.benchmark, repo_root, sample_manifest)
+        stage1_root = getattr(args, "octopus_stage1_root", None)
+        if stage1_root is not None:
+            from .methods._octopus.plan import reuse_stage_one
+
+            if paths is None:
+                raise ValueError("--octopus-stage1-root requires --paths with a new checkpoint root")
+            commands = reuse_stage_one(commands, stage1_root, paths.paths.ckpt_root)
         checkpoint = getattr(args, "dgg_resume_checkpoint", None)
         if checkpoint is not None:
             from .registry import get_method

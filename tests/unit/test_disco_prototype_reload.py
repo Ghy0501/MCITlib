@@ -186,7 +186,7 @@ def reader(root: Path) -> None:
         for i, param in enumerate(getattr(raw, name)):
             assert torch.equal(param, state[f"{name}.{i}"].to(param.dtype))
     install_method_adapter("disco")
-    model = PeftModel.from_pretrained(raw, root / "Task1_llava_lora").merge_and_unload()
+    model = PeftModel.from_pretrained(raw, root / "Task1_llava_lora", device_map={"": "cpu"}).merge_and_unload()
     install_tiny_real_clip_towers(model)
     model.set_eval(6)
     model.eval()

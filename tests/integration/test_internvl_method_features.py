@@ -216,3 +216,59 @@ def test_smolora_real_internvit_instruction_training_save_and_reload(tiny_assets
         after = reloaded(input_ids=ids, attention_mask=mask, images=images).logits
     assert torch.isfinite(before).all() and torch.isfinite(after).all()
     torch.testing.assert_close(before, after)
+
+
+@pytest.mark.parametrize("method", ["disco", "hide"])
+def test_train_and_offline_recovery_agree_on_frozen_guides(tiny_assets, tmp_path, method, monkeypatch):
+    import json
+
+    from PIL import Image
+    from transformers import AutoTokenizer
+
+    from mcitlib.backbones.llava import image_prototypes as ip
+    from mcitlib.backbones.llava.rebuild_prototypes import FrozenGuides
+
+    class LanguageTokenizer(FakeTokenizer):
+        unk_token = "<unk>"
+        model_max_length = 2048
+        bos_token_id = 1
+
+        def __call__(self, text, **kwargs):
+            return SimpleNamespace(input_ids=[1, 4, 2])
+
+    vit, clip = tiny_assets
+    model = make_model(method, tiny_assets)
+    model.set_cur_task(0, 2)
+    model.train()
+    image = Image.new("RGB", (336, 336), (30, 60, 80))
+    image.save(tmp_path / "one.png")
+    rows = [{"image": "one.png", "conversations": [
+        {"from": "human", "value": "<image>\nWhat is in the picture?"}, {"from": "gpt", "value": "A bird"}
+    ]}]
+    (tmp_path / "train.json").write_text(json.dumps(rows))
+    inputs = {"data_path": str(tmp_path / "train.json"), "image_folder": str(tmp_path),
+              "vision_tower": str(vit), "text_tower": str(clip), "version": "v1",
+              "image_aspect_ratio": "pad", "model_name_or_path": "tiny", "model_max_length": "2048",
+              "mm_use_im_start_end": "False"}
+    monkeypatch.setattr(AutoTokenizer, "from_pretrained",
+                        lambda path, **kwargs: LanguageTokenizer() if path == "tiny" else FakeTokenizer())
+    guides = FrozenGuides(inputs, "internvl", "cpu")
+    scanned = guides.scan(inputs, 1)
+    pixels = model.get_vision_tower().image_processor.preprocess(image, return_tensors="pt").pixel_values
+    ids = torch.tensor([[1, -200, 2, 3]])
+    model.prepare_inputs_labels_for_multimodal(ids, None, None, None, None, pixels)
+    state = {name: tensor for name, tensor in model.state_dict().items()
+             if name.split(".")[0] in (*ip._FIELDS[method], *ip._COUNTERS)}
+    ip.finish_training(model, method, state)
+    online = ip.read_history(state, method, 1)[0]
+    assert scanned.count == online.count == 1
+    torch.testing.assert_close(scanned.text, online.text)
+    torch.testing.assert_close(scanned.image, online.image)
+    model.set_eval(1)
+    ip.install_history(model, method, state, 1)
+    model.eval()
+    with torch.inference_mode():
+        model.prepare_inputs_labels_for_multimodal(ids, None, None, None, None, pixels)
+    layer = model.model.layers[-1].self_attn.q_proj
+    assert (layer.mask_signal if method == "disco" else layer.expert_weight) == [1.0]
+    assert model._image_sums.count.item() == 1

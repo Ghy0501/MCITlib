@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import copy
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from ...config.schema import Command
+
+# Image benchmark reference: 64 examples / (4 workers * microbatch 4).
+# Keep this independent of the launch topology and the video profile.
+IMAGE_REFERENCE_ACCUMULATION = 4
 
 
 def _value(argv, flag):
@@ -44,6 +48,58 @@ def task_paths(stage2_output, task, aux_root=None):
     else:
         auxiliary = parent
     return stage1, history, str(auxiliary / f'task{task}_stage2_data.json'), str(auxiliary / f'task{task}_gpwc.pt')
+
+
+def reuse_stage_one(commands: list[Command], original: Path, destination: Path) -> list[Command]:
+    """Use validated first-stage boundaries as read-only inputs to a new image Stage2 chain."""
+    from .state import digest
+
+    original, destination = original.expanduser().resolve(), destination.resolve()
+    if original.is_relative_to(destination) or destination.is_relative_to(original):
+        raise ValueError("use disjoint original and new Octopus checkpoint roots")
+    sources = {}
+    for command in commands:
+        if command.metadata.get("octopus_stage") != "stage1":
+            continue
+        planned = Path(_value(command.argv, "--output_dir"))
+        source = original / planned.relative_to(destination)
+        for filename in ("adapter_config.json", "adapter_model.bin", "non_lora_trainables.bin",
+                         "config.json", "trainer_state.json"):
+            if not (source / filename).is_file() or not (source / filename).stat().st_size:
+                raise FileNotFoundError(source / filename)
+        state = json.loads((source / "trainer_state.json").read_text())
+        config = json.loads((source / "adapter_config.json").read_text())
+        if not state.get("global_step") or state["global_step"] != state.get("max_steps"):
+            raise ValueError(f"incomplete Octopus Stage1 training: {source}")
+        if (config.get("peft_type") != "LORA" or config.get("r") != int(_value(command.argv, "--lora_r"))
+                or config.get("lora_alpha") != int(_value(command.argv, "--lora_alpha"))):
+            raise ValueError(f"incompatible Octopus Stage1 adapter: {source}")
+        sources[command.task_id] = (str(planned), str(source), {
+            name: digest(source / name) for name in ("adapter_model.bin", "non_lora_trainables.bin")
+        })
+    if not sources:
+        raise ValueError("--octopus-stage1-root requires image Octopus training")
+    retained = []
+    for command in commands:
+        stage = command.metadata.get("octopus_stage")
+        if stage == "stage1":
+            continue
+        if stage in {"copy", "stage2"}:
+            planned, source, hashes = sources[command.task_id]
+            flag = "--input" if stage == "copy" else "--previous_task_model_path"
+            if _value(command.argv, flag) != planned:
+                raise ValueError("Octopus Stage1 input mismatch")
+            _set(command.argv, flag, source)
+            command.metadata["octopus_inputs"] = [
+                source if path == planned else path for path in command.metadata["octopus_inputs"]
+            ]
+            command.metadata["stage1_sha256"] = hashes
+        if stage in {"copy", "stage2", "sample", "gpwc"}:
+            flag = "--output_dir" if stage in {"copy", "stage2"} else "--output"
+            if Path(_value(command.argv, flag)).resolve().is_relative_to(original):
+                raise ValueError("Octopus outputs must be outside the original checkpoint root")
+        retained.append(command)
+    return retained
 
 
 def train_stages(train: Command, config: dict, task: int) -> list[Command]:
@@ -87,6 +143,7 @@ def train_stages(train: Command, config: dict, task: int) -> list[Command]:
     _set(second.argv, '--num_train_epochs', config['octopus_stage2_epochs'])
     _set(second.argv, '--learning_rate', config['octopus_stage2_lr'])
     second.env.update(MCITLIB_OCTOPUS_STAGE='2', MCITLIB_OCTOPUS_HISTORY=json.dumps(history),
+                      MCITLIB_OCTOPUS_REFERENCE_ACCUMULATION=str(IMAGE_REFERENCE_ACCUMULATION),
                       MCITLIB_OCTOPUS_GPWC=gpwc, MCITLIB_OCTOPUS_LAMBDA1=str(config['octopus_lambda_1']),
                       MCITLIB_OCTOPUS_LAMBDA2=str(config['octopus_lambda_2']))
     second.metadata.update(order=order + .3, octopus_stage='stage2', octopus_inputs=[stage1, sample, gpwc, *history])

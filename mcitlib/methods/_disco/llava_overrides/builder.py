@@ -90,6 +90,10 @@ def load_pretrained_model(model_path, model_base, model_name, load_8bit=False, l
             if any(k.startswith('model.model.') for k in non_lora_trainables):
                 non_lora_trainables = {(k[6:] if k.startswith('model.') else k): v for k, v in non_lora_trainables.items()}
             model.load_state_dict(non_lora_trainables, strict=False)
+            if os.environ.get("MCITLIB_IMAGE_PROTOTYPES") == "mean-v1":
+                from mcitlib.backbones.llava.image_prototypes import install_history, validate_adapter
+                validate_adapter(model_path, "disco", num_task)
+                install_history(model, "disco", non_lora_trainables, num_task)
 
             from peft import PeftModel
             from mcitlib.tuners._peft_registry import tuner_model_context

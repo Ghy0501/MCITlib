@@ -507,6 +507,14 @@ def build_sequence_commands(
         commands.extend(_command_from_record(item, 0, item.get("kind", "extra"), sequence)
                         for item in benchmark_values.get("pre_commands", []))
         _apply_script_aliases(commands, method)
+
+    def set_flag(command, flag, value):
+        if flag in command.argv:
+            _value(command, flag)
+            command.argv[command.argv.index(flag) + 1] = str(value)
+        else:
+            command.argv.extend([flag, str(value)])
+
     for current_id, task_name in enumerate(benchmark.tasks, start=1):
         if task_id is not None and current_id != task_id:
             continue
@@ -520,6 +528,8 @@ def build_sequence_commands(
             run_cfg = RunConfig(backbone_id, method.id, benchmark.id, task=task, values=values, paths=paths)
             plugin = planning_method(method.id, values)
             train = adapter.build_command(run_cfg, plugin, task)
+            if method.id in {"disco", "hide"}:
+                train.metadata["image_prototypes"] = "mean-v1"
             if validation_fixes and backbone.id == "llava" and method.id == "modalprompt" and benchmark.id == "ucit" and current_id == 2:
                 # The recorded task-2 command points at task 1, while its inference and
                 # task 3 both expect Task2. Keep the historical configuration intact.
@@ -542,12 +552,6 @@ def build_sequence_commands(
             train.sequence = sequence
             if method.id == "pclr":
                 from copy import deepcopy
-
-                def set_flag(command, flag, value):
-                    if flag in command.argv:
-                        command.argv[command.argv.index(flag) + 1] = str(value)
-                    else:
-                        command.argv.extend([flag, str(value)])
 
                 set_flag(train, "--lora_enable", "False")
                 set_flag(train, "--freeze_backbone", "True")
@@ -597,6 +601,15 @@ def build_sequence_commands(
         if only_eval or not method.separate_train_and_infer:
             recorded = _recorded_commands(values, task, include_extra=not only_eval, sequence=sequence)
             _apply_script_aliases(recorded, method)
+            if validation_fixes and method.id in {"disco", "hide"}:
+                tower = values["model_config"]["clip_tower" if backbone.id == "internvl" else "vision_tower"]
+                if not tower:
+                    raise ValueError(f"{method.id} requires a CLIP guide tower")
+                for command in recorded:
+                    if command.kind == "eval" and "--model-path" in command.argv:
+                        set_flag(command, "--text-tower", tower)
+                        set_flag(command, "--num-task", current_id)
+                        command.env["MCITLIB_IMAGE_PROTOTYPES"] = "mean-v1"
             if method.id == "same" and backbone.id in {"llava", "internvl"}:
                 clip_tower = (values["model_config"]["clip_tower"] if backbone.id == "internvl"
                               else values["model_config"]["vision_tower"])

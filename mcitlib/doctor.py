@@ -531,6 +531,27 @@ def check_dataflow(report: Report, commands: list[Command], roots: tuple[str, ..
                "known v3 integration gaps are listed in docs/migration/drift.md (G10); ask before running this sequence")
 
 
+def check_image_routing(report: Report, commands: list[Command]) -> None:
+    failures = []
+    for command in commands:
+        argv = command.argv
+        if command.kind != "eval" or "--model-path" not in argv:
+            continue
+        for flag in ("--text-tower", "--num-task"):
+            if argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv):
+                failures.append(f"task {command.task_id} requires one {flag}")
+                continue
+            value = argv[argv.index(flag) + 1]
+            if flag == "--text-tower" and (not value or not Path(value).is_dir()):
+                failures.append(f"missing CLIP guide tower {value}")
+            if flag == "--num-task" and value != str(command.task_id):
+                failures.append(f"task {command.task_id} would route over {value} experts")
+    if failures:
+        report.add(FAIL, "image prototype routing", failures[0])
+    else:
+        report.add(OK, "image prototype routing", "CLIP guide and seen expert counts checked")
+
+
 def check_dgg_plan(report: Report, commands: list[Command]) -> None:
     """Check DGG replay, previous anchors, and bf16 data-parallel training."""
     produced = set()
@@ -783,6 +804,8 @@ def run_doctor(
             and command.argv.count("--output") == 1
         )
     check_inputs(report, analyzed, resolver.paths.model_root, resolver.paths.data_root, outputs + generated_samples)
+    if validation_fixes and method.id in {"disco", "hide"} and backbone_id in {"llava", "internvl"}:
+        check_image_routing(report, commands)
     if method.id == "same" and backbone_id in {"llava", "internvl"}:
         prior_paths = {c.env.get("MCITLIB_SAME_CLIP_TOWER") for c in analyzed
                        if c.kind == "eval" and "--model-path" in c.argv

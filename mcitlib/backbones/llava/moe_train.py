@@ -799,7 +799,7 @@ def make_supervised_data_module(tokenizer: transformers.PreTrainedTokenizer,
                 eval_dataset=None,
                 data_collator=data_collator)
 
-def load_model_from_previous_task(model, previous_task_model_path):
+def load_model_from_previous_task(model, previous_task_model_path, *, image_method=None):
     # Resolve after the method registry installs PEFT's LoRA-like support.
     from peft.utils import set_peft_model_state_dict
 
@@ -825,6 +825,11 @@ def load_model_from_previous_task(model, previous_task_model_path):
     if any(k.startswith('model.model.') for k in non_lora_trainables):
         non_lora_trainables = {(k[6:] if k.startswith('model.') else k): v for k, v in non_lora_trainables.items()}
     model.base_model.model.load_state_dict(non_lora_trainables, strict=False)
+    if image_method in {"disco", "hide"}:
+        from mcitlib.backbones.llava.image_prototypes import read_history, validate_adapter
+        raw = model.base_model.model
+        validate_adapter(previous_task_model_path, image_method, raw.cur_task)
+        raw._image_history = read_history(non_lora_trainables, image_method, raw.cur_task)
 
     from peft import PeftModel
     print('Loading LoRA weights...')
@@ -1071,7 +1076,7 @@ def train():
             same_prior_state.load(model_args.previous_task_model_path)
             same_prior_state.require_observed_through(int(previous_config['cur_task']))
         # load model from previous task
-        load_model_from_previous_task(model, model_args.previous_task_model_path)
+        load_model_from_previous_task(model, model_args.previous_task_model_path, image_method=model_override)
         if mcit_method is not None:
             mcit_method.load_previous(model, Path(model_args.previous_task_model_path))
 
@@ -1121,6 +1126,9 @@ def train():
         non_lora_state_dict = get_peft_state_non_lora_maybe_zero_3(
             model.named_parameters()
         )
+        if model_override in {"disco", "hide"}:
+            from mcitlib.backbones.llava.image_prototypes import finish_training
+            finish_training(model.base_model.model, model_override, non_lora_state_dict)
         if training_args.local_rank == 0 or training_args.local_rank == -1:
             if same_prior_state is not None:
                 same_prior_state.complete_task(model_args.cur_task)

@@ -285,8 +285,12 @@ def test_evaluation_fp32_merge_before_fp16_cast_differs_from_bf16_merge(tmp_path
     assert torch.isfinite(results[0].to(torch.float16)).all()
 
 
-def test_stage_two_runtime_restores_history_and_cleanup_receipt(tmp_path: Path, monkeypatch):
-    from mcitlib.methods._octopus.runtime import setup_stage_two
+@pytest.mark.parametrize("accumulation", [2, 4, 8, 16])
+def test_stage_two_runtime_restores_history_and_cleanup_receipt(tmp_path: Path, monkeypatch, accumulation):
+    from mcitlib.backbones.llava.overrides import import_llava
+
+    import_llava()
+    from mcitlib.backbones.llava.standard_train import setup_image_stage_two
     from mcitlib.methods._octopus.state import digest
     from mcitlib.methods._octopus.workflow import main as workflow_main
 
@@ -314,7 +318,9 @@ def test_stage_two_runtime_restores_history_and_cleanup_receipt(tmp_path: Path, 
                        'MCITLIB_OCTOPUS_GPWC': str(path), 'MCITLIB_OCTOPUS_LAMBDA1': '.02',
                        'MCITLIB_OCTOPUS_LAMBDA2': '.01'}.items():
         monkeypatch.setenv(key, value)
-    objective = setup_stage_two(current, 8)
+    monkeypatch.setenv("MCITLIB_OCTOPUS_REFERENCE_ACCUMULATION", "4")
+    objective = setup_image_stage_two(current, accumulation)
+    assert objective.accumulation == 4
     current.train()
     inputs = torch.tensor([[1, 2, 3, 4]])
     task_loss = current(input_ids=inputs, labels=inputs).loss
@@ -325,6 +331,8 @@ def test_stage_two_runtime_restores_history_and_cleanup_receipt(tmp_path: Path, 
     current.save_pretrained(second_path, safe_serialization=False)
     write_manifest(second_path, [str(first_path)], objective.provenance)
     manifest = json.loads((second_path / 'octopus_manifest.json').read_text())
+    assert manifest["gpwc"]["reference_accumulation"] == 4
+    assert manifest["gpwc"]["gradient_accumulation_steps"] == accumulation
     assert not Path(manifest['gpwc']['audit']).is_absolute()
     receipt = tmp_path / 'task2_gpwc.pt.receipt.json'
     monkeypatch.setattr('sys.argv', ['workflow', 'cleanup', '--input', str(path), '--checkpoint', str(second_path),

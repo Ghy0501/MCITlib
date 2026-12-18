@@ -19,10 +19,9 @@ from abc import ABC, abstractmethod
 
 import torch
 import torch.nn as nn
-import numpy as np
-import torch.nn.functional as F
 import inspect
 
+from mcitlib.backbones.llava.image_prototypes import clip_inputs, observe, routing_weights
 from .multimodal_encoder.builder import build_vision_tower, build_text_tower
 from .multimodal_projector.builder import build_vision_projector
 
@@ -157,47 +156,11 @@ class LlavaMetaForCausalLM(ABC):
         else:
             image_guide_features, image_features = self.encode_images(images)
 
-        text_tower = self.get_text_tower()
-
-        input_pad = np.where(input_ids.cpu().detach().numpy()!=-200,input_ids.cpu().detach().numpy(),self.tokenizer.pad_token_id)
-        decoded_inputs = self.tokenizer.batch_decode(input_pad, skip_special_tokens=True)
-        decoded_hidden_inputs = ['\n'.join(decode_input.split('\n')[1:]) for decode_input in decoded_inputs]
-        decoded_clip_inputs = [decode_input.split(' ASSISTANT')[0] for decode_input in decoded_hidden_inputs]
-
-        clip_text_inputs = self.clip_tokenizer(
-                decoded_clip_inputs,
-                padding="longest",
-                max_length=77,
-                truncation=True,
-                return_tensors="pt",
-            )
-
-        text_guide_features = text_tower(clip_text_inputs)
-
-        text_guide_features_mean = text_guide_features.mean(dim=0, keepdim=True)
-        image_guide_features_mean = image_guide_features.mean(dim=0, keepdim=True)
-        global_text_feature = torch.stack([param for param in self.global_text_feature])
-        global_image_feature = torch.stack([param for param in self.global_image_feature]) 
-        cos_sim_text = F.cosine_similarity(global_text_feature, text_guide_features_mean, dim=1)
-        cos_sim_img = F.cosine_similarity(global_image_feature, image_guide_features_mean, dim=1)
-        cos_sim = cos_sim_text[:self.expert_num] # 0.5 * cos_sim_text + 0.5 * cos_sim_img
-        cos_sim_softmax = F.softmax(cos_sim / 0.05)
-
+        tokens = clip_inputs(self.tokenizer, self.clip_tokenizer, input_ids)
+        text_guide_features = self.get_text_tower()(tokens)
 
         if self.training:
-            current_image_features = image_guide_features  # [batch_size, feature_dim]
-            current_text_features = text_guide_features  # [batch_size, feature_dim]
-            task_id = self.cur_task
-
-            image_sum = self.global_image_feature[task_id] * self.image_boundary[task_id] + current_image_features.sum(dim=0)
-            text_sum = self.global_text_feature[task_id] * self.text_boundary[task_id] + current_text_features.sum(dim=0)
-
-            self.global_image_feature[task_id].data += current_image_features.shape[0]
-            self.global_text_feature[task_id].data += current_text_features.shape[0]
-
-            self.global_image_feature[task_id] = image_sum / self.image_boundary[task_id]
-            self.global_text_feature[task_id] = text_sum / self.text_boundary[task_id]
-
+            observe(self, "disco", image_guide_features, text_guide_features)
             num_layers = 32
             proj_names = [
                 'q_proj', 'k_proj', 'v_proj', 'o_proj',  # self_attn 
@@ -211,7 +174,7 @@ class LlavaMetaForCausalLM(ABC):
                         proj_layer = getattr(self.model.layers[layer_idx].mlp, proj_name)
                     proj_layer.lora_id = self.cur_task
         else:
-            cos_sim_list = cos_sim_softmax.tolist()
+            cos_sim_list = routing_weights(self, "disco", image_guide_features, text_guide_features)
             # max_index = cos_sim_list.index(max(cos_sim_list))
             # mask_list = [1 if i == max_index else 0 for i in range(len(cos_sim_list))]
             num_layers = 32

@@ -15,6 +15,15 @@ from .intern_vit.configuration_intern_vit import InternVisionConfig
 from .intern_vit.modeling_intern_vit import InternVisionModel
 
 
+def image_processor(vision_tower_name):
+    """Identical input pixels for InternViT and the frozen CLIP routing guide."""
+    size = 448 if '448' in str(vision_tower_name) else 336
+    return CLIPImageProcessor(
+        crop_size=size, do_center_crop=True, do_normalize=True, do_resize=True,
+        image_mean=[0.485, 0.456, 0.406], image_std=[0.229, 0.224, 0.225], size=size,
+    )
+
+
 class InternVisionTower(nn.Module):
     """Return InternViT patches, optionally with a separate CLIP guide vector."""
 
@@ -39,11 +48,7 @@ class InternVisionTower(nn.Module):
             return
         # The InternVL method implementations use 336px input for the 224px
         # pretrained InternViT; the model interpolates its position embeddings.
-        size = 448 if '448' in self.vision_tower_name else 336
-        self.image_processor = CLIPImageProcessor(
-            crop_size=size, do_center_crop=True, do_normalize=True, do_resize=True,
-            image_mean=[0.485, 0.456, 0.406], image_std=[0.229, 0.224, 0.225], size=size,
-        )
+        self.image_processor = image_processor(self.vision_tower_name)
         kwargs = {'device_map': device_map} if device_map is not None else {}
         if torch_dtype is not None:
             kwargs['torch_dtype'] = torch_dtype

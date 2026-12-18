@@ -86,6 +86,9 @@ def build_general_commands(
     model_config = model_values if isinstance(model_values, dict) else json.loads(
         (repo_root / model_values).read_text(encoding="utf-8")
     )
+    if method.id in {"disco", "hide"}:
+        tower = model_config["clip_tower" if backbone_id == "internvl" else "vision_tower"]
+        eval_config = {**eval_config, "num_task": after_task, "text_tower": tower}
     selected_model = model_path or eval_config["model_path"]
     uses_merged_checkpoint = (
         model_base is None
@@ -129,6 +132,8 @@ def build_general_commands(
             env["MCITLIB_MODEL_OVERRIDE"] = method.model_override
         metadata: dict[str, object] = {"order": order, "general_benchmark": name}
         if chunk is not None:
+            if method.id in {"disco", "hide"}:
+                env["MCITLIB_IMAGE_PROTOTYPES"] = "mean-v1"
             env["CUDA_VISIBLE_DEVICES"] = gpu_list[chunk % len(gpu_list)] if gpu_list else str(chunk)
             if can_parallel:
                 metadata["parallel_group"] = f"general:{source.id}:{after_task}:{name}"

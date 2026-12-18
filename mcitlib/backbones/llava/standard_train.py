@@ -864,6 +864,16 @@ def load_model_from_previous_task(model, previous_task_model_path):
     load_result = set_peft_model_state_dict(model, adapters_weights, adapter_name="default")
     print('Model is loaded...')
 
+def setup_image_stage_two(model, accumulation):
+    from mcitlib.methods._octopus.plan import IMAGE_REFERENCE_ACCUMULATION
+    from mcitlib.methods._octopus.runtime import setup_stage_two
+
+    reference = int(os.environ.get("MCITLIB_OCTOPUS_REFERENCE_ACCUMULATION", IMAGE_REFERENCE_ACCUMULATION))
+    objective = setup_stage_two(model, reference)
+    objective.provenance.update(reference_accumulation=reference, gradient_accumulation_steps=accumulation)
+    return objective
+
+
 def train():
     global local_rank
 
@@ -1112,8 +1122,7 @@ def train():
 
     octopus_method = None
     if os.environ.get("MCITLIB_METHOD") == "octopus" and os.environ.get("MCITLIB_OCTOPUS_STAGE") == "2":
-        from mcitlib.methods._octopus.runtime import setup_stage_two
-        octopus_method = setup_stage_two(model, training_args.gradient_accumulation_steps)
+        octopus_method = setup_image_stage_two(model, training_args.gradient_accumulation_steps)
 
     trainer_class = LLaVATrainer
     trainer_extras = {}

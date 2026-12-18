@@ -19,10 +19,9 @@ from abc import ABC, abstractmethod
 
 import torch
 import torch.nn as nn
-import numpy as np
-import torch.nn.functional as F
 import inspect
 
+from mcitlib.backbones.llava.image_prototypes import clip_inputs, observe, routing_weights
 from .multimodal_encoder.builder import build_vision_tower, build_text_tower
 from .multimodal_projector.builder import build_vision_projector
 
@@ -160,63 +159,13 @@ class LlavaMetaForCausalLM(ABC):
             image_guide_features, image_features = self.encode_images(images)
 
         assert image_features.shape[1] == 576, 'vision tower not a withprojection version.'
-        text_tower = self.get_text_tower()
-
-        # with torch.no_grad():
-        #     # image_guide_features: bs, 4096
-        #     image_guide_features = image_features[:,0]
-        
-        input_pad = np.where(input_ids.cpu().detach().numpy()!=-200,input_ids.cpu().detach().numpy(),self.tokenizer.pad_token_id)
-        decoded_inputs = self.tokenizer.batch_decode(input_pad, skip_special_tokens=True)
-        decoded_hidden_inputs = ['\n'.join(decode_input.split('\n')[1:]) for decode_input in decoded_inputs]
-        decoded_clip_inputs = [decode_input.split(' ASSISTANT')[0] for decode_input in decoded_hidden_inputs]
-
-        clip_text_inputs = self.clip_tokenizer(
-                decoded_clip_inputs,
-                padding="longest",
-                max_length=77,
-                truncation=True,
-                return_tensors="pt",
-            )
-
-        # text_guide_features: bs, 768
-        text_guide_features = text_tower(clip_text_inputs)
+        tokens = clip_inputs(self.tokenizer, self.clip_tokenizer, input_ids)
+        text_guide_features = self.get_text_tower()(tokens)
 
         if self.training:
-            current_image_features = image_guide_features  # [batch_size, feature_dim]
-            current_text_features = text_guide_features  # [batch_size, feature_dim]
-            task_id = self.cur_task
-
-            image_sum = self.image_anchors[task_id] * self.image_boundary[task_id] + current_image_features.sum(dim=0)
-            text_sum = self.text_anchors[task_id] * self.text_boundary[task_id] + current_text_features.sum(dim=0)
-
-            self.image_boundary[task_id].data += current_image_features.shape[0]
-            self.text_boundary[task_id].data += current_text_features.shape[0]
-
-            self.image_anchors[task_id] = image_sum / self.image_boundary[task_id]
-            self.text_anchors[task_id] = text_sum / self.text_boundary[task_id]
+            observe(self, "hide", image_guide_features, text_guide_features)
         else:
-            image_sim = []
-            text_sim = []
-            for image_anchor in self.image_anchors:
-                image_sims = F.cosine_similarity(image_guide_features.unsqueeze(1), image_anchor, dim=2)
-                image_sim.append(image_sims.max().item())
-            for text_anchor in self.text_anchors:
-                text_sims = F.cosine_similarity(text_guide_features.unsqueeze(1), text_anchor, dim=2)
-                text_sim.append(text_sims.max().item())
-            image_sim = np.array(image_sim[:self.expert_num]) 
-            text_sim = np.array(text_sim[:self.expert_num])  
-
-            sim = (image_sim + text_sim) / 2
-
-            sim_tensor = torch.tensor(sim, dtype=torch.float32)
-
-            sim_softmax = F.softmax(sim_tensor / 0.1)
-
-            # compute_expert_weight = torch.sigmoid(shifted_conf).tolist()
-            compute_expert_weight = sim_softmax.tolist()
-            # print(compute_expert_weight)
-
+            compute_expert_weight = routing_weights(self, "hide", image_guide_features, text_guide_features)
             proj_names = [
                 'q_proj', 'k_proj', 'v_proj', 'o_proj',  # self_attn 
                 'gate_proj', 'up_proj', 'down_proj'      # mlp 
