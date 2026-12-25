@@ -495,6 +495,32 @@ def check_router_logits(input_ids, scores):
     return scores
 
 
+def ensure_videollava_router_dtype(model):
+    """Promote Video-LLaVA router inference from fp16 to bf16 on supported GPUs.
+
+    Video-LLaVA routers are trained in bfloat16, while upstream load_pretrained_model
+    hardcodes float16. Long router prompts can overflow float16 activations and yield
+    NaN/Inf logits before greedy decoding.
+    """
+    import torch
+
+    if not hasattr(model, "to"):
+        return model
+    cuda = getattr(torch, "cuda", None)
+    if cuda is None or not cuda.is_available() or not getattr(cuda, "is_bf16_supported", lambda: False)():
+        return model
+    target = torch.bfloat16
+    if getattr(model, "dtype", None) != target:
+        model = model.to(dtype=target)
+    for getter_name in ("get_video_tower", "get_image_tower"):
+        getter = getattr(model, getter_name, None)
+        if callable(getter):
+            tower = getter()
+            if tower is not None and hasattr(tower, "to") and getattr(tower, "dtype", None) != target:
+                tower.to(dtype=target)
+    return model
+
+
 def videollava_router_output(model, video_processor, tokenizer, video, question, *, device="cuda:0", max_new_tokens=16):
     """Deterministic greedy router decoding for Video-LLaVA (avoids fp16 multinomial NaN/Inf)."""
     import torch
@@ -522,7 +548,12 @@ def videollava_router_output(model, video_processor, tokenizer, video, question,
     conv.append_message(conv.roles[1], None)
     prompt = conv.get_prompt()
 
-    video_tensor = video_processor.preprocess(video, return_tensors="pt")["pixel_values"][0].half().to(device)
+    video_tensor = video_processor.preprocess(video, return_tensors="pt")["pixel_values"][0]
+    target_dtype = getattr(model, "dtype", None)
+    if target_dtype is not None:
+        video_tensor = video_tensor.to(device=device, dtype=target_dtype)
+    else:
+        video_tensor = video_tensor.half().to(device)
     input_ids = tokenizer_image_token(prompt, tokenizer, IMAGE_TOKEN_INDEX, return_tensors="pt").unsqueeze(0).to(device)
 
     stop_str = conv.sep if conv.sep_style != SeparatorStyle.TWO else conv.sep2
@@ -613,6 +644,8 @@ def generate(args):
                 "videollava" if args.merged else "videollava-lora", device_map={"": "cuda:0"},
                 merge_adapter=args.method != "octopus",
             )
+        if args.router:
+            model = ensure_videollava_router_dtype(model)
         args.device = "cuda:0"
         extensions = (".mp4", ".avi", ".mov", ".mkv")
     else:

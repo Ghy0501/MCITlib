@@ -253,3 +253,149 @@ def test_videollava_router_output_uses_deterministic_greedy_decoding(monkeypatch
     assert calls[0]["do_sample"] is False
     assert "temperature" not in calls[0]
     assert calls[0]["max_new_tokens"] == 20
+
+
+def test_videollava_router_bfloat16_promotion_and_video_tensor_dtype(monkeypatch) -> None:
+    import sys
+    from contextlib import nullcontext
+    from types import ModuleType, SimpleNamespace
+
+    from mcitlib.backbones.video import worker
+
+    fake_bf16 = "fake_bfloat16"
+    fake_fp16 = "fake_float16"
+    fake_torch = SimpleNamespace(
+        bfloat16=fake_bf16,
+        float16=fake_fp16,
+        inference_mode=nullcontext,
+        cuda=SimpleNamespace(is_available=lambda: True, is_bf16_supported=lambda: True),
+    )
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    class FakeTower:
+        def __init__(self):
+            self.dtype = fake_fp16
+            self.to_calls = []
+
+        def to(self, *, dtype=None):
+            self.to_calls.append(dtype)
+            self.dtype = dtype
+            return self
+
+    class FakeModel:
+        config = SimpleNamespace(mm_use_im_start_end=False, max_position_embeddings=4096,
+                                 tokenizer_model_max_length=3072)
+
+        def __init__(self):
+            self.dtype = fake_fp16
+            self.to_calls = []
+            self.video_tower = FakeTower()
+            self.image_tower = FakeTower()
+
+        def to(self, *, dtype=None):
+            self.to_calls.append(dtype)
+            self.dtype = dtype
+            return self
+
+        def get_video_tower(self):
+            return self.video_tower
+
+        def get_image_tower(self):
+            return self.image_tower
+
+        def prepare_inputs_labels_for_multimodal(self):
+            return None, None, None, None, SimpleNamespace(shape=(1, 2500, 1)), None
+
+        def generate(self, input_ids, **kwargs):
+            self.last_images = kwargs["images"]
+            return FakeTensor([[10, 11, 12, 99]])
+
+    class FakeTensor:
+        def __init__(self, data):
+            self.data = data
+            self.shape = (len(data), len(data[0])) if data and isinstance(data[0], list) else (len(data),)
+            self.device = None
+            self.dtype = None
+
+        def unsqueeze(self, dim):
+            assert dim == 0
+            return FakeTensor([self.data])
+
+        def to(self, device=None, dtype=None):
+            self.device = device
+            self.dtype = dtype
+            return self
+
+        def __getitem__(self, item):
+            if isinstance(item, tuple):
+                _, col_slice = item
+                return [row[col_slice] for row in self.data]
+            return self.data[item]
+
+    model = FakeModel()
+    promoted = worker.ensure_videollava_router_dtype(model)
+    assert promoted is model
+    assert model.dtype == fake_bf16
+    assert model.to_calls == [fake_bf16]
+    assert model.video_tower.dtype == fake_bf16
+    assert model.image_tower.dtype == fake_bf16
+
+    class FakeConv:
+        roles = ("USER", "ASSISTANT")
+        sep = " "
+        sep2 = "</s>"
+        sep_style = "TWO"
+
+        def __init__(self):
+            self.messages = []
+
+        def copy(self):
+            return FakeConv()
+
+        def append_message(self, role, msg):
+            self.messages.append((role, msg))
+
+        def get_prompt(self):
+            return f"PROMPT:{self.messages[0][1]}"
+
+    vl_pkg = ModuleType("videollava")
+    vl_const = ModuleType("videollava.constants")
+    vl_const.DEFAULT_IMAGE_TOKEN = "<image>"
+    vl_const.DEFAULT_VID_START_TOKEN = "<vid_start>"
+    vl_const.DEFAULT_VID_END_TOKEN = "<vid_end>"
+    vl_const.IMAGE_TOKEN_INDEX = -200
+    vl_conv = ModuleType("videollava.conversation")
+    vl_conv.SeparatorStyle = SimpleNamespace(TWO="TWO")
+    vl_conv.conv_templates = {"llava_v1": FakeConv()}
+    vl_eval = ModuleType("videollava.eval")
+    vl_router = ModuleType("videollava.eval.run_inference_video_qa_router")
+    vl_router.ROUTER_PROMPT_PREFIX = "PREFIX:"
+    vl_router.ROUTER_PROMPT_SUFFIX = ":SUFFIX"
+    vl_mm = ModuleType("videollava.mm_utils")
+    vl_mm.tokenizer_image_token = lambda prompt, tok, idx, return_tensors: FakeTensor([10, 11, 12])
+    vl_mm.KeywordsStoppingCriteria = lambda keywords, tok, ids: ("stop", keywords)
+
+    for name, mod in [
+        ("videollava", vl_pkg),
+        ("videollava.constants", vl_const),
+        ("videollava.conversation", vl_conv),
+        ("videollava.eval", vl_eval),
+        ("videollava.eval.run_inference_video_qa_router", vl_router),
+        ("videollava.mm_utils", vl_mm),
+    ]:
+        monkeypatch.setitem(sys.modules, name, mod)
+
+    class FakeProcessor:
+        def preprocess(self, video, return_tensors):
+            return {"pixel_values": [FakeTensor([1.0])]}
+
+    class FakeTokenizer:
+        def batch_decode(self, token_lists, skip_special_tokens):
+            return ["D"]
+
+    out = worker.videollava_router_output(
+        model, FakeProcessor(), FakeTokenizer(), "clip.mp4", "Traffic?", device="cuda:0", max_new_tokens=16
+    )
+    assert out == "D"
+    assert model.last_images[0].device == "cuda:0"
+    assert model.last_images[0].dtype == fake_bf16

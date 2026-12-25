@@ -23,6 +23,7 @@ from .worker import (
     _shard_bounds,
     _stop_processes,
     _visible_gpu_ids,
+    ensure_videollava_router_dtype,
     media_file,
     report,
     videollava_router_output,
@@ -306,6 +307,8 @@ def run_two_phase_shard(
 
     # Phase 1: load router once and route every sample in this shard.
     router_model, router_processor, router_tokenizer = loader(args.backbone, args.router, args.base)
+    if args.backbone == "videollava":
+        router_model = ensure_videollava_router_dtype(router_model)
     routing_decisions: list[tuple[int, str | None, str, str | None]] = []
     grouped: dict[int, list[int]] = defaultdict(list)
     route_started = time.monotonic()
