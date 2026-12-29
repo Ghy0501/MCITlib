@@ -23,7 +23,11 @@ def octopus_steps(config, node, backbone, mode, task, data, checkpoint, port, gp
         batch_size, grad_acc = 1, 64 // gpus
     else:
         batch_size, grad_acc = scale_batch(4, 4, 4, gpus)
-    main_budget = dict(rank=32, lora_alpha=64, lr=2e-4, batch_size=batch_size, grad_acc=grad_acc, epoch=1)
+    # Mistral-7B (VideoLLaMA2) has ~5x smaller linear weight RMS and ~7x larger
+    # RMSNorm gain than Vicuna-7B (Video-LLaVA); scaling=0.5 (alpha=16) matches
+    # the effective relative LoRA perturbation across additive multi-task merges.
+    lora_alpha = 16 if backbone == "videollama2" else 64
+    main_budget = dict(rank=32, lora_alpha=lora_alpha, lr=2e-4, batch_size=batch_size, grad_acc=grad_acc, epoch=1)
     first = lora_train_command(
         source, node, backbone, "octopus", task, data, stage1, main_budget, port,
         previous=previous_stage1, runtime_options={"stage": "stage1"},

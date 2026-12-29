@@ -88,12 +88,41 @@ class TestVideoSampleSchedule(TestCase):
                     if method == "octopus":
                         self.assertEqual(arg(c, "freeze_mm_mlp_adapter"), "True")
                         self.assertNotIn("--mm_projector_lr", c.argv)
+                        ds_path = Path(arg(c, "deepspeed"))
+                        self.assertEqual(ds_path.name, "video_octopus_zero2.json")
+                        self.assertEqual(json.loads(ds_path.read_text())["gradient_clipping"], "auto")
                         options = json.loads(arg(c, "method-options"))
                         self.assertEqual(options["stage"], c.sequence.removeprefix("octopus_"))
                         if options["stage"] == "stage2":
                             self.assertEqual((options["lambda_1"], options["lambda_2"]), (.02, .01))
                             self.assertEqual(options["reference_accumulation"], 8)
                             self.assertEqual(len(options["history"]), task - 1)
+
+    def test_octopus_videollama2_uses_mistral_alpha_and_gradient_clipping(self):
+        tasks = {
+            domain: {
+                "sample": {"train_path": f"{domain}/train", "test_q_path": f"{domain}/questions",
+                           "test_a_path": f"{domain}/answers"},
+                "full": {"train_path": f"{domain}/full", "test_q_path": f"{domain}/questions",
+                         "test_a_path": f"{domain}/answers"},
+            }
+            for domain in TASKS
+        }
+        node = {
+            "tasks": tasks,
+            "models": {"videollama2": {"model_view": "base", "towers": {"mm_vision_tower": "tower"}}},
+            "media": "media", "checkpoints": "checkpoints", "results": "results",
+        }
+        plan = build_cl_vista_plan(ROOT / "configs", node, "videollama2", "octopus", "full", "example",
+                                   gpu_count=2, judge_directory="judge")
+        trains = [c for c in plan if c.kind == "train"]
+        self.assertEqual(len(trains), 15)
+        for c in trains:
+            self.assertEqual((int(arg(c, "lora_r")), int(arg(c, "lora_alpha"))), (32, 16))
+            self.assertEqual(arg(c, "freeze_mm_mlp_adapter"), "True")
+            ds_path = Path(arg(c, "deepspeed"))
+            self.assertEqual(ds_path.name, "video_octopus_zero2.json")
+            self.assertEqual(json.loads(ds_path.read_text())["gradient_clipping"], "auto")
 
     def test_octopus_execution_profile_and_auxiliary_stages(self):
         plan = sample_plan("octopus", workers=2)

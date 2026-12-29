@@ -84,6 +84,7 @@ def lora_train_command(source, node, backbone, method, task, dataset, output, bu
         flags["lora_enable"] = False
     if method == "octopus":
         flags["freeze_mm_mlp_adapter"] = True
+        flags["deepspeed"] = source / "configs/deepspeed/video_octopus_zero2.json"
         flags.pop("mm_projector_lr", None)
     if method == "modalprompt":
         flags["deepspeed"] = source / "configs/deepspeed/video_modalprompt.json"
