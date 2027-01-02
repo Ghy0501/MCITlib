@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "mcitlib_version": "v4.0.0",
-  "updated_at": "2026-12-09T08:36:05Z",
-  "notes": "Verified MCITlib v4.0.0 full-data image continual learning (68/68 runs across UCIT and MLLM-DCL) and general-capability retention evaluations (68/68 runs across POPE, MME, MMBench, and SEED-Bench for both UCIT Task-6 and MLLM-DCL Task-5 checkpoints, plus Zero-Shot and Joint baselines) on LLaVA-1.5-7B and InternVL-Chat-7B under a standardized unified protocol. MLLM-ACL, CL-VISTA, and General Video suites will sync as runs finish.",
+  "updated_at": "2027-01-02T11:35:00Z",
+  "notes": "Verified MCITlib v4.0.0 full-data image continual learning (68/68 runs with complete per-task accuracy matrices across UCIT and MLLM-DCL, including the 9 repaired DISCO/HiDe/Octopus recovery runs from commit 482ffd5) and general-capability retention evaluations (68/68 runs across POPE, MME, MMBench, and SEED-Bench for both UCIT Task-6 and MLLM-DCL Task-5 checkpoints, plus Zero-Shot and Joint baselines) on LLaVA-1.5-7B and InternVL-Chat-7B under a standardized unified protocol. MLLM-ACL, CL-VISTA, and General Video suites will sync as runs finish.",
   "entries": {
     "llava": {
       "ucit": {
@@ -15,7 +15,56 @@
             "bwt": -19.09
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.33,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.83,
+              94.3,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              70.67,
+              93.1,
+              61.8,
+              null,
+              null,
+              null
+            ],
+            [
+              77.17,
+              75.6,
+              51.05,
+              86.4,
+              null,
+              null
+            ],
+            [
+              73.03,
+              75.27,
+              47.97,
+              74.73,
+              79.33,
+              null
+            ],
+            [
+              63.23,
+              75.83,
+              44.89,
+              74.43,
+              59.33,
+              58.31
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -31,7 +80,56 @@
             "bwt": -9.62
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.73,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              87.3,
+              94.67,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.9,
+              92.57,
+              61.72,
+              null,
+              null,
+              null
+            ],
+            [
+              83.43,
+              92.47,
+              59.86,
+              83.93,
+              null,
+              null
+            ],
+            [
+              83.27,
+              91.53,
+              53.17,
+              78.03,
+              79.97,
+              null
+            ],
+            [
+              78.7,
+              85.87,
+              51.31,
+              77.83,
+              70.23,
+              58.04
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -47,7 +145,56 @@
             "bwt": -14.13
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.73,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              91.07,
+              94.47,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              88.3,
+              92.1,
+              61.54,
+              null,
+              null,
+              null
+            ],
+            [
+              88.2,
+              76.73,
+              52.01,
+              85.97,
+              null,
+              null
+            ],
+            [
+              86.47,
+              75.8,
+              48.02,
+              75.53,
+              74.67,
+              null
+            ],
+            [
+              85.93,
+              77.33,
+              45.22,
+              74.6,
+              54.67,
+              57.97
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -63,7 +210,56 @@
             "bwt": -12.15
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.83,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.23,
+              93.57,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              84.77,
+              91.33,
+              61.66,
+              null,
+              null,
+              null
+            ],
+            [
+              86.37,
+              73.67,
+              55.65,
+              84.93,
+              null,
+              null
+            ],
+            [
+              85.4,
+              73.63,
+              55.99,
+              77.97,
+              78.5,
+              null
+            ],
+            [
+              84.27,
+              75.93,
+              48.66,
+              76.83,
+              64.03,
+              58.19
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -79,7 +275,56 @@
             "bwt": -11.5
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.77,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.53,
+              94.83,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              86.33,
+              94.53,
+              61.19,
+              null,
+              null,
+              null
+            ],
+            [
+              85.13,
+              86.2,
+              48.25,
+              84.13,
+              null,
+              null
+            ],
+            [
+              83.9,
+              92.63,
+              46.31,
+              74.13,
+              75.17,
+              null
+            ],
+            [
+              81.13,
+              89.93,
+              46.29,
+              71.93,
+              60.3,
+              57.77
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -95,7 +340,56 @@
             "bwt": -16.18
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.73,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.47,
+              93.77,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.0,
+              86.8,
+              59.51,
+              null,
+              null,
+              null
+            ],
+            [
+              80.57,
+              80.3,
+              47.93,
+              86.8,
+              null,
+              null
+            ],
+            [
+              80.0,
+              77.23,
+              46.97,
+              76.13,
+              73.33,
+              null
+            ],
+            [
+              68.77,
+              72.93,
+              44.46,
+              74.13,
+              63.97,
+              56.29
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -111,7 +405,56 @@
             "bwt": -3.22
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              90.6,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.5,
+              92.93,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.6,
+              91.67,
+              59.23,
+              null,
+              null,
+              null
+            ],
+            [
+              90.4,
+              89.13,
+              57.78,
+              75.87,
+              null,
+              null
+            ],
+            [
+              90.27,
+              90.1,
+              55.97,
+              72.2,
+              63.87,
+              null
+            ],
+            [
+              90.13,
+              87.7,
+              53.19,
+              73.47,
+              61.9,
+              56.4
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -127,7 +470,56 @@
             "bwt": -15.43
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.8,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.43,
+              92.6,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.2,
+              89.9,
+              61.32,
+              null,
+              null,
+              null
+            ],
+            [
+              79.7,
+              77.8,
+              53.19,
+              86.47,
+              null,
+              null
+            ],
+            [
+              76.6,
+              77.6,
+              51.74,
+              77.37,
+              78.03,
+              null
+            ],
+            [
+              68.43,
+              77.23,
+              44.69,
+              76.13,
+              66.57,
+              57.97
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -143,7 +535,56 @@
             "bwt": -6.82
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.63,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.67,
+              83.8,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              87.4,
+              86.4,
+              45.93,
+              null,
+              null,
+              null
+            ],
+            [
+              86.67,
+              84.73,
+              44.66,
+              75.83,
+              null,
+              null
+            ],
+            [
+              85.33,
+              83.7,
+              44.02,
+              65.67,
+              61.27,
+              null
+            ],
+            [
+              81.67,
+              82.87,
+              44.98,
+              63.97,
+              50.87,
+              57.61
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -153,33 +594,131 @@
         "hide": {
           "status": "completed",
           "metrics": {
-            "mft": 70.9,
-            "mfn": 63.61,
+            "mft": 70.91,
+            "mfn": 63.63,
             "maa": 78.24,
-            "bwt": -8.74
+            "bwt": -8.73
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.77,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.77,
+              94.43,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.1,
+              93.07,
+              51.95,
+              null,
+              null,
+              null
+            ],
+            [
+              89.03,
+              87.87,
+              41.71,
+              80.73,
+              null,
+              null
+            ],
+            [
+              87.57,
+              87.03,
+              40.89,
+              73.5,
+              53.9,
+              null
+            ],
+            [
+              85.37,
+              86.9,
+              40.78,
+              70.5,
+              45.57,
+              52.68
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "disco": {
           "status": "completed",
           "metrics": {
-            "mft": 78.29,
-            "mfn": 71.67,
-            "maa": 83.25,
-            "bwt": -7.94
+            "mft": 78.31,
+            "mfn": 71.62,
+            "maa": 83.23,
+            "bwt": -8.02
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.73,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              91.13,
+              94.5,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.93,
+              94.17,
+              61.74,
+              null,
+              null,
+              null
+            ],
+            [
+              89.57,
+              94.53,
+              58.01,
+              85.9,
+              null,
+              null
+            ],
+            [
+              89.13,
+              94.57,
+              55.71,
+              77.77,
+              79.27,
+              null
+            ],
+            [
+              88.33,
+              94.23,
+              46.98,
+              79.5,
+              64.0,
+              56.7
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "smolora": {
@@ -191,7 +730,56 @@
             "bwt": -10.7
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              92.0,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.9,
+              88.8,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              85.13,
+              86.37,
+              61.08,
+              null,
+              null,
+              null
+            ],
+            [
+              84.43,
+              80.93,
+              53.52,
+              86.53,
+              null,
+              null
+            ],
+            [
+              81.43,
+              84.63,
+              51.09,
+              77.73,
+              76.47,
+              null
+            ],
+            [
+              78.77,
+              84.77,
+              45.57,
+              76.87,
+              65.4,
+              57.59
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -207,7 +795,56 @@
             "bwt": -1.78
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.6,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              91.6,
+              93.6,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              91.0,
+              93.5,
+              59.79,
+              null,
+              null,
+              null
+            ],
+            [
+              90.3,
+              93.37,
+              59.6,
+              82.8,
+              null,
+              null
+            ],
+            [
+              89.03,
+              93.07,
+              59.21,
+              85.43,
+              80.8,
+              null
+            ],
+            [
+              88.1,
+              92.5,
+              57.48,
+              80.73,
+              80.87,
+              58.03
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -224,7 +861,56 @@
             "bwt": -4.32
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              89.73,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.73,
+              92.47,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              89.47,
+              92.7,
+              62.52,
+              null,
+              null,
+              null
+            ],
+            [
+              89.53,
+              94.43,
+              62.58,
+              78.53,
+              null,
+              null
+            ],
+            [
+              89.5,
+              94.4,
+              61.63,
+              70.5,
+              68.67,
+              null
+            ],
+            [
+              89.5,
+              94.53,
+              47.72,
+              69.6,
+              68.97,
+              56.66
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -240,7 +926,56 @@
             "bwt": 0.09
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              52.27,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              52.37,
+              90.47,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              52.33,
+              90.4,
+              50.14,
+              null,
+              null,
+              null
+            ],
+            [
+              52.43,
+              90.37,
+              50.16,
+              46.07,
+              null,
+              null
+            ],
+            [
+              52.37,
+              90.37,
+              50.12,
+              46.27,
+              48.97,
+              null
+            ],
+            [
+              52.3,
+              90.4,
+              50.24,
+              46.33,
+              49.1,
+              56.19
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -256,7 +991,56 @@
             "bwt": -1.06
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              90.97,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.97,
+              92.63,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.97,
+              92.63,
+              61.64,
+              null,
+              null,
+              null
+            ],
+            [
+              90.83,
+              92.43,
+              59.44,
+              69.93,
+              null,
+              null
+            ],
+            [
+              89.4,
+              93.3,
+              54.93,
+              74.83,
+              75.53,
+              null
+            ],
+            [
+              88.87,
+              92.97,
+              60.65,
+              69.63,
+              73.3,
+              58.43
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -272,7 +1056,56 @@
             "bwt": -5.51
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              91.5,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.83,
+              94.7,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              87.77,
+              94.07,
+              62.5,
+              null,
+              null,
+              null
+            ],
+            [
+              87.67,
+              92.7,
+              56.49,
+              79.97,
+              null,
+              null
+            ],
+            [
+              85.37,
+              92.9,
+              53.8,
+              70.93,
+              61.57,
+              null
+            ],
+            [
+              82.07,
+              93.03,
+              55.23,
+              74.47,
+              57.87,
+              55.79
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -290,7 +1123,43 @@
             "bwt": -13.11
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.25,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              78.12,
+              67.2,
+              null,
+              null,
+              null
+            ],
+            [
+              78.43,
+              65.19,
+              54.0,
+              null,
+              null
+            ],
+            [
+              79.02,
+              60.54,
+              50.81,
+              56.32,
+              null
+            ],
+            [
+              79.35,
+              49.7,
+              34.3,
+              42.98,
+              93.82
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -306,7 +1175,43 @@
             "bwt": -7.31
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.33,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.57,
+              66.72,
+              null,
+              null,
+              null
+            ],
+            [
+              80.26,
+              64.72,
+              54.01,
+              null,
+              null
+            ],
+            [
+              79.68,
+              61.79,
+              52.2,
+              56.97,
+              null
+            ],
+            [
+              78.81,
+              54.38,
+              45.14,
+              51.47,
+              93.99
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -322,7 +1227,43 @@
             "bwt": -9.35
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.23,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.99,
+              65.47,
+              null,
+              null,
+              null
+            ],
+            [
+              80.21,
+              63.68,
+              53.57,
+              null,
+              null
+            ],
+            [
+              79.81,
+              61.8,
+              51.01,
+              55.95,
+              null
+            ],
+            [
+              79.76,
+              54.79,
+              40.91,
+              43.36,
+              92.24
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -338,7 +1279,43 @@
             "bwt": -5.66
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.15,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              76.25,
+              66.95,
+              null,
+              null,
+              null
+            ],
+            [
+              77.11,
+              65.52,
+              53.85,
+              null,
+              null
+            ],
+            [
+              78.24,
+              63.62,
+              52.88,
+              55.94,
+              null
+            ],
+            [
+              78.72,
+              57.54,
+              49.01,
+              50.0,
+              93.27
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -354,7 +1331,43 @@
             "bwt": -1.92
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.42,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.43,
+              65.69,
+              null,
+              null,
+              null
+            ],
+            [
+              81.25,
+              65.4,
+              53.77,
+              null,
+              null
+            ],
+            [
+              80.98,
+              63.89,
+              53.52,
+              54.42,
+              null
+            ],
+            [
+              80.83,
+              61.97,
+              53.1,
+              51.74,
+              92.3
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -370,7 +1383,43 @@
             "bwt": -6.99
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.23,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.48,
+              59.19,
+              null,
+              null,
+              null
+            ],
+            [
+              80.0,
+              38.65,
+              52.65,
+              null,
+              null
+            ],
+            [
+              79.65,
+              42.96,
+              50.69,
+              50.52,
+              null
+            ],
+            [
+              79.67,
+              42.71,
+              44.86,
+              48.41,
+              87.58
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -386,7 +1435,43 @@
             "bwt": -0.83
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.24,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.35,
+              59.42,
+              null,
+              null,
+              null
+            ],
+            [
+              79.71,
+              61.43,
+              51.12,
+              null,
+              null
+            ],
+            [
+              79.07,
+              60.62,
+              51.61,
+              51.2,
+              null
+            ],
+            [
+              79.0,
+              59.54,
+              48.4,
+              52.71,
+              89.84
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -402,7 +1487,43 @@
             "bwt": -14.6
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.23,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.05,
+              66.63,
+              null,
+              null,
+              null
+            ],
+            [
+              79.35,
+              62.94,
+              54.21,
+              null,
+              null
+            ],
+            [
+              78.63,
+              56.93,
+              50.08,
+              55.37,
+              null
+            ],
+            [
+              77.85,
+              45.54,
+              34.17,
+              41.48,
+              90.03
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -418,7 +1539,43 @@
             "bwt": -6.83
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.13,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.79,
+              48.39,
+              null,
+              null,
+              null
+            ],
+            [
+              80.34,
+              42.54,
+              33.89,
+              null,
+              null
+            ],
+            [
+              80.02,
+              38.53,
+              34.19,
+              48.45,
+              null
+            ],
+            [
+              79.8,
+              34.63,
+              27.0,
+              43.1,
+              76.62
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -429,32 +1586,104 @@
           "status": "completed",
           "metrics": {
             "mft": 66.49,
-            "mfn": 60.23,
-            "maa": 66.73,
-            "bwt": -7.83
+            "mfn": 60.2,
+            "maa": 66.72,
+            "bwt": -7.86
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.31,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              78.86,
+              65.98,
+              null,
+              null,
+              null
+            ],
+            [
+              77.55,
+              64.22,
+              42.75,
+              null,
+              null
+            ],
+            [
+              76.99,
+              62.15,
+              41.0,
+              52.54,
+              null
+            ],
+            [
+              77.29,
+              58.75,
+              32.09,
+              42.99,
+              89.88
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "disco": {
           "status": "completed",
           "metrics": {
-            "mft": 69.0,
-            "mfn": 65.81,
-            "maa": 68.17,
-            "bwt": -3.98
+            "mft": 69.4,
+            "mfn": 66.08,
+            "maa": 68.75,
+            "bwt": -4.15
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.36,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.22,
+              62.61,
+              null,
+              null,
+              null
+            ],
+            [
+              79.05,
+              61.24,
+              54.1,
+              null,
+              null
+            ],
+            [
+              78.7,
+              54.32,
+              53.88,
+              55.51,
+              null
+            ],
+            [
+              78.61,
+              52.4,
+              53.84,
+              52.13,
+              93.4
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "smolora": {
@@ -466,7 +1695,43 @@
             "bwt": -10.91
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.11,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.1,
+              65.69,
+              null,
+              null,
+              null
+            ],
+            [
+              79.78,
+              62.79,
+              53.78,
+              null,
+              null
+            ],
+            [
+              78.71,
+              57.66,
+              50.1,
+              54.66,
+              null
+            ],
+            [
+              77.85,
+              49.49,
+              41.28,
+              42.96,
+              92.65
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -482,7 +1747,43 @@
             "bwt": -0.14
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.26,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.27,
+              67.47,
+              null,
+              null,
+              null
+            ],
+            [
+              81.25,
+              67.47,
+              54.51,
+              null,
+              null
+            ],
+            [
+              81.24,
+              67.27,
+              54.51,
+              57.31,
+              null
+            ],
+            [
+              81.26,
+              67.37,
+              54.51,
+              56.85,
+              90.5
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -499,7 +1800,43 @@
             "bwt": -1.29
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              80.83,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.15,
+              58.75,
+              null,
+              null,
+              null
+            ],
+            [
+              79.14,
+              58.7,
+              53.83,
+              null,
+              null
+            ],
+            [
+              79.14,
+              55.49,
+              53.78,
+              52.93,
+              null
+            ],
+            [
+              79.1,
+              55.52,
+              53.86,
+              52.69,
+              89.77
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -515,7 +1852,43 @@
             "bwt": 0.02
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              55.66,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              55.59,
+              35.16,
+              null,
+              null,
+              null
+            ],
+            [
+              55.56,
+              35.2,
+              46.4,
+              null,
+              null
+            ],
+            [
+              55.57,
+              35.18,
+              46.26,
+              44.1,
+              null
+            ],
+            [
+              55.71,
+              35.28,
+              46.27,
+              44.15,
+              64.48
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -531,7 +1904,43 @@
             "bwt": -2.48
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.24,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.15,
+              66.36,
+              null,
+              null,
+              null
+            ],
+            [
+              78.97,
+              66.31,
+              54.24,
+              null,
+              null
+            ],
+            [
+              79.32,
+              64.67,
+              54.06,
+              56.37,
+              null
+            ],
+            [
+              78.83,
+              61.75,
+              52.25,
+              55.46,
+              94.28
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -547,7 +1956,43 @@
             "bwt": -8.81
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.31,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              74.51,
+              67.11,
+              null,
+              null,
+              null
+            ],
+            [
+              70.68,
+              66.64,
+              42.63,
+              null,
+              null
+            ],
+            [
+              57.27,
+              64.29,
+              41.24,
+              54.48,
+              null
+            ],
+            [
+              58.38,
+              61.83,
+              38.25,
+              51.83,
+              91.4
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1242,52 +2687,55 @@
         "hide": {
           "status": "completed",
           "metrics": {
-            "pope": 83.3486,
-            "mme": 895.053,
-            "mmbench": 68.1913,
-            "seed_bench": 58.3503,
-            "avg": 60.4641,
-            "mme_perception": 831.4816,
-            "mme_cognition": 63.5714
+            "pope": 83.3133,
+            "mme": 894.5544,
+            "mmbench": 68.1682,
+            "seed_bench": 58.3854,
+            "avg": 60.4538,
+            "mme_perception": 831.6973,
+            "mme_cognition": 62.8571
           },
           "provenance": {
-            "source": "mcitlib-v4.0.0-general-image",
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
             "source_benchmark": "ucit",
-            "after_task": 6
+            "after_task": 6,
+            "git_head": "482ffd5"
           },
           "by_source": {
             "ucit": {
               "status": "completed",
               "metrics": {
-                "pope": 83.3486,
-                "mme": 895.053,
-                "mmbench": 68.1913,
-                "seed_bench": 58.3503,
-                "avg": 60.4641,
-                "mme_perception": 831.4816,
-                "mme_cognition": 63.5714
+                "pope": 83.3133,
+                "mme": 894.5544,
+                "mmbench": 68.1682,
+                "seed_bench": 58.3854,
+                "avg": 60.4538,
+                "mme_perception": 831.6973,
+                "mme_cognition": 62.8571
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "ucit",
-                "after_task": 6
+                "after_task": 6,
+                "git_head": "482ffd5"
               }
             },
             "mllm_dcl": {
               "status": "completed",
               "metrics": {
-                "pope": 80.7157,
-                "mme": 1430.9035,
-                "mmbench": 62.5318,
-                "seed_bench": 52.0059,
-                "avg": 61.5893,
-                "mme_perception": 1146.2606,
+                "pope": 80.7001,
+                "mme": 1429.1331,
+                "mmbench": 62.4856,
+                "seed_bench": 52.027,
+                "avg": 61.5633,
+                "mme_perception": 1144.4902,
                 "mme_cognition": 284.6429
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "mllm_dcl",
-                "after_task": 5
+                "after_task": 5,
+                "git_head": "482ffd5"
               }
             }
           }
@@ -1295,52 +2743,55 @@
         "disco": {
           "status": "completed",
           "metrics": {
-            "pope": 86.0586,
-            "mme": 1634.7592,
-            "mmbench": 74.4514,
-            "seed_bench": 65.9383,
-            "avg": 71.2081,
-            "mme_perception": 1411.5449,
-            "mme_cognition": 223.2143
+            "pope": 86.1689,
+            "mme": 1600.2747,
+            "mmbench": 74.359,
+            "seed_bench": 66.0086,
+            "avg": 70.9223,
+            "mme_perception": 1394.5604,
+            "mme_cognition": 205.7143
           },
           "provenance": {
-            "source": "mcitlib-v4.0.0-general-image",
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
             "source_benchmark": "ucit",
-            "after_task": 6
+            "after_task": 6,
+            "git_head": "482ffd5"
           },
           "by_source": {
             "ucit": {
               "status": "completed",
               "metrics": {
-                "pope": 86.0586,
-                "mme": 1634.7592,
-                "mmbench": 74.4514,
-                "seed_bench": 65.9383,
-                "avg": 71.2081,
-                "mme_perception": 1411.5449,
-                "mme_cognition": 223.2143
+                "pope": 86.1689,
+                "mme": 1600.2747,
+                "mmbench": 74.359,
+                "seed_bench": 66.0086,
+                "avg": 70.9223,
+                "mme_perception": 1394.5604,
+                "mme_cognition": 205.7143
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "ucit",
-                "after_task": 6
+                "after_task": 6,
+                "git_head": "482ffd5"
               }
             },
             "mllm_dcl": {
               "status": "completed",
               "metrics": {
-                "pope": 79.1775,
-                "mme": 1502.1691,
-                "mmbench": 71.5639,
-                "seed_bench": 60.7391,
-                "avg": 66.2823,
-                "mme_perception": 1176.4548,
-                "mme_cognition": 325.7143
+                "pope": 79.7757,
+                "mme": 1576.2831,
+                "mmbench": 71.4946,
+                "seed_bench": 60.8375,
+                "avg": 67.1009,
+                "mme_perception": 1237.7117,
+                "mme_cognition": 338.5714
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "mllm_dcl",
-                "after_task": 5
+                "after_task": 5,
+                "git_head": "482ffd5"
               }
             }
           }
@@ -1676,7 +3127,56 @@
             "bwt": -19.76
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.4,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.7,
+              94.3,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              72.2,
+              92.5,
+              62.38,
+              null,
+              null,
+              null
+            ],
+            [
+              81.3,
+              75.4,
+              50.59,
+              87.53,
+              null,
+              null
+            ],
+            [
+              68.13,
+              76.27,
+              40.34,
+              73.43,
+              83.2,
+              null
+            ],
+            [
+              68.33,
+              76.87,
+              44.99,
+              73.93,
+              59.87,
+              58.93
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1692,7 +3192,56 @@
             "bwt": -10.79
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.27,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              92.33,
+              94.03,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              87.73,
+              90.7,
+              62.96,
+              null,
+              null,
+              null
+            ],
+            [
+              89.47,
+              90.5,
+              61.89,
+              88.03,
+              null,
+              null
+            ],
+            [
+              88.83,
+              88.67,
+              51.57,
+              74.97,
+              84.23,
+              null
+            ],
+            [
+              83.23,
+              83.37,
+              53.71,
+              78.3,
+              71.97,
+              59.08
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1708,7 +3257,56 @@
             "bwt": -14.03
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.23,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.37,
+              93.9,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              91.53,
+              93.63,
+              62.3,
+              null,
+              null,
+              null
+            ],
+            [
+              90.93,
+              78.17,
+              54.68,
+              87.97,
+              null,
+              null
+            ],
+            [
+              90.3,
+              78.03,
+              50.65,
+              75.67,
+              82.67,
+              null
+            ],
+            [
+              89.7,
+              78.23,
+              45.62,
+              76.67,
+              61.7,
+              59.07
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1724,7 +3322,56 @@
             "bwt": -15.07
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.03,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.83,
+              93.8,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              88.03,
+              93.07,
+              62.77,
+              null,
+              null,
+              null
+            ],
+            [
+              88.0,
+              77.47,
+              57.58,
+              88.97,
+              null,
+              null
+            ],
+            [
+              86.97,
+              77.7,
+              53.07,
+              77.43,
+              82.5,
+              null
+            ],
+            [
+              86.1,
+              78.03,
+              47.4,
+              78.2,
+              57.97,
+              59.08
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1740,7 +3387,56 @@
             "bwt": -10.69
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.2,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.9,
+              94.73,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.4,
+              94.33,
+              62.72,
+              null,
+              null,
+              null
+            ],
+            [
+              84.67,
+              88.3,
+              52.82,
+              87.3,
+              null,
+              null
+            ],
+            [
+              82.57,
+              93.73,
+              42.17,
+              75.37,
+              83.03,
+              null
+            ],
+            [
+              84.87,
+              93.8,
+              46.36,
+              76.77,
+              67.73,
+              58.94
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1756,7 +3452,56 @@
             "bwt": -13.36
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.37,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.17,
+              93.6,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              88.27,
+              88.27,
+              59.7,
+              null,
+              null,
+              null
+            ],
+            [
+              90.07,
+              79.53,
+              48.33,
+              87.33,
+              null,
+              null
+            ],
+            [
+              88.7,
+              77.37,
+              48.74,
+              78.2,
+              79.1,
+              null
+            ],
+            [
+              80.23,
+              75.17,
+              44.55,
+              78.9,
+              69.47,
+              56.82
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1766,17 +3511,66 @@
         "octopus": {
           "status": "completed",
           "metrics": {
-            "mft": 73.53,
-            "mfn": 71.44,
-            "maa": 82.57,
-            "bwt": -2.51
+            "mft": 75.24,
+            "mfn": 72.48,
+            "maa": 83.33,
+            "bwt": -3.31
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              93.23,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.17,
+              94.57,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.17,
+              92.8,
+              59.46,
+              null,
+              null,
+              null
+            ],
+            [
+              93.57,
+              93.2,
+              60.49,
+              77.2,
+              null,
+              null
+            ],
+            [
+              93.6,
+              92.43,
+              57.27,
+              74.63,
+              69.37,
+              null
+            ],
+            [
+              93.4,
+              83.77,
+              56.61,
+              77.73,
+              65.77,
+              57.62
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "moelora": {
@@ -1788,7 +3582,56 @@
             "bwt": -15.37
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.3,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.67,
+              90.63,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              77.4,
+              91.77,
+              62.02,
+              null,
+              null,
+              null
+            ],
+            [
+              78.87,
+              77.07,
+              49.57,
+              88.7,
+              null,
+              null
+            ],
+            [
+              74.3,
+              77.97,
+              43.86,
+              75.43,
+              84.2,
+              null
+            ],
+            [
+              67.77,
+              78.23,
+              44.97,
+              78.67,
+              74.37,
+              58.98
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1804,7 +3647,56 @@
             "bwt": -8.18
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.27,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.63,
+              84.77,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              90.33,
+              85.6,
+              49.09,
+              null,
+              null,
+              null
+            ],
+            [
+              84.77,
+              83.57,
+              46.45,
+              85.73,
+              null,
+              null
+            ],
+            [
+              81.47,
+              83.47,
+              44.89,
+              72.9,
+              65.47,
+              null
+            ],
+            [
+              81.47,
+              82.9,
+              46.38,
+              73.47,
+              55.23,
+              58.31
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1814,33 +3706,131 @@
         "hide": {
           "status": "completed",
           "metrics": {
-            "mft": 75.94,
+            "mft": 75.92,
             "mfn": 68.53,
-            "maa": 82.07,
-            "bwt": -8.89
+            "maa": 82.06,
+            "bwt": -8.87
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.2,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.27,
+              93.9,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.13,
+              92.07,
+              60.03,
+              null,
+              null,
+              null
+            ],
+            [
+              92.63,
+              89.27,
+              50.33,
+              85.67,
+              null,
+              null
+            ],
+            [
+              91.43,
+              90.77,
+              44.96,
+              72.07,
+              65.67,
+              null
+            ],
+            [
+              90.07,
+              89.57,
+              45.45,
+              71.9,
+              59.13,
+              55.06
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "disco": {
           "status": "completed",
           "metrics": {
-            "mft": 80.39,
-            "mfn": 73.21,
-            "maa": 84.95,
-            "bwt": -8.61
+            "mft": 80.38,
+            "mfn": 73.19,
+            "maa": 84.94,
+            "bwt": -8.63
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.27,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.43,
+              93.73,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.07,
+              94.3,
+              62.08,
+              null,
+              null,
+              null
+            ],
+            [
+              93.7,
+              94.27,
+              58.51,
+              87.77,
+              null,
+              null
+            ],
+            [
+              92.83,
+              94.33,
+              52.63,
+              75.2,
+              85.23,
+              null
+            ],
+            [
+              92.8,
+              94.57,
+              47.29,
+              76.73,
+              69.53,
+              58.2
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "smolora": {
@@ -1852,7 +3842,56 @@
             "bwt": -12.24
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.1,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.8,
+              85.43,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              88.8,
+              88.9,
+              62.34,
+              null,
+              null,
+              null
+            ],
+            [
+              84.63,
+              79.13,
+              55.5,
+              87.93,
+              null,
+              null
+            ],
+            [
+              80.37,
+              79.5,
+              48.28,
+              76.1,
+              81.67,
+              null
+            ],
+            [
+              76.97,
+              79.9,
+              45.45,
+              79.43,
+              69.53,
+              58.72
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1868,7 +3907,56 @@
             "bwt": -0.38
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.27,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              95.27,
+              93.5,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              88.0,
+              93.07,
+              62.61,
+              null,
+              null,
+              null
+            ],
+            [
+              95.23,
+              93.47,
+              52.69,
+              79.77,
+              null,
+              null
+            ],
+            [
+              94.8,
+              92.13,
+              61.39,
+              87.93,
+              85.3,
+              null
+            ],
+            [
+              88.1,
+              90.13,
+              62.4,
+              88.83,
+              85.07,
+              59.09
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1885,7 +3973,56 @@
             "bwt": -3.57
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              92.5,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              92.63,
+              93.6,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              92.53,
+              93.47,
+              60.63,
+              null,
+              null,
+              null
+            ],
+            [
+              92.57,
+              94.17,
+              61.57,
+              80.5,
+              null,
+              null
+            ],
+            [
+              92.3,
+              94.47,
+              64.15,
+              76.13,
+              73.7,
+              null
+            ],
+            [
+              92.23,
+              94.33,
+              46.94,
+              75.67,
+              73.93,
+              56.75
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1901,7 +4038,56 @@
             "bwt": -0.05
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              67.77,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              67.6,
+              89.77,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              67.6,
+              89.77,
+              49.39,
+              null,
+              null,
+              null
+            ],
+            [
+              67.73,
+              89.73,
+              49.46,
+              44.93,
+              null,
+              null
+            ],
+            [
+              67.8,
+              89.8,
+              49.39,
+              44.9,
+              40.27,
+              null
+            ],
+            [
+              67.63,
+              89.87,
+              49.44,
+              44.83,
+              40.13,
+              55.04
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1917,7 +4103,56 @@
             "bwt": -0.7
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              94.43,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.43,
+              93.33,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              94.43,
+              93.33,
+              61.52,
+              null,
+              null,
+              null
+            ],
+            [
+              94.27,
+              93.9,
+              59.9,
+              68.23,
+              null,
+              null
+            ],
+            [
+              93.8,
+              94.13,
+              57.09,
+              71.53,
+              81.2,
+              null
+            ],
+            [
+              93.57,
+              93.57,
+              59.99,
+              69.33,
+              78.73,
+              58.66
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1933,7 +4168,56 @@
             "bwt": -8.95
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              95.17,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              93.8,
+              94.17,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              92.37,
+              93.77,
+              64.9,
+              null,
+              null,
+              null
+            ],
+            [
+              90.37,
+              92.8,
+              57.77,
+              85.1,
+              null,
+              null
+            ],
+            [
+              88.5,
+              92.13,
+              51.89,
+              73.47,
+              71.63,
+              null
+            ],
+            [
+              78.57,
+              92.63,
+              57.93,
+              76.57,
+              60.53,
+              56.29
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1951,7 +4235,43 @@
             "bwt": -12.73
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.63,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              76.07,
+              67.69,
+              null,
+              null,
+              null
+            ],
+            [
+              76.3,
+              63.15,
+              53.8,
+              null,
+              null
+            ],
+            [
+              76.5,
+              58.02,
+              50.35,
+              54.13,
+              null
+            ],
+            [
+              75.86,
+              52.78,
+              34.21,
+              43.47,
+              84.83
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1967,7 +4287,43 @@
             "bwt": -7.88
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.54,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.76,
+              67.74,
+              null,
+              null,
+              null
+            ],
+            [
+              78.72,
+              64.16,
+              53.68,
+              null,
+              null
+            ],
+            [
+              79.45,
+              60.65,
+              51.66,
+              54.52,
+              null
+            ],
+            [
+              78.61,
+              52.51,
+              43.74,
+              51.1,
+              83.41
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1983,7 +4339,43 @@
             "bwt": -10.83
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.64,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.63,
+              66.97,
+              null,
+              null,
+              null
+            ],
+            [
+              80.0,
+              61.36,
+              53.2,
+              null,
+              null
+            ],
+            [
+              79.16,
+              58.35,
+              50.17,
+              52.94,
+              null
+            ],
+            [
+              79.54,
+              49.13,
+              39.69,
+              43.06,
+              82.31
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -1999,7 +4391,43 @@
             "bwt": -7.09
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.51,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              76.02,
+              67.81,
+              null,
+              null,
+              null
+            ],
+            [
+              77.55,
+              62.19,
+              53.51,
+              null,
+              null
+            ],
+            [
+              78.04,
+              59.35,
+              52.36,
+              53.7,
+              null
+            ],
+            [
+              77.74,
+              53.44,
+              49.27,
+              47.71,
+              81.97
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2015,7 +4443,43 @@
             "bwt": -1.88
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.68,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.23,
+              66.97,
+              null,
+              null,
+              null
+            ],
+            [
+              80.89,
+              65.49,
+              53.23,
+              null,
+              null
+            ],
+            [
+              80.71,
+              64.32,
+              53.25,
+              52.41,
+              null
+            ],
+            [
+              80.74,
+              62.42,
+              53.1,
+              50.53,
+              82.33
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2031,7 +4495,43 @@
             "bwt": -7.61
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.59,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.05,
+              60.93,
+              null,
+              null,
+              null
+            ],
+            [
+              78.45,
+              42.49,
+              52.62,
+              null,
+              null
+            ],
+            [
+              78.45,
+              46.79,
+              47.37,
+              49.77,
+              null
+            ],
+            [
+              79.1,
+              44.93,
+              43.16,
+              47.29,
+              78.01
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2047,7 +4547,43 @@
             "bwt": -0.12
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              80.58,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.3,
+              59.65,
+              null,
+              null,
+              null
+            ],
+            [
+              79.82,
+              59.93,
+              51.37,
+              null,
+              null
+            ],
+            [
+              79.89,
+              60.94,
+              52.22,
+              51.25,
+              null
+            ],
+            [
+              79.86,
+              59.81,
+              50.43,
+              52.27,
+              84.72
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2063,7 +4599,43 @@
             "bwt": -14.37
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.31,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              77.92,
+              67.54,
+              null,
+              null,
+              null
+            ],
+            [
+              77.11,
+              59.79,
+              53.87,
+              null,
+              null
+            ],
+            [
+              77.29,
+              55.78,
+              48.53,
+              53.17,
+              null
+            ],
+            [
+              77.11,
+              46.96,
+              31.6,
+              42.73,
+              84.37
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2079,7 +4651,43 @@
             "bwt": -8.19
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.41,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.89,
+              51.45,
+              null,
+              null,
+              null
+            ],
+            [
+              79.86,
+              40.14,
+              28.6,
+              null,
+              null
+            ],
+            [
+              79.5,
+              38.25,
+              26.75,
+              47.8,
+              null
+            ],
+            [
+              79.47,
+              32.84,
+              24.3,
+              39.9,
+              66.29
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2089,33 +4697,105 @@
         "hide": {
           "status": "completed",
           "metrics": {
-            "mft": 64.7,
+            "mft": 64.71,
             "mfn": 59.25,
             "maa": 66.79,
-            "bwt": -6.82
+            "bwt": -6.83
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.55,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              79.94,
+              67.13,
+              null,
+              null,
+              null
+            ],
+            [
+              79.25,
+              63.61,
+              43.36,
+              null,
+              null
+            ],
+            [
+              78.64,
+              60.25,
+              40.15,
+              51.08,
+              null
+            ],
+            [
+              78.41,
+              56.22,
+              34.34,
+              46.84,
+              80.42
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "disco": {
           "status": "completed",
           "metrics": {
-            "mft": 66.79,
-            "mfn": 62.41,
-            "maa": 67.46,
-            "bwt": -5.47
+            "mft": 67.02,
+            "mfn": 62.91,
+            "maa": 68.03,
+            "bwt": -5.15
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.6,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              78.88,
+              64.04,
+              null,
+              null,
+              null
+            ],
+            [
+              78.3,
+              61.26,
+              54.31,
+              null,
+              null
+            ],
+            [
+              77.75,
+              53.96,
+              54.03,
+              52.42,
+              null
+            ],
+            [
+              77.18,
+              51.08,
+              53.12,
+              50.41,
+              82.75
+            ]
+          ],
           "provenance": {
-            "source": "mcitlib-v4.0.0-tione-dashboard",
-            "snapshot_at": "2026-12-07T03:35:27Z",
-            "git_head": null
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
+            "snapshot_at": "2026-12-22T10:20:49Z",
+            "git_head": "482ffd5"
           }
         },
         "smolora": {
@@ -2127,7 +4807,43 @@
             "bwt": -9.64
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              79.58,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.72,
+              66.34,
+              null,
+              null,
+              null
+            ],
+            [
+              79.43,
+              61.27,
+              53.6,
+              null,
+              null
+            ],
+            [
+              78.59,
+              57.64,
+              49.39,
+              52.33,
+              null
+            ],
+            [
+              78.05,
+              52.33,
+              36.59,
+              46.33,
+              82.35
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2143,7 +4859,43 @@
             "bwt": -0.37
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.54,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              81.54,
+              67.92,
+              null,
+              null,
+              null
+            ],
+            [
+              81.21,
+              67.95,
+              54.36,
+              null,
+              null
+            ],
+            [
+              81.37,
+              67.52,
+              54.36,
+              54.77,
+              null
+            ],
+            [
+              81.53,
+              67.89,
+              54.36,
+              53.35,
+              81.61
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2160,7 +4912,43 @@
             "bwt": -1.51
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              80.15,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              78.59,
+              58.17,
+              null,
+              null,
+              null
+            ],
+            [
+              78.16,
+              58.06,
+              53.99,
+              null,
+              null
+            ],
+            [
+              78.34,
+              54.78,
+              53.78,
+              52.93,
+              null
+            ],
+            [
+              78.34,
+              54.76,
+              53.84,
+              52.27,
+              78.89
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2176,7 +4964,43 @@
             "bwt": 0.0
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              60.19,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              60.25,
+              32.26,
+              null,
+              null,
+              null
+            ],
+            [
+              60.22,
+              32.25,
+              41.02,
+              null,
+              null
+            ],
+            [
+              60.23,
+              32.29,
+              41.07,
+              42.19,
+              null
+            ],
+            [
+              60.25,
+              32.24,
+              41.01,
+              42.16,
+              58.26
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2192,7 +5016,43 @@
             "bwt": -2.11
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.65,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              80.77,
+              66.24,
+              null,
+              null,
+              null
+            ],
+            [
+              80.35,
+              66.23,
+              54.12,
+              null,
+              null
+            ],
+            [
+              80.64,
+              64.77,
+              53.72,
+              54.65,
+              null
+            ],
+            [
+              80.17,
+              61.79,
+              51.97,
+              54.29,
+              90.3
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2208,7 +5068,43 @@
             "bwt": -11.79
           },
           "efficiency": null,
-          "matrix": null,
+          "matrix": [
+            [
+              81.52,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              75.65,
+              68.0,
+              null,
+              null,
+              null
+            ],
+            [
+              69.67,
+              66.8,
+              48.7,
+              null,
+              null
+            ],
+            [
+              58.59,
+              63.43,
+              46.65,
+              53.32,
+              null
+            ],
+            [
+              53.64,
+              59.54,
+              40.48,
+              50.7,
+              81.4
+            ]
+          ],
           "provenance": {
             "source": "mcitlib-v4.0.0-tione-dashboard",
             "snapshot_at": "2026-12-07T03:35:27Z",
@@ -2744,35 +5640,37 @@
         "octopus": {
           "status": "completed",
           "metrics": {
-            "pope": 86.5734,
-            "mme": 1718.7978,
-            "mmbench": 75.2368,
-            "seed_bench": 67.1608,
-            "avg": 72.5892,
-            "mme_perception": 1429.5121,
-            "mme_cognition": 289.2857
+            "pope": 86.7428,
+            "mme": 1704.1902,
+            "mmbench": 75.0751,
+            "seed_bench": 67.1187,
+            "avg": 72.4501,
+            "mme_perception": 1436.6902,
+            "mme_cognition": 267.5
           },
           "provenance": {
-            "source": "mcitlib-v4.0.0-general-image",
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
             "source_benchmark": "ucit",
-            "after_task": 6
+            "after_task": 6,
+            "git_head": "482ffd5"
           },
           "by_source": {
             "ucit": {
               "status": "completed",
               "metrics": {
-                "pope": 86.5734,
-                "mme": 1718.7978,
-                "mmbench": 75.2368,
-                "seed_bench": 67.1608,
-                "avg": 72.5892,
-                "mme_perception": 1429.5121,
-                "mme_cognition": 289.2857
+                "pope": 86.7428,
+                "mme": 1704.1902,
+                "mmbench": 75.0751,
+                "seed_bench": 67.1187,
+                "avg": 72.4501,
+                "mme_perception": 1436.6902,
+                "mme_cognition": 267.5
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "ucit",
-                "after_task": 6
+                "after_task": 6,
+                "git_head": "482ffd5"
               }
             },
             "mllm_dcl": {
@@ -2903,52 +5801,55 @@
         "hide": {
           "status": "completed",
           "metrics": {
-            "pope": 84.0139,
-            "mme": 528.8863,
-            "mmbench": 69.4387,
-            "seed_bench": 59.5658,
-            "avg": 57.9768,
-            "mme_perception": 499.6005,
-            "mme_cognition": 29.2857
+            "pope": 83.9667,
+            "mme": 521.1448,
+            "mmbench": 69.4618,
+            "seed_bench": 59.5447,
+            "avg": 57.8964,
+            "mme_perception": 493.2876,
+            "mme_cognition": 27.8571
           },
           "provenance": {
-            "source": "mcitlib-v4.0.0-general-image",
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
             "source_benchmark": "ucit",
-            "after_task": 6
+            "after_task": 6,
+            "git_head": "482ffd5"
           },
           "by_source": {
             "ucit": {
               "status": "completed",
               "metrics": {
-                "pope": 84.0139,
-                "mme": 528.8863,
-                "mmbench": 69.4387,
-                "seed_bench": 59.5658,
-                "avg": 57.9768,
-                "mme_perception": 499.6005,
-                "mme_cognition": 29.2857
+                "pope": 83.9667,
+                "mme": 521.1448,
+                "mmbench": 69.4618,
+                "seed_bench": 59.5447,
+                "avg": 57.8964,
+                "mme_perception": 493.2876,
+                "mme_cognition": 27.8571
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "ucit",
-                "after_task": 6
+                "after_task": 6,
+                "git_head": "482ffd5"
               }
             },
             "mllm_dcl": {
               "status": "completed",
               "metrics": {
-                "pope": 76.5441,
-                "mme": 1245.4073,
-                "mmbench": 51.5131,
-                "seed_bench": 44.973,
-                "avg": 54.3773,
-                "mme_perception": 952.5501,
+                "pope": 76.5195,
+                "mme": 1260.5396,
+                "mmbench": 51.4438,
+                "seed_bench": 44.9659,
+                "avg": 54.4871,
+                "mme_perception": 967.6825,
                 "mme_cognition": 292.8571
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "mllm_dcl",
-                "after_task": 5
+                "after_task": 5,
+                "git_head": "482ffd5"
               }
             }
           }
@@ -2956,52 +5857,55 @@
         "disco": {
           "status": "completed",
           "metrics": {
-            "pope": 85.0144,
-            "mme": 1427.3198,
-            "mmbench": 74.9365,
+            "pope": 85.0397,
+            "mme": 1369.7842,
+            "mmbench": 74.9134,
             "seed_bench": 65.2919,
-            "avg": 69.0546,
-            "mme_perception": 1254.8198,
-            "mme_cognition": 172.5
+            "avg": 68.5415,
+            "mme_perception": 1233.7128,
+            "mme_cognition": 136.0714
           },
           "provenance": {
-            "source": "mcitlib-v4.0.0-general-image",
+            "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
             "source_benchmark": "ucit",
-            "after_task": 6
+            "after_task": 6,
+            "git_head": "482ffd5"
           },
           "by_source": {
             "ucit": {
               "status": "completed",
               "metrics": {
-                "pope": 85.0144,
-                "mme": 1427.3198,
-                "mmbench": 74.9365,
+                "pope": 85.0397,
+                "mme": 1369.7842,
+                "mmbench": 74.9134,
                 "seed_bench": 65.2919,
-                "avg": 69.0546,
-                "mme_perception": 1254.8198,
-                "mme_cognition": 172.5
+                "avg": 68.5415,
+                "mme_perception": 1233.7128,
+                "mme_cognition": 136.0714
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "ucit",
-                "after_task": 6
+                "after_task": 6,
+                "git_head": "482ffd5"
               }
             },
             "mllm_dcl": {
               "status": "completed",
               "metrics": {
-                "pope": 55.3097,
-                "mme": 931.3516,
-                "mmbench": 60.4528,
-                "seed_bench": 49.4485,
-                "avg": 49.6184,
-                "mme_perception": 644.5659,
-                "mme_cognition": 286.7857
+                "pope": 55.87,
+                "mme": 990.4564,
+                "mmbench": 60.73,
+                "seed_bench": 49.3501,
+                "avg": 50.3309,
+                "mme_perception": 699.0278,
+                "mme_cognition": 291.4286
               },
               "provenance": {
-                "source": "mcitlib-v4.0.0-general-image",
+                "source": "mcitlib-v4.0.0-image-recovery-482ffd5",
                 "source_benchmark": "mllm_dcl",
-                "after_task": 5
+                "after_task": 5,
+                "git_head": "482ffd5"
               }
             }
           }

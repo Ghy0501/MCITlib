@@ -79,6 +79,7 @@ const sortDir = ref<'asc' | 'desc'>('desc')
 const expandedMethod = ref<string | null>(null)
 const copiedCmd = ref<string | null>(null)
 const chartTab = ref<'plasticity' | 'retention'>('plasticity')
+const tableView = ref<'summary' | 'matrices'>('summary')
 
 const allEntries = results.entries as Record<string, Record<string, Record<string, AnyEntry>>>
 const generalBaselines = (((results as unknown) as Record<string, unknown>).general_baselines ?? {}) as Record<
@@ -178,6 +179,9 @@ watch(selectedBenchmark, (nextBench) => {
   sortKey.value = isGeneral.value ? 'avg' : 'mfn'
   sortDir.value = 'desc'
   chartTab.value = isGeneral.value ? 'retention' : 'plasticity'
+  if (isGeneral.value) {
+    tableView.value = 'summary'
+  }
   expandedMethod.value = null
 })
 
@@ -213,6 +217,15 @@ const activeGeneralBaselines = computed(() => {
 
 const publishedCount = computed(() =>
   Object.values(rawEntries.value).filter((entry) => entry?.status === 'completed').length
+)
+
+const matricesPublishedCount = computed(() => {
+  if (isGeneral.value) return 0
+  return Object.values(rawEntries.value).filter((entry) => Boolean((entry as McitEntry | undefined)?.matrix)).length
+})
+
+const matrixRows = computed(() =>
+  rows.value.filter(({ entry }) => Boolean((entry as McitEntry | undefined)?.matrix))
 )
 
 const categoryOptions = computed(() => ['All', ...catalog.methodCategories])
@@ -984,9 +997,47 @@ async function copyCommand(methodId: string) {
       </details>
     </section>
 
-    <!-- Table -->
+    <!-- Table / All Matrices -->
     <section class="mcit-section">
-      <div class="mcit-table-wrap">
+      <div v-if="!isGeneral && matricesPublishedCount > 0" class="view-toolbar">
+        <div class="control-pills">
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ 'is-selected': tableView === 'summary' }"
+            @click="tableView = 'summary'"
+          >
+            <span>Summary Table</span>
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ 'is-selected': tableView === 'matrices' }"
+            @click="tableView = 'matrices'"
+          >
+            <span>All Matrices</span>
+            <span class="seg-tag seg-tag--live">{{ matricesPublishedCount }}/{{ catalog.methods.length }}</span>
+          </button>
+        </div>
+
+        <div v-if="tableView === 'matrices'" class="view-toolbar-sort">
+          <span class="control-label">Sort cards by</span>
+          <div class="control-pills">
+            <button
+              v-for="k in (['mfn', 'maa', 'mft', 'bwt'] as const)"
+              :key="k"
+              type="button"
+              class="chip-btn"
+              :class="{ 'is-selected': sortKey === k }"
+              @click="toggleSort(k)"
+            >
+              {{ k.toUpperCase() }} {{ sortKey === k ? (sortDir === 'desc' ? '▼' : '▲') : '' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="tableView === 'summary' || isGeneral" class="mcit-table-wrap">
         <table class="mcit-table lb-table" :class="{ 'lb-table--dense': isGeneralVideo }">
           <thead>
             <tr>
@@ -1284,12 +1335,12 @@ async function copyCommand(methodId: string) {
                               <td
                                 v-for="(evalTask, cIdx) in activeBenchmarkObj.tasks"
                                 :key="evalTask"
-                                :class="{ 'matrix-upper': cIdx > rIdx }"
+                                :class="{ 'matrix-upper': cIdx > rIdx, 'matrix-diag': cIdx === rIdx }"
                                 :style="cIdx <= rIdx ? cellBgStyle((entry as McitEntry)?.matrix?.[rIdx]?.[cIdx]) : {}"
                               >
-                                <template v-if="cIdx > rIdx">·</template>
+                                <template v-if="cIdx > rIdx">-</template>
                                 <template v-else-if="typeof (entry as McitEntry)?.matrix?.[rIdx]?.[cIdx] === 'number'">
-                                  {{ ((entry as McitEntry).matrix![rIdx][cIdx] as number).toFixed(1) }}
+                                  {{ ((entry as McitEntry).matrix![rIdx][cIdx] as number).toFixed(2) }}
                                 </template>
                                 <template v-else>—</template>
                               </td>
@@ -1307,6 +1358,67 @@ async function copyCommand(methodId: string) {
             </template>
           </tbody>
         </table>
+      </div>
+
+      <div v-else class="matrix-gallery">
+        <div
+          v-for="({ method, entry }, idx) in matrixRows"
+          :key="method.id"
+          class="matrix-card"
+        >
+          <div class="matrix-card-head">
+            <div class="matrix-card-title">
+              <span class="matrix-rank">#{{ idx + 1 }}</span>
+              <strong>
+                {{ method.name }}<sup v-if="entry?.provenance?.note" class="method-star" :title="entry.provenance.note">*</sup>
+              </strong>
+              <code class="mcit-code-inline">{{ method.id }}</code>
+              <span class="cat-text">{{ method.category }}</span>
+            </div>
+            <div class="matrix-card-metrics">
+              <span class="matrix-metric-chip" :class="{ 'cell-best': isBest('mft', (entry as McitEntry)?.metrics?.mft) }">
+                MFT {{ formatMetric((entry as McitEntry)?.metrics?.mft) }}
+              </span>
+              <span class="matrix-metric-chip" :class="{ 'cell-best': isBest('mfn', (entry as McitEntry)?.metrics?.mfn) }">
+                MFN {{ formatMetric((entry as McitEntry)?.metrics?.mfn) }}
+              </span>
+              <span class="matrix-metric-chip" :class="{ 'cell-best': isBest('maa', (entry as McitEntry)?.metrics?.maa) }">
+                MAA {{ formatMetric((entry as McitEntry)?.metrics?.maa) }}
+              </span>
+              <span class="matrix-metric-chip" :class="{ 'cell-best': isBest('bwt', (entry as McitEntry)?.metrics?.bwt) }">
+                BWT {{ formatMetric((entry as McitEntry)?.metrics?.bwt) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="matrix-card-body">
+            <table class="matrix-grid matrix-grid--compact">
+              <thead>
+                <tr>
+                  <th>Stage \ Eval</th>
+                  <th v-for="task in activeBenchmarkObj.tasks" :key="task">{{ task }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(stageTask, rIdx) in activeBenchmarkObj.tasks" :key="stageTask">
+                  <th>T{{ rIdx + 1 }}: {{ stageTask }}</th>
+                  <td
+                    v-for="(evalTask, cIdx) in activeBenchmarkObj.tasks"
+                    :key="evalTask"
+                    :class="{ 'matrix-upper': cIdx > rIdx, 'matrix-diag': cIdx === rIdx }"
+                    :style="cIdx <= rIdx ? cellBgStyle((entry as McitEntry)?.matrix?.[rIdx]?.[cIdx]) : {}"
+                  >
+                    <template v-if="cIdx > rIdx">-</template>
+                    <template v-else-if="typeof (entry as McitEntry)?.matrix?.[rIdx]?.[cIdx] === 'number'">
+                      {{ ((entry as McitEntry).matrix![rIdx][cIdx] as number).toFixed(2) }}
+                    </template>
+                    <template v-else>—</template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <p v-if="!isGeneral && publishedCount > 0" class="table-footnote">
@@ -2045,6 +2157,107 @@ npm run validate:results &amp;&amp; npm run docs:build</code></pre>
 .matrix-upper {
   color: var(--mcit-text-muted);
   opacity: 0.45;
+}
+
+.matrix-diag {
+  font-weight: 700;
+}
+
+.view-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.view-toolbar-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.matrix-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(490px, 1fr));
+  gap: 1rem;
+}
+
+.matrix-card {
+  background: var(--mcit-surface);
+  border: 1px solid var(--mcit-border);
+  border-radius: 10px;
+  padding: 0.85rem 0.95rem;
+  overflow: hidden;
+}
+
+.matrix-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.matrix-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.matrix-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: var(--mcit-surface-alt);
+  border: 1px solid var(--mcit-border);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--mcit-navy);
+}
+
+.matrix-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.matrix-metric-chip {
+  padding: 0.14rem 0.42rem;
+  border-radius: 6px;
+  background: var(--mcit-surface-alt);
+  border: 1px solid var(--mcit-border);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-1);
+}
+
+.matrix-card-body {
+  overflow-x: auto;
+}
+
+.matrix-grid--compact {
+  width: 100%;
+  font-size: 0.74rem;
+}
+
+.matrix-grid--compact th,
+.matrix-grid--compact td {
+  padding: 0.3rem 0.4rem;
+  min-width: 56px;
+}
+
+@media (max-width: 640px) {
+  .matrix-gallery {
+    grid-template-columns: 1fr;
+  }
 }
 
 .table-footnote {
