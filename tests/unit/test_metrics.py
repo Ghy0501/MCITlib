@@ -56,8 +56,9 @@ def test_lora_ucit_reference_values_and_single_task_bwt() -> None:
     assert continual_metrics([[50]]) == {"mft": 50, "mfn": 50, "maa": 50, "bwt": 0}
 
 
-def test_coin_result_directories_form_matrix_and_reject_missing_cells(tmp_path: Path) -> None:
-    root = tmp_path / "results/UCIT"
+@pytest.mark.parametrize("parent", ["results", "archive-task2"])
+def test_coin_result_directories_form_matrix_and_reject_missing_cells(tmp_path: Path, parent: str) -> None:
+    root = tmp_path / parent / "UCIT"
     values = (("A", 1, "Accuracy: 80.00%\n"), ("B", 2, "Average: 90.00\n"), ("A", 2, "Accuracy: 70.00%\n"))
     for task, stage, text in values:
         directory = root / "each_dataset" / task / f"Method-task{stage}"
