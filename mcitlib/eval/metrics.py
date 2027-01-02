@@ -97,7 +97,10 @@ def matrix_from_results(root: str | Path, tasks: Sequence[str] | None = None) ->
     task_names = list(tasks or [])
     for result in sorted(search_root.rglob("Result.text")):
         parts = result.parts
-        stage_match = next((re.fullmatch(r".+-task(\d+)", part) for part in parts if re.fullmatch(r".+-task\d+", part)), None)
+        stage_match = next(
+            (match for part in result.relative_to(search_root).parts if (match := re.fullmatch(r".+-task(\d+)", part))),
+            None,
+        )
         if stage_match is None:
             continue
         stage = int(stage_match.group(1))
