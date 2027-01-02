@@ -35,8 +35,13 @@ def eval_single(annotation_file, result_file):
         pred: str = result['text'].lower().strip().replace(' ', '').replace('\n', '').replace('.', '')
         gt: str =  ground_truth.lower().strip().replace(' ', '').replace('\n', '').replace('.', '')
 
+        if task == 'Count' and ground_truth.strip().isdecimal():
+            # Match the count in a sentence without taking digits from a larger number.
+            correct = gt in re.findall(r'-?\d+(?:[.,]\d+)*', result['text'])
+        else:
+            correct = gt in pred
         score = 0
-        if gt in pred:
+        if correct:
             right += 1
             score = 1
         # save the result as jsonl
