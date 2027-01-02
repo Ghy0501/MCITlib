@@ -104,6 +104,46 @@ def test_mmbench_offline_extraction_and_merge(tmp_path: Path) -> None:
     assert json.loads(output.read_text())["accuracy"] == 50
 
 
+@pytest.mark.parametrize(("texts", "correct", "unparsed"), [
+    (("C", "B", "A"), 1, 0),
+    (("C", "Answer is dog", "dog"), 1, 0),
+    (("C", "C", "A"), 0, 0),
+    (("C", "unknown", "A"), 0, 1),
+])
+def test_mmbench_circular_scoring_is_order_independent(tmp_path: Path, texts, correct, unparsed) -> None:
+    annotations = tmp_path / "mmbench.tsv"
+    annotations.write_text("index\tanswer\tA\tB\tC\n1\tC\tcat\tbird\tdog\n", encoding="utf-8")
+    predictions = tmp_path / "answers.jsonl"
+    rounds = [
+        {"question_id": 1, "round_id": 0, "text": texts[0],
+         "options": ["cat", "bird", "dog"], "option_char": ["A", "B", "C"]},
+        {"question_id": 1, "round_id": 1, "text": texts[1],
+         "options": ["bird", "dog", "cat"], "option_char": ["B", "C", "A"]},
+        {"question_id": 1, "round_id": 2, "text": texts[2],
+         "options": ["dog", "cat", "bird"], "option_char": ["C", "A", "B"]},
+    ]
+    for rows in (rounds, rounds[::-1]):
+        write_jsonl(predictions, rows)
+        result = score_mmbench(annotations, predictions)
+        assert result["samples"] == 1
+        assert result["accuracy"] == 100 * correct
+        assert result["unparsed"] == unparsed
+
+
+def test_mmbench_round_zero_and_incomplete_rotation(tmp_path: Path) -> None:
+    annotations = tmp_path / "mmbench.tsv"
+    annotations.write_text("index\tanswer\tA\tB\n1\tB\tcat\tdog\n", encoding="utf-8")
+    predictions = tmp_path / "answers.jsonl"
+    write_jsonl(predictions, [{"question_id": 1, "round_id": 0, "text": "B",
+                               "options": ["cat", "dog"], "option_char": ["A", "B"]}])
+    assert score_mmbench(annotations, predictions)["correct"] == 1
+    write_jsonl(predictions, [{"question_id": 1, "round_id": 1, "text": "A",
+                               "options": ["dog", "cat"], "option_char": ["B", "A"]}])
+    result = score_mmbench(annotations, predictions)
+    assert result["missing"] == 1
+    assert result["correct"] == 0
+
+
 def test_mmbench_does_not_treat_leading_article_a_as_option_a(tmp_path: Path) -> None:
     annotations = tmp_path / "mmbench_article.tsv"
     annotations.write_text("index\tanswer\tA\tB\n1\tB\tA dog\tA cat\n", encoding="utf-8")

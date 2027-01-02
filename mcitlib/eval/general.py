@@ -229,18 +229,35 @@ def _extract_mmbench_choice(text: str, options: list[str]) -> str | None:
 def score_mmbench(annotation_file: str | Path, result_file: str | Path) -> dict[str, Any]:
     with Path(annotation_file).open(encoding="utf-8", newline="") as handle:
         annotations = {str(row["index"]): row for row in csv.DictReader(handle, delimiter="\t")}
-    predictions = {str(row["question_id"]): row for row in read_jsonl(result_file)}
+    predictions: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in read_jsonl(result_file):
+        predictions[str(row["question_id"])].append(row)
     correct = missing = unparsed = 0
     for index, annotation in annotations.items():
-        prediction = predictions.get(index)
-        if prediction is None:
+        rounds = predictions.get(index)
+        if not rounds:
             missing += 1
             continue
-        options = [annotation[chr(ord("A") + i)] for i in range(4) if annotation.get(chr(ord("A") + i))]
-        choice = _extract_mmbench_choice(prediction["text"], options)
-        if choice is None:
+        round_ids = {row.get("round_id", 0) for row in rounds}
+        if round_ids == {0}:
+            # Default single-pass and legacy results use the original option order.
+            options = [annotation[key] for key in "ABCD" if annotation.get(key)]
+            choices = [_extract_mmbench_choice(rounds[-1]["text"], options)]
+        else:
+            # Circular evaluation requires every rotation to answer correctly.
+            if any(round_ids != set(range(len(row.get("options", [])))) for row in rounds):
+                missing += 1
+                continue
+            choices = []
+            for row in rounds:
+                choice = _extract_mmbench_choice(row["text"], row["options"])
+                # option_char maps displayed letters back to the original TSV labels.
+                labels = dict(zip("ABCD", row.get("option_char", [])))
+                choices.append(labels.get(choice))
+        answer = str(annotation["answer"]).strip().upper()
+        if None in choices:
             unparsed += 1
-        elif choice == str(annotation["answer"]).strip().upper():
+        elif all(choice == answer for choice in choices):
             correct += 1
     total = len(annotations)
     return {
